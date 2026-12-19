@@ -1700,3 +1700,21 @@ test("edge-stripe keeps quiet on centered bars, hairlines, gray bars, overlays, 
     ".side a { border-radius: 8px; padding: 8px; }\n.side a.active::before { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #6366f1; }\n",
   ]) assert.deepStrictEqual(linesFor("edge-stripe", src, "site.css"), [], src);
 });
+
+test("sparkle-icon does not match hyphenated or namespaced <Stars-*> tags", () => {
+  const neg = `
+import { Stars } from "lucide-react";
+export function Rating() {
+  return <Stars-rating value={5} />;
+}
+`;
+  assert.deepStrictEqual(linesFor("sparkle-icon", neg, "Rating.tsx"), [2]);
+
+  const pos = `
+import { Stars } from "lucide-react";
+export function Badge() {
+  return <Stars className="w-4 h-4" />;
+}
+`;
+  assert.deepStrictEqual(linesFor("sparkle-icon", pos, "Badge.tsx"), [2, 4]);
+});
