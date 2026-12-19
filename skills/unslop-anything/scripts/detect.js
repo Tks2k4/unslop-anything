@@ -10194,6 +10194,7 @@ const rules = [
         for (const m of matches(/@apply\b[^;{}]*/gi, sheet.text)) {
           for (const a of m[0].matchAll(/(?<![\w-])(rounded(?:-[trblse]{1,2})?|font)-\[([^\][\s]+)\]/g)) {
             if (/^font$/i.test(a[1])) {
+              if (!/^\d{1,4}(?:\.\d+)?$/.test(a[2])) continue;
               const weight = Number(a[2]);
               if (!(weight >= 1 && weight <= 1000)) continue;
               weights.add(weight);

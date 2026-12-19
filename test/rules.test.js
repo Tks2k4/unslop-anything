@@ -1700,3 +1700,17 @@ test("edge-stripe keeps quiet on centered bars, hairlines, gray bars, overlays, 
     ".side a { border-radius: 8px; padding: 8px; }\n.side a.active::before { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #6366f1; }\n",
   ]) assert.deepStrictEqual(linesFor("edge-stripe", src, "site.css"), [], src);
 });
+
+test("token-sprawl ignores non-decimal arbitrary font-[] values", () => {
+  const neg = `
+.a { @apply font-[0x10] font-[1e2] font-[0x190] font-[3e2] font-[0x258]; }
+.b { @apply font-[0x2bc] font-[5e2]; }
+`;
+  assert.deepStrictEqual(linesFor("token-sprawl", neg, "site.css"), []);
+
+  const pos = `
+.a { @apply font-[350] font-[450] font-[550] font-[650] font-[750]; }
+.b { @apply font-[850] font-[950]; }
+`;
+  assert.deepStrictEqual(linesFor("token-sprawl", pos, "site.css"), [3]);
+});
