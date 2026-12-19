@@ -6306,11 +6306,11 @@ const rules = [
       if (stack === "js" || stack === "web") {
         const trackState = { next: 0 };
         for (const m of matches(/["'`][^"'`\n]*\btracking-(?:(?:wide|wider|widest)(?![\w-])|\[(?:0?\.(?:0[5-9]|[1-9])|[1-9])[^\]]*\])[^"'`\n]*["'`]/, code)) {
-          if (/\buppercase\b/.test(m[0]) || /\btext-(?:xl|[2-9]xl)\b/.test(m[0])) continue;
+          if (/\buppercase\b/.test(m[0]) || /(?<![\w-])text-(?:xl|[2-9]xl)(?![\w-])/.test(m[0])) continue;
           // The call was reported above with its uppercase string.
           const call = callHolding(callScopes, m.index, trackState);
           if (call && splitCalls.has(call[0])) continue;
-          const px = /\btext-\[(\d+(?:\.\d+)?)px\]/.exec(m[0]);
+          const px = /(?<![\w-])text-\[(\d+(?:\.\d+)?)px\](?![\w-])/.exec(m[0]);
           if (px && +px[1] > 16) continue;
           const owner = ownerTag(code, m.index);
           const name = owner ? /^<([A-Za-z][\w:.-]*)/.exec(owner)?.[1] : null;
