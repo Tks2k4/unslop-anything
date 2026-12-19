@@ -1700,3 +1700,14 @@ test("edge-stripe keeps quiet on centered bars, hairlines, gray bars, overlays, 
     ".side a { border-radius: 8px; padding: 8px; }\n.side a.active::before { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #6366f1; }\n",
   ]) assert.deepStrictEqual(linesFor("edge-stripe", src, "site.css"), [], src);
 });
+
+test("heavy-weight does not match hyphen-prefixed props like data-fw=900", () => {
+  assert.deepStrictEqual(
+    linesFor("heavy-weight", '<Text data-fw="900">Title</Text>', "Card.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("heavy-weight", '<Text fw="900">Title</Text>', "Card.tsx"),
+    [1],
+  );
+});
