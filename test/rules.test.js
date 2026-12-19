@@ -1700,3 +1700,18 @@ test("edge-stripe keeps quiet on centered bars, hairlines, gray bars, overlays, 
     ".side a { border-radius: 8px; padding: 8px; }\n.side a.active::before { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #6366f1; }\n",
   ]) assert.deepStrictEqual(linesFor("edge-stripe", src, "site.css"), [], src);
 });
+
+test("icon-tile checks tinted bg- utilities at class token boundaries", () => {
+  assert.deepStrictEqual(
+    linesFor("icon-tile", '<div className="rounded-lg bg-accent-foreground size-10 items-center"><Star /></div>', "Card.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("icon-tile", '<div className="rounded-lg no-bg-blue-100 size-10 items-center"><Star /></div>', "Card.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("icon-tile", '<div className="rounded-lg bg-accent size-10 items-center"><Star /></div>', "Card.tsx"),
+    [1],
+  );
+});
