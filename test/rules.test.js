@@ -1700,3 +1700,14 @@ test("edge-stripe keeps quiet on centered bars, hairlines, gray bars, overlays, 
     ".side a { border-radius: 8px; padding: 8px; }\n.side a.active::before { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #6366f1; }\n",
   ]) assert.deepStrictEqual(linesFor("edge-stripe", src, "site.css"), [], src);
 });
+
+test("accent-word checks sr-only and clip/italic exemption classes at token boundaries", () => {
+  assert.deepStrictEqual(
+    linesFor("accent-word", '<h1>Ship <span className="not-sr-only text-indigo-600">faster</span> today</h1>', "Hero.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("accent-word", '<h1>Ship <span className="sr-only text-indigo-600">faster</span> today</h1>', "Hero.tsx"),
+    [],
+  );
+});
