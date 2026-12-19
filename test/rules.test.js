@@ -1700,3 +1700,18 @@ test("edge-stripe keeps quiet on centered bars, hairlines, gray bars, overlays, 
     ".side a { border-radius: 8px; padding: 8px; }\n.side a.active::before { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #6366f1; }\n",
   ]) assert.deepStrictEqual(linesFor("edge-stripe", src, "site.css"), [], src);
 });
+
+test("focus-removed does not treat custom properties like --outline or --outline-style as restoring the outline", () => {
+  assert.deepStrictEqual(
+    linesFor("focus-removed", "button:focus { outline: none; --outline: 2px solid blue; }\n", "app.css"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("focus-removed", "button:focus { outline: none; --outline-style: solid; }\n", "app.css"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("focus-removed", "button:focus { outline: none; outline: 2px solid blue; }\n", "app.css"),
+    [],
+  );
+});
