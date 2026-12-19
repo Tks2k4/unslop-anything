@@ -212,6 +212,33 @@ test("hook adds one entry to the global settings, keeps other hooks, and --remov
   });
 });
 
+test("hook keeps a symlinked settings.json a link and writes through to the real file", () => {
+  withDir((home) => {
+    assert.strictEqual(cli(["--agent", "claude"], { cwd: home, home }).status, 0);
+    const real = path.join(home, "dots", "settings.json");
+    const link = path.join(home, ".claude", "settings.json");
+    fs.mkdirSync(path.dirname(real));
+    fs.writeFileSync(real, '{"model":"x"}\n');
+    try {
+      fs.symlinkSync(real, link);
+    } catch (err) {
+      if (err.code === "EPERM") return;
+      throw err;
+    }
+    const added = cli(["hook"], { cwd: home, home });
+    assert.strictEqual(added.status, 0, added.stderr);
+    assert.ok(fs.lstatSync(link).isSymbolicLink());
+    const settings = JSON.parse(fs.readFileSync(real, "utf8"));
+    assert.strictEqual(settings.model, "x");
+    assert.strictEqual(settings.hooks.PostToolUse.length, 1);
+    const removed = cli(["hook", "--remove"], { cwd: home, home });
+    assert.strictEqual(removed.status, 0, removed.stderr);
+    assert.ok(fs.lstatSync(link).isSymbolicLink());
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(real, "utf8")), { model: "x" });
+    assert.deepStrictEqual(fs.readdirSync(path.dirname(real)), ["settings.json"]);
+  });
+});
+
 test("hook --project writes the project settings with a portable command that runs on every UI file", () => {
   withDir((root) => {
     const home = path.join(root, "home");

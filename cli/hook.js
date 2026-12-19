@@ -98,9 +98,11 @@ module.exports = function hook(args) {
   }
 
   fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
-  const temp = `${settingsPath}.unslop-${process.pid}`;
+  // Write through a symlinked settings.json so a dotfile-managed link stays a link.
+  const target = fs.existsSync(settingsPath) ? fs.realpathSync(settingsPath) : settingsPath;
+  const temp = `${target}.unslop-${process.pid}`;
   fs.writeFileSync(temp, `${JSON.stringify(settings, null, 2)}\n`);
-  fs.renameSync(temp, settingsPath);
+  fs.renameSync(temp, target);
 
   if (remove) {
     console.log(`Removed the unslop-anything hook from ${settingsPath}.`);
