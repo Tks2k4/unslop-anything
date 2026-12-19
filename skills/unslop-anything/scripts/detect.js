@@ -5285,7 +5285,7 @@ const rules = [
       // counts only on an icon component (MaterialCommunityIcons, ion-icon), since
       // <input name="creation"> names a form field.
       // A value in braces must be the whole expression: {"creation"}, not {"creation" + "Date"}.
-      const mdi = /(?<![\w-])mdi-creation(?:-outline)?(?![\w-])|\bmdiCreation(?:Outline)?\b|\b(name|icon)\s*=\s*(?:["']creation(?:-outline)?["']|\{\s*["']creation(?:-outline)?["']\s*\})/;
+      const mdi = /(?<![\w-])mdi-creation(?:-outline)?(?![\w-])|\bmdiCreation(?:Outline)?\b|(?<![\w:-])(name|icon)(?![\w:-])\s*=\s*(?:["']creation(?:-outline)?["']|\{\s*["']creation(?:-outline)?["']\s*\})/;
       // Ionicons names its variants sparkles, sparkles-outline and sparkles-sharp (#376). The
       // hyphen suffix is only a name on an icon, so a name or icon attribute needs an icon tag,
       // as with mdi. A React import from "ionicons/icons" names the camelCase variants.
