@@ -53,7 +53,11 @@
     R.small = controls.filter(function (e) { var r = box(e); return (r.width < min || r.height < min) && !inText(e); })
       .map(function (e) { var r = box(e); return name(e).slice(0, 24) + " " + Math.round(r.width) + "x" + Math.round(r.height); });
     R.positiveTabindex = all("[tabindex]").filter(function (e) { return parseInt(e.getAttribute("tabindex"), 10) > 0; }).length;
-    R.imgNoAlt = all("img").filter(function (e) { return e.getAttribute("alt") === null; }).length;
+    // a decorative role, aria-hidden or another accessible name is as good as an alt, like the img-no-alt rule
+    R.imgNoAlt = all("img").filter(function (e) {
+      var role = (e.getAttribute("role") || "").trim().toLowerCase();
+      return e.getAttribute("alt") === null && role !== "presentation" && role !== "none" && e.getAttribute("aria-hidden") !== "true" && !(e.getAttribute("aria-label") || "").trim() && !(e.getAttribute("aria-labelledby") || "").trim();
+    }).length;
     R.h1 = all("h1").length;
     var seen = {};
     controls.forEach(function (e) { if (/^(BUTTON|A)$/.test(e.tagName)) { var k = e.tagName + ":" + name(e); seen[k] = (seen[k] || 0) + 1; } });
