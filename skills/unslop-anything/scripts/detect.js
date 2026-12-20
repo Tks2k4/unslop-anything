@@ -3579,7 +3579,7 @@ function blankLiterals(code, stack, closedOnly = false) {
 }
 
 function tailwindSlopStops(scope, stack) {
-  if (/(?<![\w-])(?:tw-)?(?:from|via|to)-(?:purple|violet|indigo|fuchsia|pink)-\d{2,3}(?![\w-])/.test(scope)) return true;
+  if (/(?<![\w-])(?:tw-)?(?:from|via|to)-(?:purple|violet|indigo|fuchsia|pink)-\d{2,3}(?![\w%-])/.test(scope)) return true;
   // Arbitrary stops carry the color itself: from-[#7c3aed], from-[rgb(...)], from-[hsl(...)].
   const arbitrary = [...scope.matchAll(/\b(?:from|via|to)-\[([^\]]+)\]/g)].map((s) => s[1].replace(/_/g, " ")).join(" ");
   return [...hexColors(arbitrary, stack), ...cssFunctionColors(arbitrary)].some(isSlopHue);
