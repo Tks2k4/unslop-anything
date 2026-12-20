@@ -602,3 +602,39 @@ test("dom-probe parses percentage channels and alpha in rgb() and color(srgb ...
   assert.strictEqual(out.contrastFails.length, 1);
   assert.strictEqual(out.contrastFails[0].ratio, 3.98);
 });
+
+test("dom-probe does not report unnamed buttons or links in dupNames", (t) => {
+  const mkBtn = (label) => ({
+    tagName: "BUTTON",
+    textContent: label,
+    outerHTML: `<button>${label}</button>`,
+    getAttribute: () => null,
+    getBoundingClientRect: () => ({ width: 40, height: 32, right: 40 }),
+    closest: () => null,
+    matches: () => false,
+  });
+  const btns = [mkBtn(""), mkBtn(""), mkBtn("Save"), mkBtn("Save")];
+  globalThis.getComputedStyle = () => ({
+    visibility: "visible",
+    display: "inline-block",
+    cursor: "default",
+    textOverflow: "clip",
+    opacity: "1",
+  });
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body: {
+      querySelectorAll: (sel) => (sel.indexOf("button") === 0 ? btns : []),
+    },
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  const out = require(probePath)();
+  assert.deepStrictEqual(out.dupNames, ["BUTTON:Save x2"]);
+});
