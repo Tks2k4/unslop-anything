@@ -722,3 +722,36 @@ test("the DOM probe leaves decorative or otherwise named images out of imgNoAlt"
   // only the bare img, the blank aria-label and aria-hidden="false" are real leads
   assert.strictEqual(require(probePath)().imgNoAlt, 3);
 });
+
+test("dom-probe keeps running on a color with missing channels", (t) => {
+  const parent = {
+    tagName: "P",
+    closest: () => null,
+    getBoundingClientRect: () => ({ width: 80, height: 20, right: 80 }),
+  };
+  let seen = 0;
+  globalThis.getComputedStyle = () => ({
+    visibility: "visible",
+    display: "block",
+    fontSize: "16px",
+    fontWeight: "400",
+    color: "rgb(calc(50%) 0 0)",
+    backgroundColor: "color(srgb 1 1)",
+    opacity: "1",
+  });
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body: { querySelectorAll: () => [] },
+    createTreeWalker: () => ({
+      nextNode: () => (seen++ === 0 ? { nodeValue: "Muted text", parentElement: parent } : null),
+    }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  assert.doesNotThrow(() => require(probePath)());
+});

@@ -95,7 +95,7 @@
 
     // text: sizes, contrast, project words, questions in the copy
     var P = function (s) {
-      var pct = function (v, scale) { return v.slice(-1) === "%" ? parseFloat(v) * scale / 100 : parseFloat(v); };
+      var pct = function (v, scale) { v = v || ""; return v.slice(-1) === "%" ? parseFloat(v) * scale / 100 : parseFloat(v); };
       var m = s.match(/rgba?\(([^)]+)\)/), a;
       if (m) { a = m[1].split(/[ ,/]+/).filter(Boolean); return [pct(a[0], 255), pct(a[1], 255), pct(a[2], 255), a.length > 3 ? pct(a[3], 1) : 1]; }
       m = s.match(/color\(srgb ([^)]+)\)/);

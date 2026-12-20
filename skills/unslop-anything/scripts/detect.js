@@ -2113,7 +2113,7 @@ function skeletonCallArgs(code, call) {
     const open = item.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g, (q) => " ".repeat(q.length)).search(/[{}()[\]<]/);
     nested.push(open < 0 ? Infinity : at + open);
     at += item.length + 1;
-    if (!neutral && PLAIN_STRING.test(item) && /(?<![\w-])bg-(?:(?:gray|slate|zinc|neutral|stone|muted|accent)(?![\w-])|primary\/\d+(?![\w-]))/.test(item)) neutral = true;
+    if (!neutral && PLAIN_STRING.test(item) && /(?<![\w-])(?:tw-)?bg-(?:(?:gray|slate|zinc|neutral|stone|muted|accent)(?:-\d+)?|primary\/\d+)(?![\w-])/.test(item)) neutral = true;
   }
   return (call[3] = { starts, nested, neutral });
 }
@@ -2132,7 +2132,7 @@ function isSkeletonPulse(code, m, file, call) {
   // A comma outside parentheses starts a second animation (animate-[pulse_2s_infinite,bounce_1s_infinite]):
   // only a pulse-only value is a skeleton. Commas inside cubic-bezier(...) do not count.
   if (/(?<![\w/-])animate-\[[^\]\s"'`]*,/.test(m[0].replace(/\([^)]*\)/g, "()"))) return false;
-  if (/(?<![\w-])bg-(?:(?:gray|slate|zinc|neutral|stone|muted|accent)(?![\w-])|primary\/\d+(?![\w-]))|skeleton/i.test(m[0])) return true;
+  if (/(?<![\w-])(?:tw-)?bg-(?:(?:gray|slate|zinc|neutral|stone|muted|accent)(?:-\d+)?|primary\/\d+)(?![\w-])|skeleton/i.test(m[0])) return true;
   // The neutral color may sit in another string of the same call: cn("h-4 animate-pulse", "bg-muted").
   // Only when the pulse string has no background color of its own: in cn("bg-gray-300", "animate-pulse
   // bg-green-500") the green wins, and that dot is what decorative-pulse is for.
@@ -2166,7 +2166,7 @@ function isSkeletonPulse(code, m, file, call) {
   // and so is a literal compared with ===, !==, == or != (page === "skeleton" ? ...).
   for (const a of matches(/(?:^|\s)(?:data-slot|className|class)\s*=\s*("[^"]*"|'[^']*'|\{[^}]*\})/i, owner)) {
     if (a[1][0] !== "{") {
-      if (/(?<![\w-])bg-(?:(?:gray|slate|zinc|neutral|stone|muted|accent)(?![\w-])|primary\/\d+(?![\w-]))|skeleton/i.test(a[1])) return true;
+      if (/(?<![\w-])(?:tw-)?bg-(?:(?:gray|slate|zinc|neutral|stone|muted|accent)(?:-\d+)?|primary\/\d+)(?![\w-])|skeleton/i.test(a[1])) return true;
       continue;
     }
     for (const v of matches(/"[^"]*"|'[^']*'|`[^`]*`/, a[1])) {
@@ -4152,7 +4152,7 @@ const rules = [
       const twState = { next: 0 };
       // bg-gradient- is only a gradient with a direction (bg-gradient-to-r); a class named
       // bg-gradient-x is something else. bg-linear-, bg-radial and bg-conic are Tailwind v4.
-      for (const m of matches(/["'`][^"'`\n]*(?<![\w-])bg-(?:gradient-to-|linear-|(?:radial|conic)(?=[-/!\s"'`]))[^"'`\n]*["'`]/, code)) {
+      for (const m of matches(/["'`][^"'`\n]*(?<![\w-])-?(?:tw-)?bg-(?:gradient-to-|linear-|(?:radial|conic)(?=[-/!\s"'`]))[^"'`\n]*["'`]/, code)) {
         twCalls ??= tailwindCallScopes(code);
         const call = callHolding(twCalls, m.index, twState);
         // Every string in one call has the same stops, so the call is read once
@@ -4182,7 +4182,7 @@ const rules = [
       // Only CSS is read (markup text and attributes are not), and only one declaration: up to ; or } or the line end.
       for (const sheet of stylesheets(code, stack)) {
         for (const m of matches(/@apply\b[^;}]*/, sheet.text)) {
-          if (/(?<![\w-])bg-(?:gradient-to-|linear-|(?:radial|conic)(?=[-/!\s]|$))/.test(m[0]) && tailwindSlopStops(m[0], stack)) hits.push(sheet.offset + m.index);
+          if (/(?<![\w-])-?(?:tw-)?bg-(?:gradient-to-|linear-|(?:radial|conic)(?=[-/!\s]|$))/.test(m[0]) && tailwindSlopStops(m[0], stack)) hits.push(sheet.offset + m.index);
         }
       }
       return hits;
@@ -6270,13 +6270,13 @@ const rules = [
       // `uppercase` and the tracking can sit in two strings of one cn() / clsx() call; the call
       // reports once, at its first uppercase string (issue #1143).
       // tracking-widest-x is a different class: the named step ends at a token boundary.
-      const trackingClass = /(?<![\w-])tracking-(?:(?:wide|wider|widest)(?![\w-])|\[(?:\d|\.\d))|(?<![\w-])\[letter-spacing:\s*(?:\d|\.\d)/;
+      const trackingClass = /(?<![\w-])(?:tw-)?tracking-(?:(?:wide|wider|widest)(?![\w-])|\[(?:\d|\.\d))|(?<![\w-])\[letter-spacing:\s*(?:\d|\.\d)/;
       const callScopes = tailwindCallScopes(code);
       const upperState = { next: 0 };
       const splitCalls = new Set();
       // Whether a call holds a tracking class, read once per call, also when it does not.
       const callTracking = new Map();
-      for (const m of matches(/["'`][^"'`\n]*(?<![\w-])uppercase(?![\w-])[^"'`\n]*["'`]/, code)) {
+      for (const m of matches(/["'`][^"'`\n]*(?<![\w-])(?:tw-)?uppercase(?![\w-])[^"'`\n]*["'`]/, code)) {
         let tracked = trackingClass.test(m[0]);
         const call = callHolding(callScopes, m.index, upperState);
         if (call) {
@@ -6305,12 +6305,12 @@ const rules = [
       }
       if (stack === "js" || stack === "web") {
         const trackState = { next: 0 };
-        for (const m of matches(/["'`][^"'`\n]*(?<![\w-])tracking-(?:(?:wide|wider|widest)(?![\w-])|\[(?:0?\.(?:0[5-9]|[1-9])|[1-9])[^\]]*\])[^"'`\n]*["'`]/, code)) {
-          if (/(?<![\w-])uppercase(?![\w-])/.test(m[0]) || /(?<![\w-])text-(?:xl|[2-9]xl)(?![\w-])/.test(m[0])) continue;
+        for (const m of matches(/["'`][^"'`\n]*(?<![\w-])(?:tw-)?tracking-(?:(?:wide|wider|widest)(?![\w-])|\[(?:0?\.(?:0[5-9]|[1-9])|[1-9])[^\]]*\])[^"'`\n]*["'`]/, code)) {
+          if (/(?<![\w-])(?:tw-)?uppercase(?![\w-])/.test(m[0]) || /(?<![\w-])(?:tw-)?text-(?:xl|[2-9]xl)(?![\w-])/.test(m[0])) continue;
           // The call was reported above with its uppercase string.
           const call = callHolding(callScopes, m.index, trackState);
           if (call && splitCalls.has(call[0])) continue;
-          const px = /(?<![\w-])text-\[(\d+(?:\.\d+)?)px\](?![\w-])/.exec(m[0]);
+          const px = /(?<![\w-])(?:tw-)?text-\[(\d+(?:\.\d+)?)px\](?![\w-])/.exec(m[0]);
           if (px && +px[1] > 16) continue;
           const owner = ownerTag(code, m.index);
           const name = owner ? /^<([A-Za-z][\w:.-]*)/.exec(owner)?.[1] : null;
@@ -6616,7 +6616,7 @@ const rules = [
       // does: a lookahead per @apply rereads to the end of the line every time,
       // which is quadratic on a long line of repeated @apply (issue #1563).
       for (const m of applyDirectives(code, stack)) {
-        if (!/(?<![\w-])uppercase(?![\w-])/.test(m[0]) || !/(?<![\w-])tracking-(?:(?:wide|wider|widest)(?![\w-])|\[(?:\d|\.\d))/.test(m[0])) continue;
+        if (!/(?<![\w-])(?:tw-)?uppercase(?![\w-])/.test(m[0]) || !/(?<![\w-])(?:tw-)?tracking-(?:(?:wide|wider|widest)(?![\w-])|\[(?:\d|\.\d))/.test(m[0])) continue;
         const sel = code.slice(code.lastIndexOf("}", m.index) + 1, code.lastIndexOf("{", m.index));
         if (/(?:^|[\s>+~,(])th(?:ead)?(?![\w-])/.test(sel)) continue;
         hits.push(m.index);
@@ -6774,17 +6774,17 @@ const rules = [
         return hits;
       }
       const isTileClasses = (c) => {
-        if (!/(?<![\w-])rounded-(?:md|lg|xl|2xl|3xl|full|\[(?:0?\.[1-9]\d*|[1-9]\d*(?:\.\d+)?)(?:px|rem|em)\])(?![\w-])/.test(c)) return false;
+        if (!/(?<![\w-])(?:tw-)?rounded-(?:md|lg|xl|2xl|3xl|full|\[(?:0?\.[1-9]\d*|[1-9]\d*(?:\.\d+)?)(?:px|rem|em)\])(?![\w-])/.test(c)) return false;
         // The scale names the tint and the size, so the same square written with
         // arbitrary values is the same tile: size-[40px] is what size-10 draws,
         // and bg-[#6366f1]/10 is the faint wash the /5../20 stops describe.
         const tinted =
-          /(?<![\w-])bg-(?:[a-z]+-(?:50|100)|[a-z]+(?:-\d{3})?\/(?:5|10|15|20)|primary\/\d+|accent)(?![\w-])/.test(c) ||
+          /(?<![\w-])(?:tw-)?bg-(?:[a-z]+-(?:50|100)|[a-z]+(?:-\d{3})?\/(?:5|10|15|20)|primary\/\d+|accent)(?![\w-])/.test(c) ||
           /(?<![\w-])bg-\[[^\]\s"'`]+\]\/(?:5|10|15|20)(?![\w-])/.test(c);
         if (!tinted) return false;
         // 32-56px is the size-8..size-14 band, as the native branches read 28-56.
         const sized =
-          /(?<![\w-])(?:size|h|w)-(?:8|9|10|11|12|14)(?![\w-])/.test(c) ||
+          /(?<![\w-])(?:tw-)?(?:size|h|w)-(?:8|9|10|11|12|14)(?![\w-])/.test(c) ||
           /(?<![\w-])(?:size|h|w)-\[(?:3[2-9]|4\d|5[0-6])px\](?![\w-])/.test(c);
         if (!sized) return false;
         return /\b(?:items-center|place-items-center|justify-center)\b/.test(c);
@@ -9222,7 +9222,7 @@ const rules = [
           const c = Object.assign([inner.slice(t.index, end + 1 + closeMatch.index + closeMatch[0].length), tag, attrs, text], { index: t.index });
           if (!/\p{L}{2}/u.test(text) || text.trim().split(/\s+/).length > 6) continue;
           // A class, not an attribute name such as data-sr-only="false".
-          if (/(?<![\w-])(?:bg-clip-text|text-transparent|sr-only|not-italic)(?![\w-])(?!\s*=)/.test(attrs)) continue;
+          if (/(?<![\w-])(?:tw-)?(?:bg-clip-text|text-transparent|sr-only|not-italic)(?![\w-])(?!\s*=)/.test(attrs)) continue;
           const lower = tag.toLowerCase();
           // The tag's own class attribute in any case (ClAsS=), not data-class= or another name.
           const classes = /(?<![\w-])(?:class|className)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{)/i.exec(attrs);
@@ -10095,7 +10095,7 @@ const rules = [
       if (/logo|brand|wordmark/i.test(stem)) return [];
       // styled-components, emotion and styled-jsx write CSS in a template string, so js reads font-weight too
       const cssWeight = /(?<![\w-])font-weight\s*:\s*(?:(?:900|950|black)(?![\w-])|var\(\s*--font-weight-black\s*\)|theme\(\s*(?:"fontWeight\.black"|'fontWeight\.black'|fontWeight\.black)\s*\))/;
-      const markupWeight = new RegExp(`(?<![\\w-])(?:[\\w-]+:){0,8}(?:font-black|font-\\[9[05]0\\])(?![\\w-])|${cssWeight.source}|(?<![\\w$])(["']?)fontWeight\\1\\s*:\\s*(?:["'\`]9[05]0["'\`]|9[05]0\\b|["'\`]black["'\`])|(?<![\\w$-])(?:fontWeight|fw)\\s*=\\s*(?:["'](?:black|9[05]0)["']|\\{\\s*(?:9[05]0|["'\`](?:black|9[05]0)["'\`])\\s*\\})`);
+      const markupWeight = new RegExp(`(?<![\\w-])(?:[\\w-]+:){0,8}(?:font-black|font-\\[9[05]0\\])(?![\\w-])|${cssWeight.source}|(?<![\\w$])(["']?)fontWeight\\1\\s*:\\s*(?:["'\`]9[05]0["'\`]|9[05]0\\b|["'\`]black["'\`])|(?<![\\w-])(?:fontWeight|fw)\\s*=\\s*(?:["'](?:black|9[05]0)["']|\\{\\s*(?:9[05]0|["'\`](?:black|9[05]0)["'\`])\\s*\\})`);
       const patterns = {
         js: markupWeight,
         web: markupWeight,

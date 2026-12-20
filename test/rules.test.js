@@ -1928,3 +1928,17 @@ test("tracked-caps-label checks text-xl and text-[...px] size exemptions at toke
     [],
   );
 });
+
+test("class token boundaries keep the tw- prefix, negative gradients, numbered neutrals and transient props", () => {
+  assert.deepStrictEqual(linesFor("icon-tile", '<div className="tw-rounded-lg tw-bg-blue-100 tw-size-10 tw-items-center"><Star /></div>', "Card.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", '<span className="tw-uppercase tw-tracking-widest">Status</span>', "Card.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", '<span className="tw-tracking-widest tw-text-3xl">STATUS</span>', "Card.tsx"), []);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", ".eyebrow { @apply tw-uppercase tw-tracking-wide; }\n", "app.css"), [1]);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", ".eyebrow { @apply my-uppercase tracking-wide; }\n", "app.css"), []);
+  assert.deepStrictEqual(linesFor("accent-word", '<h1>Ship <span className="tw-sr-only text-indigo-600">faster</span> today</h1>', "Hero.tsx"), []);
+  assert.deepStrictEqual(linesFor("slop-gradient", ".hero { @apply -bg-linear-45 from-indigo-500 to-purple-500; }\n", "app.css"), [1]);
+  assert.deepStrictEqual(linesFor("slop-gradient", ".hero { @apply no-bg-gradient-to-r from-indigo-500 to-purple-500; }\n", "app.css"), []);
+  assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-pulse dark:bg-zinc-800/50" />', "Card.tsx"), []);
+  assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-pulse tw-bg-gray-200" />', "Card.tsx"), []);
+  assert.deepStrictEqual(linesFor("heavy-weight", "<Title $fontWeight={900}>Orders</Title>", "Card.tsx"), [1]);
+});
