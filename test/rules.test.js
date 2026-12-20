@@ -1822,3 +1822,14 @@ test("focus-removed does not treat custom properties like --outline or --outline
     [],
   );
 });
+
+test("heavy-weight does not match hyphen-prefixed props like data-fw=900", () => {
+  assert.deepStrictEqual(
+    linesFor("heavy-weight", '<Text data-fw="900">Title</Text>', "Card.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("heavy-weight", '<Text fw="900">Title</Text>', "Card.tsx"),
+    [1],
+  );
+});
