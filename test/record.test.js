@@ -1003,3 +1003,21 @@ test("record --check strips UTF-8 BOM when reading the wiring record", () => {
     assert.strictEqual(checked.status, 0, checked.stderr);
   });
 });
+
+test("record keeps whole static paths next to casts, line ends and Dart arguments, and skips computed ones", () => {
+  const found = (src, file) => extract(src, file).map((e) => `${e.kind} ${e.value}`).filter((e) => /^(?:link|route) /.test(e)).sort();
+  const ts = [
+    'router.push("/login" as Route);',
+    'navigate("/home" satisfies Route);',
+    'redirect({ to: "/plans" as const });',
+    'router.push({ pathname: "/team" as Route });',
+    'const routes = [{ path: "/real" as const }, { path: "/users/" + id }];',
+    'router.replace("/orders/".concat(id));',
+    'window.location = "/users/"\n  + id;',
+    'location = "/done"',
+  ].join("\n");
+  assert.deepStrictEqual(found(ts, "nav.ts"), ["link /done", "link /home", "link /login", "link /plans", "link /team", "route /real"]);
+  assert.deepStrictEqual(found('<Link href={"/home" as Route}>Home</Link>\n<Link href={"/users/" + id}>User</Link>\n', "Nav.tsx"), ["link /home"]);
+  assert.deepStrictEqual(found(`<button onclick="location='/checkout'">Pay</button>\n`, "a.html"), ["link /checkout"]);
+  assert.deepStrictEqual(found("GoRoute(path: '/home');\nGoRoute(path: '/users/' + id);\n", "router.dart"), ["route /home"]);
+});
