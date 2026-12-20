@@ -1740,3 +1740,14 @@ test("icon-tile ignores min-w/max-w/min-h/max-h utilities", () => {
     [1],
   );
 });
+
+test("icon-tile requires rounded- to start at a class token boundary", () => {
+  assert.deepStrictEqual(
+    linesFor("icon-tile", '<div className="not-rounded-lg bg-blue-100 size-10 items-center"><Star /></div>', "Card.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("icon-tile", '<div className="rounded-lg bg-blue-100 size-10 items-center"><Star /></div>', "Card.tsx"),
+    [1],
+  );
+});
