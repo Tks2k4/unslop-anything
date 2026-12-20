@@ -1855,3 +1855,14 @@ test("default-accent does not treat custom element selectors like button-group a
     [1],
   );
 });
+
+test("sparkle-icon checks MDI name/icon attributes at attribute boundaries", () => {
+  assert.deepStrictEqual(
+    linesFor("sparkle-icon", '<Icon data-name="creation" custom-icon="creation" />', "Card.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("sparkle-icon", '<MaterialCommunityIcons name="creation" />', "Card.tsx"),
+    [1],
+  );
+});
