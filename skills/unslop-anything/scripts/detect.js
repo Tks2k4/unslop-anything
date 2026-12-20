@@ -4768,7 +4768,7 @@ const rules = [
         }
         // antd's own stylesheet draws the dot with .ant-badge-status-dot, and PrimeVue's
         // with .p-badge-dot.
-        for (const b of matches(/["'][^"'\n]*\b(?:ant-badge-status-dot|p-badge-dot|el-badge__content)\b[^"'\n]*["']/g, code)) hits.push(b.index);
+        for (const b of matches(/["'][^"'\n]*(?<![\w-])(?:ant-badge-status-dot|p-badge-dot|el-badge__content)(?![\w-])[^"'\n]*["']/g, code)) hits.push(b.index);
         for (const b of matches(/<Box\b[^>]*(?<![\w-])boxSize\s*=\s*\{\s*2(?:\s*\.\s*0)?\s*\}[^>]*(?<![\w-])borderRadius\s*=\s*["']full["'][^>]*(?<![\w-])bg\s*=\s*["'](?:green|emerald|teal|blue|indigo|purple|red|orange|yellow|pink)\.\d{3}["']/g, code)) hits.push(b.index);
         // daisyUI writes the same dot as a tiny badge in a status color: badge-xs with
         // badge-success and friends.

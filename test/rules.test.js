@@ -1711,3 +1711,18 @@ test("status-dot only treats an Indicator label= prop as a count bubble, not ari
     [],
   );
 });
+
+test("status-dot checks vendor badge dot classes at token boundaries", () => {
+  assert.deepStrictEqual(
+    linesFor("status-dot", '<span className="p-badge-dot-lg" />', "Badge.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("status-dot", '<span className="no-ant-badge-status-dot" />', "Badge.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("status-dot", '<span className="p-badge-dot" />', "Badge.tsx"),
+    [1],
+  );
+});
