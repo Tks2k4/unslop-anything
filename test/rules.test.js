@@ -1796,3 +1796,14 @@ test("decorative-pulse checks neutral skeleton bg- classes at token boundaries",
     [],
   );
 });
+
+test("accent-word checks sr-only and clip/italic exemption classes at token boundaries", () => {
+  assert.deepStrictEqual(
+    linesFor("accent-word", '<h1>Ship <span className="not-sr-only text-indigo-600">faster</span> today</h1>', "Hero.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("accent-word", '<h1>Ship <span className="sr-only text-indigo-600">faster</span> today</h1>', "Hero.tsx"),
+    [],
+  );
+});
