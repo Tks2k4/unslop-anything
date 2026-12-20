@@ -31,6 +31,21 @@ test("slop-gradient requires a direction after bg-gradient- (boundary)", () => {
   assert.deepStrictEqual(lines('<div className="bg-conic from-violet-500">a</div>\n'), [1]);
 });
 
+test("token boundaries for hover-scale, slop-gradient, glow-shadow and tracked-caps", () => {
+  // One regression test per rule: the suffixed class is not the utility, the plain one still is.
+  const lines = (rule, src) => linesFor(rule, src, "A.tsx");
+  assert.deepStrictEqual(lines("hover-scale", '<div className="hover:scale-105-x">a</div>\n'), []);
+  assert.deepStrictEqual(lines("hover-scale", '<div className="hover:scale-105">a</div>\n'), [1]);
+  assert.deepStrictEqual(lines("hover-scale", '<div className="hover:-translate-y-1-x">a</div>\n'), []);
+  assert.deepStrictEqual(lines("hover-scale", '<div className="hover:-translate-y-1">a</div>\n'), [1]);
+  assert.deepStrictEqual(lines("slop-gradient", '<div className="bg-gradient-to-r from-violet-500-x to-indigo-500-x">a</div>\n'), []);
+  assert.deepStrictEqual(lines("slop-gradient", '<div className="bg-gradient-to-r from-violet-500 to-indigo-500">a</div>\n'), [1]);
+  assert.deepStrictEqual(lines("glow-shadow", '<div className="shadow-[0_0_40px_-8px_rgba(139,92,246,0.8)]x">a</div>\n'), []);
+  assert.deepStrictEqual(lines("glow-shadow", '<div className="shadow-[0_0_40px_-8px_rgba(139,92,246,0.8)]">a</div>\n'), [1]);
+  assert.deepStrictEqual(lines("tracked-caps-label", '<span className="uppercase-x tracking-widest">New</span>\n'), []);
+  assert.deepStrictEqual(lines("tracked-caps-label", '<span className="uppercase tracking-widest">New</span>\n'), [1]);
+});
+
 test("slop-gradient ignores a custom property named for a background (issue #1889)", () => {
   // A custom property whose name ends in background is not a declaration.
   assert.deepStrictEqual(linesFor("slop-gradient", ":root { --hero-background-image: linear-gradient(90deg,#8b5cf6,#6366f1); }", "a.css"), []);

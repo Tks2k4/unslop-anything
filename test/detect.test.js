@@ -2720,6 +2720,15 @@ test("gradient-text ends bg-clip-text at a token boundary", () => {
   assert.deepStrictEqual(lines('<div className="bg-gradient-to-r from-violet-500 to-indigo-500 bg-clip-text text-transparent">a</div>\n'), [1]);
 });
 
+test("token boundaries for decorative-pulse and gradient-text", () => {
+  const lines = (rule, src) => scanSource(src, "A.tsx", { kind: "web" }).filter((f) => f.rule === rule).map((f) => f.line);
+  assert.deepStrictEqual(lines("decorative-pulse", '<div className="animate-[pulse_2s_ease-in-out_infinite]x">a</div>\n'), []);
+  assert.deepStrictEqual(lines("decorative-pulse", '<div className="animate-[pulse_2s_ease-in-out_infinite]">a</div>\n'), [1]);
+  assert.deepStrictEqual(lines("gradient-text", '<div className="bg-gradient-to-r from-violet-500 to-indigo-500 xbg-clip-text text-transparent">a</div>\n'), []);
+  assert.deepStrictEqual(lines("gradient-text", '<div className="bg-gradient-to-r from-violet-500 to-indigo-500 bg-clip-text-x text-transparent">a</div>\n'), []);
+  assert.deepStrictEqual(lines("gradient-text", '<div className="bg-gradient-to-r from-violet-500 to-indigo-500 bg-clip-text text-transparent">a</div>\n'), [1]);
+});
+
 test("gradient-text flags text brushes only, not gradient backgrounds (issue #66)", () => {
   // Issue #66: a neutral gradient background has no text in it.
   const background = "Box(Modifier.background(brush = Brush.verticalGradient(listOf(Color.White, Color.LightGray))))\n";
