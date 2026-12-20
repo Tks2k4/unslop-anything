@@ -1807,3 +1807,18 @@ test("accent-word checks sr-only and clip/italic exemption classes at token boun
     [],
   );
 });
+
+test("focus-removed does not treat custom properties like --outline or --outline-style as restoring the outline", () => {
+  assert.deepStrictEqual(
+    linesFor("focus-removed", "button:focus { outline: none; --outline: 2px solid blue; }\n", "app.css"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("focus-removed", "button:focus { outline: none; --outline-style: solid; }\n", "app.css"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("focus-removed", "button:focus { outline: none; outline: 2px solid blue; }\n", "app.css"),
+    [],
+  );
+});
