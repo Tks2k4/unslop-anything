@@ -5721,7 +5721,10 @@ const rules = [
         const scaled = new Set([...matches(/@ScaledMetric(?:\([^)]*\))?\s+(?:(?:private|fileprivate|internal|public)\s+)?(?:var|let)\s+(\w+)/g, code)].map((m) => m[1]));
         const hits = [...matches(/\.system\(\s*size:|\.custom\(\s*(?:"[^"]*"|[\w.]+)\s*,\s*(?:size:\s*(?:\d[\d.]*|[A-Za-z_][\w.]*)\s*\)|fixedSize:)/, code)]
           .filter((m) => {
-            const size = /size:\s*([A-Za-z_][\w.]*)\s*\)$/.exec(m[0]);
+            const size = m[0].startsWith(".system(")
+              ? /^\.system\(\s*size:\s*([A-Za-z_][\w.]*)\s*[,)]/.exec(code.slice(m.index, m.index + 120))
+              : /size:\s*([A-Za-z_][\w.]*)\s*\)$/.exec(m[0]);
+
             return !size || !scaled.has(size[1].split(".").pop());
           })
           .map((m) => m.index);

@@ -1954,3 +1954,23 @@ test("suffixed hover, loop and stop classes are skipped, and lifts past one digi
   assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-[fade_1s,bounce_1s_infinite] p-[3px]">a</div>', "A.tsx"), [1]);
   assert.deepStrictEqual(linesFor("gradient-text", '<h1 className="tw-bg-clip-text tw-text-transparent">a</h1>', "A.tsx"), [1]);
 });
+
+test("fixed-text-size honors @ScaledMetric in SwiftUI .system(size:)", () => {
+  const scaled = `import SwiftUI
+struct V: View {
+  @ScaledMetric var titleSize: CGFloat = 17
+  var body: some View {
+    Text("Hi").font(.system(size: titleSize, weight: .semibold))
+  }
+}`;
+  assert.deepStrictEqual(linesFor("fixed-text-size", scaled, "V.swift"), []);
+
+  const fixed = `import SwiftUI
+struct V: View {
+  let titleSize: CGFloat = 17
+  var body: some View {
+    Text("Hi").font(.system(size: titleSize))
+  }
+}`;
+  assert.deepStrictEqual(linesFor("fixed-text-size", fixed, "V.swift"), [5]);
+});
