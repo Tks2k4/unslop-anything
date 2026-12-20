@@ -1942,3 +1942,15 @@ test("class token boundaries keep the tw- prefix, negative gradients, numbered n
   assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-pulse tw-bg-gray-200" />', "Card.tsx"), []);
   assert.deepStrictEqual(linesFor("heavy-weight", "<Title $fontWeight={900}>Orders</Title>", "Card.tsx"), [1]);
 });
+
+test("suffixed hover, loop and stop classes are skipped, and lifts past one digit and the tw- prefix still count", () => {
+  assert.deepStrictEqual(linesFor("hover-scale", '<div className="hover:scale-[1.03]-x">a</div>', "A.tsx"), []);
+  for (const cls of ["hover:scale-[1.03]", "hover:-translate-y-12", "hover:-translate-y-1.5", "hover:-translate-y-1/2", "hover:-translate-y-px"]) {
+    assert.deepStrictEqual(linesFor("hover-scale", `<div className="${cls}">a</div>`, "A.tsx"), [1], cls);
+  }
+  assert.deepStrictEqual(linesFor("hover-scale", ".card:hover { @apply scale-105-x; }\n", "app.css"), []);
+  assert.deepStrictEqual(linesFor("hover-scale", ".card:hover { @apply scale-105; }\n", "app.css"), [1]);
+  assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-[ping_1s_infinite]-x">a</div>', "A.tsx"), []);
+  assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-[fade_1s,bounce_1s_infinite] p-[3px]">a</div>', "A.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("gradient-text", '<h1 className="tw-bg-clip-text tw-text-transparent">a</h1>', "A.tsx"), [1]);
+});
