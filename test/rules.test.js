@@ -1954,3 +1954,8 @@ test("suffixed hover, loop and stop classes are skipped, and lifts past one digi
   assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-[fade_1s,bounce_1s_infinite] p-[3px]">a</div>', "A.tsx"), [1]);
   assert.deepStrictEqual(linesFor("gradient-text", '<h1 className="tw-bg-clip-text tw-text-transparent">a</h1>', "A.tsx"), [1]);
 });
+
+test("hidden-at-rest ignores [aria-*] and pseudo-class prefixes before the reveal class", () => {
+  assert.deepStrictEqual(linesFor("hidden-at-rest", '.reveal { opacity: 0; }\n[aria-expanded="true"].reveal { opacity: 1; }', "a.css"), []);
+  assert.deepStrictEqual(linesFor("hidden-at-rest", '.reveal { opacity: 0; }\n.reveal.is-visible { opacity: 1; }', "a.css"), [1]);
+});
