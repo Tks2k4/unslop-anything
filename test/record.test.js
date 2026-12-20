@@ -357,6 +357,8 @@ test("record reads router calls without picking up ordinary push and replace cal
     'window.open("/k", "_blank");',
     'fs.open("/tmp/x");',
     'router.push({ name: "Checkout" });',
+    'redirect({ to: "/users/" + id });',
+    'router.push({ pathname: "/orders/" + id });',
     'window.location.assign("/users/" + id);',
     'window.location = "/users/" + id;',
     'history.pushState(null, "", "/users/" + id);',
