@@ -685,3 +685,40 @@ test("dom-probe falls back to title or label when aria-label or textContent is w
   const out = require(probePath)();
   assert.deepStrictEqual(out.noName, []);
 });
+
+test("the DOM probe leaves decorative or otherwise named images out of imgNoAlt", (t) => {
+  const img = (attrs) => ({
+    tagName: "IMG",
+    getAttribute: (n) => (n in attrs ? attrs[n] : null),
+    getBoundingClientRect: () => ({ width: 40, height: 40 }),
+    outerHTML: "<img>",
+  });
+  const flagged = img({});
+  const imgs = [
+    flagged,
+    img({ alt: "" }),
+    img({ alt: "Logo" }),
+    img({ role: "presentation" }),
+    img({ role: "none" }),
+    img({ "aria-hidden": "true" }),
+    img({ "aria-label": "Logo" }),
+    img({ "aria-labelledby": "caption" }),
+    img({ "aria-label": "  " }),
+    img({ "aria-hidden": "false" }),
+  ];
+  const body = { tagName: "BODY", childNodes: [], querySelectorAll: (s) => (s === "img" ? imgs : []) };
+  globalThis.getComputedStyle = () => ({});
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body,
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+  // only the bare img, the blank aria-label and aria-hidden="false" are real leads
+  assert.strictEqual(require(probePath)().imgNoAlt, 3);
+});
