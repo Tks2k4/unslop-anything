@@ -1726,3 +1726,17 @@ test("status-dot checks vendor badge dot classes at token boundaries", () => {
     [1],
   );
 });
+
+test("icon-tile ignores min-w/max-w/min-h/max-h utilities", () => {
+  for (const cls of ["min-w-10", "max-w-10", "min-h-10", "max-h-12"]) {
+    assert.deepStrictEqual(
+      linesFor("icon-tile", `<div className="rounded-lg bg-blue-100 ${cls} items-center"><Star /></div>`, "Card.tsx"),
+      [],
+      cls,
+    );
+  }
+  assert.deepStrictEqual(
+    linesFor("icon-tile", '<div className="rounded-lg bg-blue-100 size-10 items-center"><Star /></div>', "Card.tsx"),
+    [1],
+  );
+});
