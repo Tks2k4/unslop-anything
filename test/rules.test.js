@@ -1898,3 +1898,18 @@ export function Badge() {
 `;
   assert.deepStrictEqual(linesFor("sparkle-icon", pos, "Badge.tsx"), [2, 4]);
 });
+
+test("tracked-caps-label checks text-xl and text-[...px] size exemptions at token boundaries", () => {
+  assert.deepStrictEqual(
+    linesFor("tracked-caps-label", '<span className="tracking-widest no-text-xl">STATUS</span>', "Card.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("tracked-caps-label", '<span className="tracking-widest sub-text-[20px]">STATUS</span>', "Card.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("tracked-caps-label", '<span className="tracking-widest text-xl">STATUS</span>', "Card.tsx"),
+    [],
+  );
+});
