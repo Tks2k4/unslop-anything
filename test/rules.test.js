@@ -1866,3 +1866,17 @@ test("sparkle-icon checks MDI name/icon attributes at attribute boundaries", () 
     [1],
   );
 });
+
+test("token-sprawl ignores non-decimal arbitrary font-[] values", () => {
+  const neg = `
+.a { @apply font-[0x10] font-[1e2] font-[0x190] font-[3e2] font-[0x258]; }
+.b { @apply font-[0x2bc] font-[5e2]; }
+`;
+  assert.deepStrictEqual(linesFor("token-sprawl", neg, "site.css"), []);
+
+  const pos = `
+.a { @apply font-[350] font-[450] font-[550] font-[650] font-[750]; }
+.b { @apply font-[850] font-[950]; }
+`;
+  assert.deepStrictEqual(linesFor("token-sprawl", pos, "site.css"), [3]);
+});
