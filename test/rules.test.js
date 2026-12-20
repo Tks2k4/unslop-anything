@@ -1954,3 +1954,14 @@ test("suffixed hover, loop and stop classes are skipped, and lifts past one digi
   assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-[fade_1s,bounce_1s_infinite] p-[3px]">a</div>', "A.tsx"), [1]);
   assert.deepStrictEqual(linesFor("gradient-text", '<h1 className="tw-bg-clip-text tw-text-transparent">a</h1>', "A.tsx"), [1]);
 });
+
+test("img-no-alt ignores role=presentation inside another attribute value", () => {
+  assert.deepStrictEqual(
+    linesFor("img-no-alt", '<img src="/x.png" data-note="example role=\'presentation\'" />', "App.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("img-no-alt", '<img src="/x.png" role="presentation" />', "App.tsx"),
+    [],
+  );
+});

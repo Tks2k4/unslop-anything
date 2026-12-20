@@ -8222,7 +8222,7 @@ const rules = [
         // buried inside another attribute value from counting; the value must
         // be a static string: quoted, unquoted HTML, or a JSX {"..."} /
         // {'...'} / {`...`} literal (#399).
-        const roleAttr = /(?<=\s)role\s*=\s*("[^"]*"|'[^']*'|\{[^}]*\}|[^\s/>"'{=]+)/i.exec(tag);
+        const roleAttr = ownTagAttribute(tag.slice(m[0].length), /(?<=\s)role\s*=\s*("[^"]*"|'[^']*'|\{[^}]*\}|[^\s/>"'{=]+)/i);
         const decorative =
           roleAttr &&
           /^\s*(?:"\s*(?:presentation|none)\s*"|'\s*(?:presentation|none)\s*'|\{\s*["'`]\s*(?:presentation|none)\s*["'`]\s*\}|(?:presentation|none))\s*$/i.test(
