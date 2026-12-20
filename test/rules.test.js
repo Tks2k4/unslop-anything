@@ -1833,3 +1833,14 @@ test("heavy-weight does not match hyphen-prefixed props like data-fw=900", () =>
     [1],
   );
 });
+
+test("heavy-weight requires CSS font-weight black/900 to end at a token boundary", () => {
+  assert.deepStrictEqual(
+    linesFor("heavy-weight", "h1 { font-weight: black-custom; }\n", "app.css"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("heavy-weight", "h1 { font-weight: 900; }\n", "app.css"),
+    [1],
+  );
+});
