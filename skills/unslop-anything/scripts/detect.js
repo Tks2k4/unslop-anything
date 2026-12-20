@@ -5927,6 +5927,8 @@ const rules = [
             const m = /^onPopInvoked(?:WithResult)?\s*:\s*([\s\S]*)$/.exec(a);
             if (!m) return false;
             const body = m[1].trim();
+            if(!body || body === "null") return false;
+
             const block = /^(?:\([^)]*\)|\w+)?\s*(?:=>\s*)?\{([\s\S]*)\}$/.exec(body);
             return !block || !/^\s*$/.test(block[1]);
           });
