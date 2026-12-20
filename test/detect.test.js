@@ -14138,6 +14138,7 @@ test("status-dot ignores Tailwind spinners (animate-spin), which are loading ind
   assert.strictEqual(dots(spinner), 0);
   assert.strictEqual(dots(arbitrary), 0);
   assert.strictEqual(dots(dot), 1);
+  assert.strictEqual(dots('export const B = () => <Box data-boxSize={2} data-borderRadius="full" data-bg="green.500" />;'), 0);
   assert.strictEqual(dots('export const B = () => <Badge data-variant="dot" />;'), 0);
   assert.strictEqual(dots('export const I = () => <Indicator data-size={8} />;'), 0);
   assert.strictEqual(dots('export const D = () => <span className="w-3 h-3 my-rounded-full bg-green-500" />;'), 0);
