@@ -1880,3 +1880,21 @@ test("token-sprawl ignores non-decimal arbitrary font-[] values", () => {
 `;
   assert.deepStrictEqual(linesFor("token-sprawl", pos, "site.css"), [3]);
 });
+
+test("sparkle-icon does not match hyphenated or namespaced <Stars-*> tags", () => {
+  const neg = `
+import { Stars } from "lucide-react";
+export function Rating() {
+  return <Stars-rating value={5} />;
+}
+`;
+  assert.deepStrictEqual(linesFor("sparkle-icon", neg, "Rating.tsx"), [2]);
+
+  const pos = `
+import { Stars } from "lucide-react";
+export function Badge() {
+  return <Stars className="w-4 h-4" />;
+}
+`;
+  assert.deepStrictEqual(linesFor("sparkle-icon", pos, "Badge.tsx"), [2, 4]);
+});

@@ -5341,7 +5341,7 @@ const rules = [
           offset += specifier.length + 1;
         }
       }
-      if (lucideStars) for (const m of matches(/<Stars\b/, code)) hits.push(m.index);
+      if (lucideStars) for (const m of matches(/<Stars(?![\w.:-])/, code)) hits.push(m.index);
       let owners = 0;
       for (const pattern of [mdi, ionicons]) {
         for (const m of matches(pattern, code)) {
