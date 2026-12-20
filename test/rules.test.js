@@ -1954,3 +1954,9 @@ test("suffixed hover, loop and stop classes are skipped, and lifts past one digi
   assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-[fade_1s,bounce_1s_infinite] p-[3px]">a</div>', "A.tsx"), [1]);
   assert.deepStrictEqual(linesFor("gradient-text", '<h1 className="tw-bg-clip-text tw-text-transparent">a</h1>', "A.tsx"), [1]);
 });
+
+test("count-up flags CountUp when preserveValue is explicitly false", () => {
+  assert.deepStrictEqual(linesFor("count-up", "<CountUp end={100} preserveValue={false} />", "Stats.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("count-up", '<count-up :end-val="100" :preserve-value="false" />', "Stats.vue"), [1]);
+  assert.deepStrictEqual(linesFor("count-up", "<CountUp end={100} preserveValue />", "Stats.tsx"), []);
+});

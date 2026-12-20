@@ -10232,7 +10232,7 @@ const rules = [
         if (end === -1) unclosed = true;
         const own = end === -1 ? "" : code.slice(m.index, end + 1);
         // Moving from the last value to the next is a change the user watches, not a load effect.
-        if (/\s(?:preserveValue|preserve-value)(?=[\s=/>])/.test(own) || /\s(?:start|startVal)\s*=\s*\{(?!\s*0(?:\.0+)?\s*\})/.test(own)) continue;
+        if(/\s(?::|v-bind:)?(?:preserveValue|preserve-value)(?=[\s=/>])(?!\s*=\s*(?:\{\s*false\s*\}|["']\s*false\s*["']))/.test(own) || /\s(?:start|startVal)\s*=\s*\{(?!\s*0(?:\.0+)?\s*\})/.test(own)) continue;
         // vue-count-to's :startVal / :start-val (issue #1361)
         if (/\s(?::|v-bind:)?(?:start|startVal|start-val)\s*=\s*(["'])(?!\s*0(?:\.0+)?\s*\1)/.test(own)) {
           continue;
