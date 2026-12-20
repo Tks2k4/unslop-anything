@@ -10315,6 +10315,15 @@ test("drawer-nav catches the Drawer from react-native-drawer-layout (issue #745)
   assert.deepStrictEqual(drawerLines('import { Drawer } from "react-native-drawer-layout-extra";\n'), []);
 });
 
+test("decorative-pulse does not read a percent sign after a loop class", () => {
+  const lines = (src) => scanSource(src, "A.tsx", { kind: "web" }).filter((f) => f.rule === "decorative-pulse").map((f) => f.line);
+  // animate-pulse% is not the loop utility; the class ends after the word.
+  assert.deepStrictEqual(lines('<div className="animate-pulse%">a</div>\n'), []);
+  assert.deepStrictEqual(lines('<div className="animate-pulse">a</div>\n'), [1]);
+  assert.deepStrictEqual(lines('<span className="animate-ping%">a</span>\n'), []);
+  assert.deepStrictEqual(lines('<span className="animate-ping">a</span>\n'), [1]);
+});
+
 test("decorative-pulse reads a Tailwind @apply line in a stylesheet", () => {
   const lines = (src, file = "app.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "decorative-pulse").map((f) => f.line);
   assert.deepStrictEqual(lines(".skel {\n  @apply animate-pulse;\n}\n"), [2]);
