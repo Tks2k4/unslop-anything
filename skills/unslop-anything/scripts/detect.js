@@ -10663,8 +10663,13 @@ function scanSource(text, file, options = {}) {
 //   (optionally "all and" / "screen and"); "not ...", a list, or an extra
 //   condition such as a width covers only some of those users
 // - the rule is a direct child of that @media, so no parent selector narrows *
+// - its selector list reaches pseudo-elements too: * does not match ::before or
+//   ::after, and animation-duration is not inherited, so a ring drawn in ::after
+//   keeps moving under a bare * (PR #1892 follow-up)
 // - its last important animation-duration or animation declaration is a
 //   duration of 1ms or less, so a later override does not slip through
+// - a duration above zero also sets animation-iteration-count: 1 !important. A
+//   0.01ms infinite animation still loops, only faster; 0s alone ends it.
 // Comments and strings are blanked first, so quoted CSS text never counts.
 const CSS_SPACE = /^[ \t\n\r\f]+|[ \t\n\r\f]+$/g;
 
@@ -10689,13 +10694,20 @@ function globalReducedMotionReset(text) {
   for (const media of topLevelBlocks(code, 0, code.length)) {
     if (!condition.test(media.prelude.replace(CSS_SPACE, ""))) continue;
     for (const rule of topLevelBlocks(code, media.open + 1, media.close - 1)) {
-      if (!rule.prelude.split(",").some((selector) => selector.replace(CSS_SPACE, "") === "*")) continue;
+      const selectors = new Set(rule.prelude.split(",").map((selector) => selector.replace(CSS_SPACE, "").replace(/^\*(?=:)/, "").replace(/^:(?=(?:before|after)$)/i, "::").toLowerCase()));
+      if (!selectors.has("*") || !selectors.has("::before") || !selectors.has("::after")) continue;
       const body = code.slice(rule.open + 1, rule.close - 1);
       if (body.includes("{")) continue;
       let last;
       for (const d of matches(/(?<![\w-])animation(-duration)?[ \t\n\r\f]*:([^;]*)!\s*important\b/i, body)) last = d;
       const duration = last && last[1] && /^[ \t\n\r\f]*(\d*\.?\d+)(ms|s)[ \t\n\r\f]*$/i.exec(last[2]);
-      if (duration && Number(duration[1]) * (duration[2].toLowerCase() === "s" ? 1000 : 1) <= 1) return true;
+      if (!duration) continue;
+      const ms = Number(duration[1]) * (duration[2].toLowerCase() === "s" ? 1000 : 1);
+      if (ms > 1) continue;
+      if (ms === 0) return true;
+      let count;
+      for (const c of matches(/(?<![\w-])animation-iteration-count[ \t\n\r\f]*:([^;]*)!\s*important\b/i, body)) count = c;
+      if (count && /^[ \t\n\r\f]*1[ \t\n\r\f]*$/.test(count[1])) return true;
     }
   }
   return false;
