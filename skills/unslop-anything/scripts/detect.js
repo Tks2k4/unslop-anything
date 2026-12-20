@@ -4095,11 +4095,35 @@ function renderedConditionally(code, open, ownTag) {
   if (/(?:&&|\|\||\?|:)\s*\(?\s*$/.test(before)) return true;
   if (/(?:&&|\?)\s*\(?\s*</.test(before)) return true;
   const window = code.slice(Math.max(0, open - 1500), open);
-  const openers = [...window.matchAll(/\{#if\b|\{\{#(?:if|unless)\b|\{%-?\s*(?:if|unless)\b|@if\b|<%-?\s*(?:if|unless)\b|\bv-if\b|\*ngIf\b/g)];
-  if (!openers.length) return false;
+  const stack = [];
+  for(const t of matches(/<(\/?)([A-Za-z][\w.:-]*)(?=[\s/>])/, window)) {
+    if(t[1]) {
+      for(let idx = stack.length - 1; idx >= 0; idx--) {
+        if(stack[idx].name === t[2]) {
+          stack.length = idx;
+          break;
+        }
+      }
+
+      continue;
+    }
+
+    const end = tagEnd(window, t.index + t[0].length);
+    if(end === -1 || window[end - 1] === "/" || VOID_TAG.test(t[2])) continue;
+
+    const attrs = window.slice(t.index + t[0].length, end);
+    stack.push({ name: t[2], cond: /\s(?:v-if|v-else-if|v-else|v-show|\*ngIf|x-if|x-show)(?=[\s=/>])/.test(attrs) });
+  }
+
+  if(stack.some((e) => e.cond)) return true;
+
+  const openers = [...window.matchAll(/\{#if\b|\{\{#(?:if|unless)\b|\{%-?\s*(?:if|unless)\b|@if\b|<%-?\s*(?:if|unless)\b/g)];
+  if(!openers.length) return false;
+
   const lastOpen = openers[openers.length - 1].index;
   const closers = [...window.matchAll(/\{\/if\}|\{\{\/(?:if|unless)\}\}|\{%-?\s*end(?:if|unless)\b|@endif\b|<%-?\s*end\b/g)];
   const lastClose = closers.length ? closers[closers.length - 1].index : -1;
+
   return lastOpen > lastClose;
 }
 
