@@ -1751,3 +1751,18 @@ test("icon-tile requires rounded- to start at a class token boundary", () => {
     [1],
   );
 });
+
+test("icon-tile checks tinted bg- utilities at class token boundaries", () => {
+  assert.deepStrictEqual(
+    linesFor("icon-tile", '<div className="rounded-lg bg-accent-foreground size-10 items-center"><Star /></div>', "Card.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("icon-tile", '<div className="rounded-lg no-bg-blue-100 size-10 items-center"><Star /></div>', "Card.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("icon-tile", '<div className="rounded-lg bg-accent size-10 items-center"><Star /></div>', "Card.tsx"),
+    [1],
+  );
+});
