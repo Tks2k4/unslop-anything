@@ -1954,3 +1954,14 @@ test("suffixed hover, loop and stop classes are skipped, and lifts past one digi
   assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-[fade_1s,bounce_1s_infinite] p-[3px]">a</div>', "A.tsx"), [1]);
   assert.deepStrictEqual(linesFor("gradient-text", '<h1 className="tw-bg-clip-text tw-text-transparent">a</h1>', "A.tsx"), [1]);
 });
+
+test("edge-stripe keeps parenthesized colors intact in JS style objects", () => {
+  assert.deepStrictEqual(
+    linesFor("edge-stripe", 'const style = { borderLeftWidth: 4, borderLeftColor: "rgba(0, 0, 0, 0.2)", borderRadius: 8 };', "Card.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("edge-stripe", 'const style = { borderLeftWidth: 4, borderLeftColor: "rgba(99, 102, 241, 0.9)", borderRadius: 8 };', "Card.tsx"),
+    [1],
+  );
+});
