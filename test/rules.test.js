@@ -1766,3 +1766,18 @@ test("icon-tile checks tinted bg- utilities at class token boundaries", () => {
     [1],
   );
 });
+
+test("slop-gradient requires bg- gradient utilities to start at a token boundary and include to- in @apply", () => {
+  assert.deepStrictEqual(
+    linesFor("slop-gradient", '<div className="no-bg-gradient-to-r from-indigo-500 to-purple-500" />', "Hero.tsx"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("slop-gradient", ".hero { @apply bg-gradient-x from-indigo-500 to-purple-500; }\n", "app.css"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("slop-gradient", ".hero { @apply bg-gradient-to-r from-indigo-500 to-purple-500; }\n", "app.css"),
+    [1],
+  );
+});
