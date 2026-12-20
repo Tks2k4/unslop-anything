@@ -8452,14 +8452,15 @@ const rules = [
           continue;
         }
 
-        const type = /[\s:]type\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*"([^"]*)"\s*\}|\{\s*'([^']*)'\s*\})/.exec(tag);
+        const attrs = tag.slice(m[0].length);
+        const type = ownTagAttribute(attrs, /[\s:]type\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*"([^"]*)"\s*\}|\{\s*'([^']*)'\s*\})/);
         const typeVal = (type?.[1] ?? type?.[2] ?? type?.[3] ?? type?.[4] ?? "").toLowerCase();
         // Hidden and submit inputs need no label; a search input with
         // aria-label is already exempt above.
         if (typeVal === "hidden" || typeVal === "submit") continue;
         if (/\{\s*\.\.\./.test(tag)) continue;
-        if (/\s\[(?:attr\.)?id\]\s*=/.test(tag)) continue;
-        const id = /[\s:]id\s*=\s*("[^"]+"|'[^']+'|\{[^{}]+\})/.exec(tag);
+        if (ownTagAttribute(attrs, /\s\[(?:attr\.)?id\]\s*=/)) continue;
+        const id = ownTagAttribute(attrs, /[\s:]id\s*=\s*("[^"]+"|'[^']+'|\{[^{}]+\})/);
         if (id && labelledBy.has(labelKey(id[1]))) continue;
         if (wrapped.some(([start, close]) => m.index > start && m.index < close)) continue;
         hits.push(m.index);
