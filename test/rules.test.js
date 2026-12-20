@@ -1781,3 +1781,18 @@ test("slop-gradient requires bg- gradient utilities to start at a token boundary
     [1],
   );
 });
+
+test("decorative-pulse checks neutral skeleton bg- classes at token boundaries", () => {
+  assert.deepStrictEqual(
+    linesFor("decorative-pulse", '<span className="animate-pulse bg-muted-foreground" />', "Badge.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("decorative-pulse", '<span className="animate-pulse bg-accent-foreground" />', "Badge.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("decorative-pulse", '<div className="animate-pulse bg-muted" />', "Card.tsx"),
+    [],
+  );
+});

@@ -2113,7 +2113,7 @@ function skeletonCallArgs(code, call) {
     const open = item.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g, (q) => " ".repeat(q.length)).search(/[{}()[\]<]/);
     nested.push(open < 0 ? Infinity : at + open);
     at += item.length + 1;
-    if (!neutral && PLAIN_STRING.test(item) && /\bbg-(?:gray|slate|zinc|neutral|stone|muted|accent)\b|\bbg-primary\/\d+/.test(item)) neutral = true;
+    if (!neutral && PLAIN_STRING.test(item) && /(?<![\w-])bg-(?:(?:gray|slate|zinc|neutral|stone|muted|accent)(?![\w-])|primary\/\d+(?![\w-]))/.test(item)) neutral = true;
   }
   return (call[3] = { starts, nested, neutral });
 }
@@ -2132,7 +2132,7 @@ function isSkeletonPulse(code, m, file, call) {
   // A comma outside parentheses starts a second animation (animate-[pulse_2s_infinite,bounce_1s_infinite]):
   // only a pulse-only value is a skeleton. Commas inside cubic-bezier(...) do not count.
   if (/(?<![\w/-])animate-\[[^\]\s"'`]*,/.test(m[0].replace(/\([^)]*\)/g, "()"))) return false;
-  if (/\bbg-(?:gray|slate|zinc|neutral|stone|muted|accent)\b|\bbg-primary\/\d+|skeleton/i.test(m[0])) return true;
+  if (/(?<![\w-])bg-(?:(?:gray|slate|zinc|neutral|stone|muted|accent)(?![\w-])|primary\/\d+(?![\w-]))|skeleton/i.test(m[0])) return true;
   // The neutral color may sit in another string of the same call: cn("h-4 animate-pulse", "bg-muted").
   // Only when the pulse string has no background color of its own: in cn("bg-gray-300", "animate-pulse
   // bg-green-500") the green wins, and that dot is what decorative-pulse is for.
@@ -2166,7 +2166,7 @@ function isSkeletonPulse(code, m, file, call) {
   // and so is a literal compared with ===, !==, == or != (page === "skeleton" ? ...).
   for (const a of matches(/(?:^|\s)(?:data-slot|className|class)\s*=\s*("[^"]*"|'[^']*'|\{[^}]*\})/i, owner)) {
     if (a[1][0] !== "{") {
-      if (/\bbg-(?:gray|slate|zinc|neutral|stone|muted|accent)\b|\bbg-primary\/\d+|skeleton/i.test(a[1])) return true;
+      if (/(?<![\w-])bg-(?:(?:gray|slate|zinc|neutral|stone|muted|accent)(?![\w-])|primary\/\d+(?![\w-]))|skeleton/i.test(a[1])) return true;
       continue;
     }
     for (const v of matches(/"[^"]*"|'[^']*'|`[^`]*`/, a[1])) {
