@@ -468,3 +468,33 @@ test("dom-probe handles null document.body and documentElement when root is give
   assert.strictEqual(out.pageOverflow, 0);
   assert.deepStrictEqual(out.overflowOffenders, []);
 });
+
+test("dom-probe omits trailing dot in label when className is whitespace-only", (t) => {
+  const el = {
+    tagName: "DIV",
+    className: "   ",
+    children: [],
+    textContent: "",
+    getAttribute: () => null,
+    getBoundingClientRect: () => ({ width: 50, height: 20, right: 500 }),
+    closest: () => null,
+    parentElement: null,
+  };
+  globalThis.innerWidth = 400;
+  globalThis.getComputedStyle = () => ({ visibility: "visible", display: "block", position: "static" });
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 500 },
+    body: { querySelectorAll: (sel) => (sel === "*" ? [el] : []) },
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  t.after(() => {
+    delete globalThis.innerWidth;
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  const out = require(probePath)();
+  assert.strictEqual(out.overflowOffenders[0], "div right=500 static");
+});
