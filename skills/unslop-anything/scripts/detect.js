@@ -4420,7 +4420,7 @@ const rules = [
         // report the selector as before for a CSS background declaration.
         for (const rule of styleRules(sheet.text, !!sheet.tagged)) {
           if (sheet.tagged ? !taggedButtonSelector(rule)
-            : !/(?:^|[\s>+~,(])button\b|\.(?:[\w-]*[-_])?(?:btn|button|cta)(?!\w)/i.test(rule.prelude)) continue;
+            : !/(?:^|[\s>+~,(])button(?![\w-])|\.(?:[\w-]*[-_])?(?:btn|button|cta)(?!\w)/i.test(rule.prelude)) continue;
           for (const [start, end] of rule.ranges || [[rule.start, rule.end]]) {
             const body = sheet.text.slice(start, end);
             for (const piece of matches(/[^;]+/g, body)) {

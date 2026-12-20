@@ -1844,3 +1844,14 @@ test("heavy-weight requires CSS font-weight black/900 to end at a token boundary
     [1],
   );
 });
+
+test("default-accent does not treat custom element selectors like button-group as button", () => {
+  assert.deepStrictEqual(
+    linesFor("default-accent", "button-group { background: #4f46e5; }\n", "app.css"),
+    [],
+  );
+  assert.deepStrictEqual(
+    linesFor("default-accent", "button { background: #4f46e5; }\n", "app.css"),
+    [1],
+  );
+});
