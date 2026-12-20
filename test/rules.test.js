@@ -1954,3 +1954,9 @@ test("suffixed hover, loop and stop classes are skipped, and lifts past one digi
   assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-[fade_1s,bounce_1s_infinite] p-[3px]">a</div>', "A.tsx"), [1]);
   assert.deepStrictEqual(linesFor("gradient-text", '<h1 className="tw-bg-clip-text tw-text-transparent">a</h1>', "A.tsx"), [1]);
 });
+
+test("reduced-motion ignores zero-duration animation shorthand", () => {
+  assert.deepStrictEqual(linesFor("reduced-motion", ".hero { animation: float 0s; }", "a.css"), []);
+  assert.deepStrictEqual(linesFor("reduced-motion", ".hero { animation: float 0ms linear; }", "a.css"), []);
+  assert.deepStrictEqual(linesFor("reduced-motion", ".hero { animation: float 0.2s; }", "a.css"), [1]);
+});
