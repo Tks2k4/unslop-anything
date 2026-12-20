@@ -1700,3 +1700,14 @@ test("edge-stripe keeps quiet on centered bars, hairlines, gray bars, overlays, 
     ".side a { border-radius: 8px; padding: 8px; }\n.side a.active::before { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #6366f1; }\n",
   ]) assert.deepStrictEqual(linesFor("edge-stripe", src, "site.css"), [], src);
 });
+
+test("status-dot only treats an Indicator label= prop as a count bubble, not aria-label", () => {
+  assert.deepStrictEqual(
+    linesFor("status-dot", '<Indicator size={8} aria-label="Online" />', "Status.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("status-dot", '<Indicator size={8} label="3" />', "Status.tsx"),
+    [],
+  );
+});

@@ -4764,7 +4764,7 @@ const rules = [
         // Mantine's <Indicator size={8} /> is the same dot written with a size instead of `dot`;
         // a label or children make it a count bubble instead (#1056 follow-up).
         for (const b of matches(/<Indicator\b[^>]*(?<![\w-])size\s*=\s*\{\s*(?:[1-9]|1[0-2])\s*\}[^>]*\/>/g, code)) {
-          if (!/\blabel\b/.test(b[0])) hits.push(b.index);
+          if (!/(?<![\w-])label\s*=/.test(b[0])) hits.push(b.index);
         }
         // antd's own stylesheet draws the dot with .ant-badge-status-dot, and PrimeVue's
         // with .p-badge-dot.
