@@ -2047,3 +2047,9 @@ test("count-up flags CountUp when preserveValue is explicitly false", () => {
   assert.deepStrictEqual(linesFor("count-up", '<count-up :end-val="100" :preserve-value="false" />', "Stats.vue"), [1]);
   assert.deepStrictEqual(linesFor("count-up", "<CountUp end={100} preserveValue />", "Stats.tsx"), []);
 });
+
+test("reduced-motion ignores zero-duration animation shorthand", () => {
+  assert.deepStrictEqual(linesFor("reduced-motion", ".hero { animation: float 0s; }", "a.css"), []);
+  assert.deepStrictEqual(linesFor("reduced-motion", ".hero { animation: float 0ms linear; }", "a.css"), []);
+  assert.deepStrictEqual(linesFor("reduced-motion", ".hero { animation: float 0.2s; }", "a.css"), [1]);
+});
