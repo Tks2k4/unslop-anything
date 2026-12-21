@@ -9581,7 +9581,7 @@ const rules = [
       // The physical offsets and corner radii are the same tell as the
       // margins (reference/rtl.md); the logical inset-inline-*, inset and
       // border-start-start-radius forms do not match (issue #1033).
-      const physicalCss = /(?<![\w-])(?:(?:(?:scroll-)?(?:margin|padding)|border)-(?:left|right)\s*:|(?:left|right)\s*:|border-(?:top|bottom)-(?:left|right)-radius\s*:|text-align\s*:\s*(?:left|right)\b|float\s*:\s*(?:left|right)\b)/;
+      const physicalCss = /(?<![\w-])(?:(?:scroll-)?(?:margin|padding)-(?:left|right)\s*:|border-(?:left|right)(?:-(?:width|color|style))?\s*:|(?:left|right)\s*:|border-(?:top|bottom)-(?:left|right)-radius\s*:|text-align\s*:\s*(?:left|right)\b|float\s*:\s*(?:left|right)\b)/;
       const sheets = stylesheets(code, stack);
       for (const sheet of sheets) {
         const hit = physicalCss.exec(sheet.text);

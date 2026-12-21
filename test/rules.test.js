@@ -1954,3 +1954,15 @@ test("suffixed hover, loop and stop classes are skipped, and lifts past one digi
   assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-[fade_1s,bounce_1s_infinite] p-[3px]">a</div>', "A.tsx"), [1]);
   assert.deepStrictEqual(linesFor("gradient-text", '<h1 className="tw-bg-clip-text tw-text-transparent">a</h1>', "A.tsx"), [1]);
 });
+
+test("rtl-physical flags CSS border-left/right width, color and style longhands", () => {
+  for (const [src, file] of [
+    [".card { direction: rtl; border-left-width: 2px; }", "a.css"],
+    [".card { direction: rtl; border-right-color: #ccc; }", "a.css"],
+    ['<div dir="rtl" style="border-left-style: solid">x</div>', "a.html"],
+  ]) assert.deepStrictEqual(linesFor("rtl-physical", src, file), [1], src);
+  for (const [src, file] of [
+    [".card { direction: rtl; border-inline-start-width: 2px; }", "a.css"],
+    [".card { direction: rtl; --border-left-width: 2px; }", "a.css"],
+  ]) assert.deepStrictEqual(linesFor("rtl-physical", src, file), [], src);
+});
