@@ -7932,9 +7932,9 @@ const rules = [
             names += "}";
           },
         );
-        if (
+        if(
           /(?<![\w-])role\s*=\s*["'{`]*\s*(?:button|link|checkbox|menuitem(?:checkbox|radio)?|option|radio|switch|tab|textbox|combobox|gridcell|searchbox|slider|spinbutton|treeitem|listbox|menu|menubar|tablist|radiogroup|tree|treegrid|grid)(?![\w-])/i.test(own) &&
-          /(?<![\w-])tab[iI]ndex\s*=/.test(names)
+          /(?:^|[\s{:[])(?:attr\.)?tab[iI]ndex\]?\s*=/.test(names)
         ) {
           continue;
         }
