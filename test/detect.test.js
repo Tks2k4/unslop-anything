@@ -6209,6 +6209,15 @@ test("glow-shadow flags a React Native boxShadow array of objects with a glow co
   }
 });
 
+test("hover-scale does not read a percent sign after a named scale step", () => {
+  const rulesFor = (src) => scanSource(src, "A.tsx", { kind: "web" }).map((f) => f.rule);
+  // hover:scale-105% is not the named step; the class has to end after the number.
+  assert.deepStrictEqual(rulesFor('<div className="hover:scale-105%">a</div>\n'), []);
+  assert.deepStrictEqual(rulesFor('<div className="hover:scale-105">a</div>\n'), ["hover-scale"]);
+  assert.deepStrictEqual(rulesFor('<div className="hover:scale-x-105">a</div>\n'), ["hover-scale"]);
+  assert.deepStrictEqual(rulesFor('<div className="hover:scale-105/50">a</div>\n'), ["hover-scale"]);
+});
+
 test("hover-scale flags Tailwind arbitrary scale values of 1.02 and above", () => {
   const rulesFor = (src) => scanSource(src, "a.tsx").map((f) => f.rule);
   // The issue's example line, plus the group- prefix variant.
