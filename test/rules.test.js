@@ -1979,3 +1979,23 @@ test("edge-stripe keeps parenthesized colors intact in JS style objects", () => 
     [1],
   );
 });
+
+test("fixed-text-size honors @ScaledMetric in SwiftUI .system(size:)", () => {
+  const scaled = `import SwiftUI
+struct V: View {
+  @ScaledMetric var titleSize: CGFloat = 17
+  var body: some View {
+    Text("Hi").font(.system(size: titleSize, weight: .semibold))
+  }
+}`;
+  assert.deepStrictEqual(linesFor("fixed-text-size", scaled, "V.swift"), []);
+
+  const fixed = `import SwiftUI
+struct V: View {
+  let titleSize: CGFloat = 17
+  var body: some View {
+    Text("Hi").font(.system(size: titleSize))
+  }
+}`;
+  assert.deepStrictEqual(linesFor("fixed-text-size", fixed, "V.swift"), [5]);
+});
