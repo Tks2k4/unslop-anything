@@ -7600,6 +7600,14 @@ test("tracked-caps-label ends the tracking class at a token boundary", () => {
   assert.deepStrictEqual(rulesFor('<span className="uppercase tracking-wide">New</span>\n'), ["tracked-caps-label"]);
 });
 
+test("tracked-caps-label does not read a percent sign after a tracking step", () => {
+  const rulesFor = (src) => scanSource(src, "A.tsx", { kind: "web" }).map((f) => f.rule);
+  // tracking-widest% is not the named step; the class ends after the word.
+  assert.deepStrictEqual(rulesFor('<span className="uppercase tracking-widest%">New</span>\n'), []);
+  assert.deepStrictEqual(rulesFor('<span className="uppercase tracking-widest">New</span>\n'), ["tracked-caps-label"]);
+  assert.deepStrictEqual(rulesFor('<span className="uppercase tracking-wide">New</span>\n'), ["tracked-caps-label"]);
+});
+
 test("tracked-caps-label reads a prop string spacing", () => {
   const rulesFor = (src) => scanSource(src, "a.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('<Text textTransform="uppercase" letterSpacing="0.1em">Features</Text>\n'), ["tracked-caps-label"]);

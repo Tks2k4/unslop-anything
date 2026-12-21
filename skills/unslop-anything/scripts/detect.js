@@ -6270,7 +6270,7 @@ const rules = [
       // `uppercase` and the tracking can sit in two strings of one cn() / clsx() call; the call
       // reports once, at its first uppercase string (issue #1143).
       // tracking-widest-x is a different class: the named step ends at a token boundary.
-      const trackingClass = /(?<![\w-])(?:tw-)?tracking-(?:(?:wide|wider|widest)(?![\w-])|\[(?:\d|\.\d))|(?<![\w-])\[letter-spacing:\s*(?:\d|\.\d)/;
+      const trackingClass = /(?<![\w-])(?:tw-)?tracking-(?:(?:wide|wider|widest)(?![\w%-])|\[(?:\d|\.\d))|(?<![\w-])\[letter-spacing:\s*(?:\d|\.\d)/;
       const callScopes = tailwindCallScopes(code);
       const upperState = { next: 0 };
       const splitCalls = new Set();
@@ -6305,7 +6305,7 @@ const rules = [
       }
       if (stack === "js" || stack === "web") {
         const trackState = { next: 0 };
-        for (const m of matches(/["'`][^"'`\n]*(?<![\w-])(?:tw-)?tracking-(?:(?:wide|wider|widest)(?![\w-])|\[(?:0?\.(?:0[5-9]|[1-9])|[1-9])[^\]]*\])[^"'`\n]*["'`]/, code)) {
+        for (const m of matches(/["'`][^"'`\n]*(?<![\w-])(?:tw-)?tracking-(?:(?:wide|wider|widest)(?![\w%-])|\[(?:0?\.(?:0[5-9]|[1-9])|[1-9])[^\]]*\])[^"'`\n]*["'`]/, code)) {
           if (/(?<![\w-])(?:tw-)?uppercase(?![\w-])/.test(m[0]) || /(?<![\w-])(?:tw-)?text-(?:xl|[2-9]xl)(?![\w-])/.test(m[0])) continue;
           // The call was reported above with its uppercase string.
           const call = callHolding(callScopes, m.index, trackState);
@@ -6616,7 +6616,7 @@ const rules = [
       // does: a lookahead per @apply rereads to the end of the line every time,
       // which is quadratic on a long line of repeated @apply (issue #1563).
       for (const m of applyDirectives(code, stack)) {
-        if (!/(?<![\w-])(?:tw-)?uppercase(?![\w-])/.test(m[0]) || !/(?<![\w-])(?:tw-)?tracking-(?:(?:wide|wider|widest)(?![\w-])|\[(?:\d|\.\d))/.test(m[0])) continue;
+        if (!/(?<![\w-])(?:tw-)?uppercase(?![\w-])/.test(m[0]) || !/(?<![\w-])(?:tw-)?tracking-(?:(?:wide|wider|widest)(?![\w%-])|\[(?:\d|\.\d))/.test(m[0])) continue;
         const sel = code.slice(code.lastIndexOf("}", m.index) + 1, code.lastIndexOf("{", m.index));
         if (/(?:^|[\s>+~,(])th(?:ead)?(?![\w-])/.test(sel)) continue;
         hits.push(m.index);
