@@ -7564,6 +7564,15 @@ test("glass-everywhere counts SwiftUI Material static members (issue #746)", () 
   );
 });
 
+test("heavy-weight does not read a percent sign after font-black", () => {
+  const rules = (src) => scanSource(src, "A.tsx", { kind: "web" }).map((f) => f.rule);
+  // font-black% is not the class; the token ends after the word.
+  assert.deepStrictEqual(rules('<h1 className="font-black%">H</h1>\n'), []);
+  assert.deepStrictEqual(rules('<h1 className="font-black">H</h1>\n'), ["heavy-weight"]);
+  assert.deepStrictEqual(rules('<h1 className="font-[900]">H</h1>\n'), ["heavy-weight"]);
+  assert.deepStrictEqual(rules('<h1 className="md:font-black">H</h1>\n'), ["heavy-weight"]);
+});
+
 test("a wrapped @apply is read on its second line (issues #1666, #1667)", () => {
   const rules = (src) => scanSource(src, "a.css", { kind: "web" }).map((f) => f.rule);
   // The directive runs to its semicolon or brace, so a class on the next line counts.
