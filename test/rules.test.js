@@ -142,6 +142,13 @@ test("glass-everywhere counts a prefixed and standard pair once inside an inline
   assert.deepStrictEqual(rule(rules, "a.css"), [1]);
 });
 
+test("glow-shadow does not read a percent sign after an arbitrary shadow", () => {
+  const lines = (src) => linesFor("glow-shadow", src, "A.tsx");
+  // shadow-[…]% is not the arbitrary shadow; the value ends at the bracket.
+  assert.deepStrictEqual(lines('<div className="shadow-[0_0_40px_-8px_rgba(139,92,246,0.8)]%">a</div>\n'), []);
+  assert.deepStrictEqual(lines('<div className="shadow-[0_0_40px_-8px_rgba(139,92,246,0.8)]">a</div>\n'), [1]);
+});
+
 test("glow-shadow reads every layer and every color notation", () => {
   const rule = (src, file) => linesFor("glow-shadow", src, file);
   assert.deepStrictEqual(rule(".a {\n  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1),\n    0 0 20px rgba(124, 58, 237, 0.4);\n}", "a.css"), [2]);
