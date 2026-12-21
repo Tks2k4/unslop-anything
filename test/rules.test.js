@@ -2036,3 +2036,8 @@ test("hidden-at-rest ignores [aria-*] and pseudo-class prefixes before the revea
   assert.deepStrictEqual(linesFor("hidden-at-rest", '.reveal { opacity: 0; }\n[aria-expanded="true"].reveal { opacity: 1; }', "a.css"), []);
   assert.deepStrictEqual(linesFor("hidden-at-rest", '.reveal { opacity: 0; }\n.reveal.is-visible { opacity: 1; }', "a.css"), [1]);
 });
+
+test("back-gesture flags Dart PopScope with canPop: false and null callback", () => {
+  assert.deepStrictEqual(linesFor("back-gesture", "PopScope(canPop: false, onPopInvoked: null, child: child)", "a.dart"), [1]);
+  assert.deepStrictEqual(linesFor("back-gesture", "PopScope(canPop: false, onPopInvokedWithResult: null, child: child)", "a.dart"), [1]);
+});
