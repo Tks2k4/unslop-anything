@@ -9479,7 +9479,8 @@ const rules = [
             return shown.some((t) => {
               if (t === s) return false;
               const tLast = lastCompound(t);
-              if (/\[aria-|:/.test(t.slice(0, t.length - tLast.length) + tLast.slice(last.length))) return false;
+              const extra = tLast.startsWith(last) ? tLast.slice(last.length) : tLast.endsWith(last) ? tLast.slice(0, tLast.length - last.length) : tLast;
+              if(/\[aria-|:/.test(t.slice(0, t.length - tLast.length) + extra)) return false;
               // .reveal.is-visible, or a BEM modifier of the hidden class (.reveal--visible).
               if (tLast.startsWith(last) && suffixOfClasses(tLast.slice(last.length))) return true;
               // The reveal class written last (.is-visible.reveal).

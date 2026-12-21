@@ -2031,3 +2031,8 @@ test("static-badge flags a badge after a closed v-if or *ngIf sibling, not insid
   assert.deepStrictEqual(linesFor("static-badge", '<div *ngIf="loading">Loading</div>\n<span class="badge">New</span>', "nav.html"), [2]);
   assert.deepStrictEqual(linesFor("static-badge", '<template>\n  <div v-if="isNew">\n    <Badge>New</Badge>\n  </div>\n</template>', "Nav.vue"), []);
 });
+
+test("hidden-at-rest ignores [aria-*] and pseudo-class prefixes before the reveal class", () => {
+  assert.deepStrictEqual(linesFor("hidden-at-rest", '.reveal { opacity: 0; }\n[aria-expanded="true"].reveal { opacity: 1; }', "a.css"), []);
+  assert.deepStrictEqual(linesFor("hidden-at-rest", '.reveal { opacity: 0; }\n.reveal.is-visible { opacity: 1; }', "a.css"), [1]);
+});
