@@ -2053,3 +2053,11 @@ test("reduced-motion ignores zero-duration animation shorthand", () => {
   assert.deepStrictEqual(linesFor("reduced-motion", ".hero { animation: float 0ms linear; }", "a.css"), []);
   assert.deepStrictEqual(linesFor("reduced-motion", ".hero { animation: float 0.2s; }", "a.css"), [1]);
 });
+
+test("nested-cards reads braced className and class string literals", () => {
+  const rule = (src, file = "A.tsx") => linesFor("nested-cards", src, file);
+  assert.deepStrictEqual(rule('<div className={"rounded-lg border shadow p-4"}><Card /></div>'), [1]);
+  assert.deepStrictEqual(rule('<Card><div className={"rounded-lg border shadow p-4"} /></Card>'), [1]);
+  assert.deepStrictEqual(rule('<div class={"card"}><div class={"card"}>x</div></div>', "a.html"), [1]);
+  assert.deepStrictEqual(rule('<div title={"<Card>"}><Card /></div>'), []);
+});
