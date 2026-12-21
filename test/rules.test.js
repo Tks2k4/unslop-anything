@@ -1954,3 +1954,11 @@ test("suffixed hover, loop and stop classes are skipped, and lifts past one digi
   assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-[fade_1s,bounce_1s_infinite] p-[3px]">a</div>', "A.tsx"), [1]);
   assert.deepStrictEqual(linesFor("gradient-text", '<h1 className="tw-bg-clip-text tw-text-transparent">a</h1>', "A.tsx"), [1]);
 });
+
+test("ownerTag recognizes tags starting with Angular bindings, events, directives and refs", () => {
+  assert.deepStrictEqual(linesFor("vague-button", '<button [disabled]="busy" title="Submit">Save</button>', "a.html"), []);
+  assert.deepStrictEqual(linesFor("vague-button", '<button (click)="save()" title="Submit">Save</button>', "a.html"), []);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", '<table><thead><tr><th [class.active]="isActive" class="uppercase tracking-widest">Name</th></tr></thead></table>', "a.html"), []);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", '<table><thead><tr><th *ngIf="show" class="uppercase tracking-widest">Name</th></tr></thead></table>', "a.html"), []);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", '<table><thead><tr><th #hdr class="uppercase tracking-widest">Name</th></tr></thead></table>', "a.html"), []);
+});
