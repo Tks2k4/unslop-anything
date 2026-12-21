@@ -2069,3 +2069,10 @@ test("ownerTag recognizes tags starting with Angular bindings, events, directive
   assert.deepStrictEqual(linesFor("tracked-caps-label", '<table><thead><tr><th *ngIf="show" class="uppercase tracking-widest">Name</th></tr></thead></table>', "a.html"), []);
   assert.deepStrictEqual(linesFor("tracked-caps-label", '<table><thead><tr><th #hdr class="uppercase tracking-widest">Name</th></tr></thead></table>', "a.html"), []);
 });
+
+test("clickable-div accepts Angular [tabindex] and [attr.tabindex] bindings", () => {
+  const lines = (src) => linesFor("clickable-div", src, "a.html");
+  assert.deepStrictEqual(lines('<div (click)="open()" role="button" [tabindex]="0">Open</div>'), []);
+  assert.deepStrictEqual(lines('<div (click)="open()" role="button" [attr.tabindex]="0">Open</div>'), []);
+  assert.deepStrictEqual(lines('<div (click)="open()" role="button" data-tabindex="0">Open</div>'), [1]);
+});
