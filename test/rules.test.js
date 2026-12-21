@@ -2076,3 +2076,15 @@ test("clickable-div accepts Angular [tabindex] and [attr.tabindex] bindings", ()
   assert.deepStrictEqual(lines('<div (click)="open()" role="button" [attr.tabindex]="0">Open</div>'), []);
   assert.deepStrictEqual(lines('<div (click)="open()" role="button" data-tabindex="0">Open</div>'), [1]);
 });
+
+test("rtl-physical flags CSS border-left/right width, color and style longhands", () => {
+  for (const [src, file] of [
+    [".card { direction: rtl; border-left-width: 2px; }", "a.css"],
+    [".card { direction: rtl; border-right-color: #ccc; }", "a.css"],
+    ['<div dir="rtl" style="border-left-style: solid">x</div>', "a.html"],
+  ]) assert.deepStrictEqual(linesFor("rtl-physical", src, file), [1], src);
+  for (const [src, file] of [
+    [".card { direction: rtl; border-inline-start-width: 2px; }", "a.css"],
+    [".card { direction: rtl; --border-left-width: 2px; }", "a.css"],
+  ]) assert.deepStrictEqual(linesFor("rtl-physical", src, file), [], src);
+});
