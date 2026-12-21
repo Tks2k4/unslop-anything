@@ -10357,6 +10357,13 @@ test("decorative-pulse does not read a percent sign after a loop class", () => {
   assert.deepStrictEqual(lines('<span className="animate-ping">a</span>\n'), [1]);
 });
 
+test("decorative-pulse does not read a percent sign after an arbitrary loop", () => {
+  const lines = (src) => scanSource(src, "A.tsx", { kind: "web" }).filter((f) => f.rule === "decorative-pulse").map((f) => f.line);
+  // animate-[…_infinite]% is not the arbitrary loop; the value ends at the bracket.
+  assert.deepStrictEqual(lines('<div className="animate-[pulse_2s_infinite]%">a</div>\n'), []);
+  assert.deepStrictEqual(lines('<div className="animate-[pulse_2s_infinite]">a</div>\n'), [1]);
+});
+
 test("decorative-pulse reads a Tailwind @apply line in a stylesheet", () => {
   const lines = (src, file = "app.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "decorative-pulse").map((f) => f.line);
   assert.deepStrictEqual(lines(".skel {\n  @apply animate-pulse;\n}\n"), [2]);
