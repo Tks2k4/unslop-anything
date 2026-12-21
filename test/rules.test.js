@@ -2010,3 +2010,8 @@ test("img-no-alt ignores role=presentation inside another attribute value", () =
     [],
   );
 });
+
+test("glow-shadow ignores zero-blur drop-shadow filters", () => {
+  assert.deepStrictEqual(linesFor("glow-shadow", ".btn { filter: drop-shadow(0 2px 0 #6366f1); }", "app.css"), []);
+  assert.deepStrictEqual(linesFor("glow-shadow", ".btn { filter: drop-shadow(0 4px 12px #6366f1); }", "app.css"), [1]);
+});
