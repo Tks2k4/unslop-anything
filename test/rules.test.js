@@ -2015,3 +2015,13 @@ test("glow-shadow ignores zero-blur drop-shadow filters", () => {
   assert.deepStrictEqual(linesFor("glow-shadow", ".btn { filter: drop-shadow(0 2px 0 #6366f1); }", "app.css"), []);
   assert.deepStrictEqual(linesFor("glow-shadow", ".btn { filter: drop-shadow(0 4px 12px #6366f1); }", "app.css"), [1]);
 });
+test("placeholder-label ignores type=hidden and id= buried inside another attribute", () => {
+  assert.deepStrictEqual(
+    linesFor("placeholder-label", '<input placeholder="Email" title="example type=\'hidden\'" />', "App.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("placeholder-label", '<label htmlFor="email">Email</label><input placeholder="Email" title="example id=\'email\'" />', "App.tsx"),
+    [1],
+  );
+});
