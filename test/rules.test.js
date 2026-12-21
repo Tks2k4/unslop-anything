@@ -46,6 +46,13 @@ test("token boundaries for hover-scale, slop-gradient, glow-shadow and tracked-c
   assert.deepStrictEqual(lines("tracked-caps-label", '<span className="uppercase tracking-widest">New</span>\n'), [1]);
 });
 
+test("slop-gradient does not read a percent sign after a named stop", () => {
+  const lines = (src) => linesFor("slop-gradient", src, "A.tsx");
+  // from-violet-500% is not the named stop; the class ends after the number.
+  assert.deepStrictEqual(lines('<div className="bg-gradient-to-r from-violet-500% to-indigo-500%">a</div>\n'), []);
+  assert.deepStrictEqual(lines('<div className="bg-gradient-to-r from-violet-500 to-indigo-500">a</div>\n'), [1]);
+});
+
 test("slop-gradient ignores a custom property named for a background (issue #1889)", () => {
   // A custom property whose name ends in background is not a declaration.
   assert.deepStrictEqual(linesFor("slop-gradient", ":root { --hero-background-image: linear-gradient(90deg,#8b5cf6,#6366f1); }", "a.css"), []);
