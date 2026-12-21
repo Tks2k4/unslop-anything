@@ -1954,3 +1954,9 @@ test("suffixed hover, loop and stop classes are skipped, and lifts past one digi
   assert.deepStrictEqual(linesFor("decorative-pulse", '<div className="animate-[fade_1s,bounce_1s_infinite] p-[3px]">a</div>', "A.tsx"), [1]);
   assert.deepStrictEqual(linesFor("gradient-text", '<h1 className="tw-bg-clip-text tw-text-transparent">a</h1>', "A.tsx"), [1]);
 });
+
+test("em-dash flags a multi-line dash before an inline tag and uppercase hex entity", () => {
+  assert.deepStrictEqual(linesFor("em-dash", "<p>\n  Ship faster —\n  <strong>no config</strong>\n</p>", "Hero.tsx"), [2]);
+  assert.deepStrictEqual(linesFor("em-dash", "<p>Ship faster &#X2014; no config</p>", "Hero.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("em-dash", "<p>\n  Ship faster &mdash;\n</p>", "Hero.tsx"), []);
+});
