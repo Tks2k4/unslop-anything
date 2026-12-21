@@ -2061,3 +2061,11 @@ test("nested-cards reads braced className and class string literals", () => {
   assert.deepStrictEqual(rule('<div class={"card"}><div class={"card"}>x</div></div>', "a.html"), [1]);
   assert.deepStrictEqual(rule('<div title={"<Card>"}><Card /></div>'), []);
 });
+
+test("ownerTag recognizes tags starting with Angular bindings, events, directives and refs", () => {
+  assert.deepStrictEqual(linesFor("vague-button", '<button [disabled]="busy" title="Submit">Save</button>', "a.html"), []);
+  assert.deepStrictEqual(linesFor("vague-button", '<button (click)="save()" title="Submit">Save</button>', "a.html"), []);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", '<table><thead><tr><th [class.active]="isActive" class="uppercase tracking-widest">Name</th></tr></thead></table>', "a.html"), []);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", '<table><thead><tr><th *ngIf="show" class="uppercase tracking-widest">Name</th></tr></thead></table>', "a.html"), []);
+  assert.deepStrictEqual(linesFor("tracked-caps-label", '<table><thead><tr><th #hdr class="uppercase tracking-widest">Name</th></tr></thead></table>', "a.html"), []);
+});

@@ -2191,7 +2191,7 @@ function ownerTag(code, index, raw = false) {
   const at = index - start;
   let open = win.lastIndexOf("<", at);
   for (let budget = 4 * 1000; open !== -1 && budget > 0; open = open > 0 ? win.lastIndexOf("<", open - 1) : -1) {
-    if (!/^<[A-Za-z][\w.:-]*(?![\w.:-])\s*(?:[A-Za-z_:@{]|\/>|>(?!=)|$)/.test(win.slice(open, open + 80))) continue;
+    if(!/^<[A-Za-z][\w.:-]*(?![\w.:-])(?:\s*(?:[A-Za-z_:@{]|\/>|>(?!=)|$)|\s+(?:(?:\[[\w.-]+\]|\([\w.-]+\)|\[\([\w.-]+\)\]|\*[A-Za-z][\w-]*)\s*=|#[A-Za-z][\w-]*(?=[\s/>])))/.test(win.slice(open, open + 80))) continue;
     const expressions = [];
     const end = walkTag(win, open + 1, undefined, (s, e) => expressions.push([s, e]));
     if (end !== -1 && end > at) {
