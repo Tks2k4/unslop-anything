@@ -5097,7 +5097,9 @@ const rules = [
       const hits = [];
       const budget = { spent: 0 };
       const source = lowerHtmlNames(raw, file);
-      const code = maskStrings(source, stack);
+      const code = stack === "js" || stack === "web"
+        ? source.replace(/((?<![\w-])(?:class|className)\s*=\s*)?(\{\s*)(?:"[^"\n]*"|'[^'\n]*'|`[^`]*`)(?=\s*\})/g, (m, cls, open) => (cls ? m : open + m.slice(open.length).replace(/[^\n]/g, " ")))
+        : maskStrings(source, stack);
       if (stack === "js" || stack === "web") {
         // Vuetify's v-card, Angular Material's mat-card, Quasar's q-card and Element Plus's el-card nest like ion-card (#202, #228).
         // Naive UI's n-card and Ant Design Vue's a-card nest like ion-card too (#266).
