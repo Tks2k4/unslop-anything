@@ -3784,16 +3784,38 @@ function cssDeclarations(body) {
 function jsStyleDeclarations(body) {
   const out = [];
   let depth = 0;
+  let quote = "";
   let flat = "";
-  for (const ch of body) {
-    if ("([{".includes(ch)) depth++;
+  for(let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if(quote) {
+      flat += depth > 0 ? " " : ch;
+      if(ch === "\\" && i + 1 < body.length) {
+        i++;
+        flat += depth > 0 ? " " : body[i];
+      } else if(ch === quote || (ch === "\n" && quote !== "`")) {
+        quote = "";
+      }
+
+      continue;
+    }
+
+    if(depth === 0 && (ch === '"' || ch === "'" || ch === "`")) {
+      quote = ch;
+      flat += ch;
+      continue;
+    }
+
+    if("([{".includes(ch)) depth++;
     flat += depth > 0 ? " " : ch;
-    if (")]}".includes(ch)) depth = Math.max(0, depth - 1);
+    if(")]}".includes(ch)) depth = Math.max(0, depth - 1);
   }
-  for (const m of flat.matchAll(/(["']?)([A-Za-z]+)\1\s*:\s*(?:(["'`])([^"'`\n]*)\3|(-?\d*\.?\d+))/g)) {
+
+  for(const m of flat.matchAll(/(["']?)([A-Za-z]+)\1\s*:\s*(?:(["'`])([^"'`\n]*)\3|(-?\d*\.?\d+))/g)) {
     const prop = m[2].replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`).replace(/^border-(start|end)(?=-|$)/, "border-inline-$1");
     out.push([prop, m[4] ?? m[5]]);
   }
+
   return out;
 }
 
