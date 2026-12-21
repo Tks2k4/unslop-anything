@@ -13,7 +13,7 @@ js-compat = { git = "https://github.com/erkamyaman/rust-anything", rev = "8b7040
 regress = { version = "0.12", features = ["utf16"] }
 indexmap = "2"
 unicode-normalization = "0.1"
-sha2 = "0.10"
+sha2 = "0.11"
 
 [profile.release]
 lto = true
