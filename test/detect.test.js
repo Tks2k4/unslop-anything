@@ -2729,6 +2729,13 @@ test("token boundaries for decorative-pulse and gradient-text", () => {
   assert.deepStrictEqual(lines("gradient-text", '<div className="bg-gradient-to-r from-violet-500 to-indigo-500 bg-clip-text text-transparent">a</div>\n'), [1]);
 });
 
+test("gradient-text does not read a percent sign after bg-clip-text", () => {
+  const lines = (src) => scanSource(src, "A.tsx", { kind: "web" }).filter((f) => f.rule === "gradient-text").map((f) => f.line);
+  // bg-clip-text% is not the clip utility; the token ends after the word.
+  assert.deepStrictEqual(lines('<div className="bg-gradient-to-r from-violet-500 to-indigo-500 bg-clip-text% text-transparent">a</div>\n'), []);
+  assert.deepStrictEqual(lines('<div className="bg-gradient-to-r from-violet-500 to-indigo-500 bg-clip-text text-transparent">a</div>\n'), [1]);
+});
+
 test("gradient-text flags text brushes only, not gradient backgrounds (issue #66)", () => {
   // Issue #66: a neutral gradient background has no text in it.
   const background = "Box(Modifier.background(brush = Brush.verticalGradient(listOf(Color.White, Color.LightGray))))\n";
