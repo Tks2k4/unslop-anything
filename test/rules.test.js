@@ -2088,3 +2088,9 @@ test("rtl-physical flags CSS border-left/right width, color and style longhands"
     [".card { direction: rtl; --border-left-width: 2px; }", "a.css"],
   ]) assert.deepStrictEqual(linesFor("rtl-physical", src, file), [], src);
 });
+
+test("em-dash flags a multi-line dash before an inline tag and uppercase hex entity", () => {
+  assert.deepStrictEqual(linesFor("em-dash", "<p>\n  Ship faster —\n  <strong>no config</strong>\n</p>", "Hero.tsx"), [2]);
+  assert.deepStrictEqual(linesFor("em-dash", "<p>Ship faster &#X2014; no config</p>", "Hero.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("em-dash", "<p>\n  Ship faster &mdash;\n</p>", "Hero.tsx"), []);
+});
