@@ -2025,3 +2025,9 @@ test("placeholder-label ignores type=hidden and id= buried inside another attrib
     [1],
   );
 });
+
+test("static-badge flags a badge after a closed v-if or *ngIf sibling, not inside one", () => {
+  assert.deepStrictEqual(linesFor("static-badge", '<template>\n  <div v-if="loading">Loading</div>\n  <Badge>New</Badge>\n</template>', "Nav.vue"), [3]);
+  assert.deepStrictEqual(linesFor("static-badge", '<div *ngIf="loading">Loading</div>\n<span class="badge">New</span>', "nav.html"), [2]);
+  assert.deepStrictEqual(linesFor("static-badge", '<template>\n  <div v-if="isNew">\n    <Badge>New</Badge>\n  </div>\n</template>', "Nav.vue"), []);
+});
