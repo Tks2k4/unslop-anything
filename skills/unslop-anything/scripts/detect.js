@@ -9519,7 +9519,7 @@ const rules = [
       ].map((v) => v.trim());
       const accordion = rowValues.includes("0fr") && rowValues.every((v) => /^[01]fr(?:\s*!important)?$/i.test(v));
       const moves = (list) => layout.test(accordion ? list.replace(/(?<![\w-])grid-template-rows(?![\w-])/gi, "") : list);
-      for (const m of matches(/(?<![\w-])transition(?:-property)?\s*:\s*([^;{}"'`<>\n]*)/, code)) {
+      for (const m of matches(/(?<![\w-])transition(?:-property)?\s*:\s*([^;{}"'`<>\n]*)/i, code)) {
         if (moves(m[1])) hits.push(m.index);
       }
       if (stack === "js" || stack === "web") {

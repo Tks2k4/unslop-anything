@@ -678,6 +678,13 @@ test("animate-layout reads inset, gap and grid-template transitions", () => {
   assert.deepStrictEqual(rulesFor('<div className="transition-transform" />\n'), []);
 });
 
+test("animate-layout reads CSS transition property names in any case", () => {
+  const rulesFor = (src) => scanSource(src, "a.css", { kind: "web" }).filter((f) => f.rule === "animate-layout").map((f) => f.line);
+  assert.deepStrictEqual(rulesFor(".a { Transition: width 200ms; }\n"), [1]);
+  assert.deepStrictEqual(rulesFor(".a { TRANSITION-PROPERTY: height; }\n"), [1]);
+  assert.deepStrictEqual(rulesFor(".a { Transition: opacity 200ms; }\n"), []);
+});
+
 test("animate-layout reads a layout property in Motion's animation props", () => {
   const moves = (src) => scanSource(src, "Panel.tsx", { kind: "web" }).filter((f) => f.rule === "animate-layout").length;
   for(const src of [
