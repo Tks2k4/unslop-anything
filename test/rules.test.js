@@ -1999,3 +1999,14 @@ struct V: View {
 }`;
   assert.deepStrictEqual(linesFor("fixed-text-size", fixed, "V.swift"), [5]);
 });
+
+test("img-no-alt ignores role=presentation inside another attribute value", () => {
+  assert.deepStrictEqual(
+    linesFor("img-no-alt", '<img src="/x.png" data-note="example role=\'presentation\'" />', "App.tsx"),
+    [1],
+  );
+  assert.deepStrictEqual(
+    linesFor("img-no-alt", '<img src="/x.png" role="presentation" />', "App.tsx"),
+    [],
+  );
+});
