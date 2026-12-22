@@ -2757,10 +2757,12 @@ function hasGradientBindingAt(code, variable, index) {
 // Issue #640: println and Swift's fatalError family never reach the user. A bare
 // error() throws only in Kotlin and a bare log() logs only in Dart; in JS both can be UI.
 // Swift's older os_log(...) function logs too, with or without a log type first (issue #1137).
+// The message of a Swift assert() or precondition() and of a Dart assert() only reaches a debug
+// console, like assertionFailure() and preconditionFailure() in the shared list.
 const STACK_LOG_CALLS = {
-  swift: /(?<![\p{L}\p{N}\p{M}_$.])os_log\s*$/u,
+  swift: /(?<![\p{L}\p{N}\p{M}_$.])(?:os_log|(?:Swift\.)?(?:assert|precondition))\s*$/u,
   kotlin: /(?<![\w$.])error\s*$/,
-  dart: /(?<![\w$.])(?:developer\.)?log\s*$/,
+  dart: /(?<![\w$.])(?:(?:developer\.)?log|assert)\s*$/,
 };
 // #1417: hits on one long line come in order, so the scan picks up where the last hit stopped
 // instead of rereading the line from its start each time. The result is the same as a fresh scan.
