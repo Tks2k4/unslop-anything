@@ -3570,7 +3570,8 @@ function isBackgroundSafeArea(code, index) {
         let start = cur;
         while (start >= 0 && /\w/.test(code[start])) start--;
         const name = code.slice(start + 1, cur + 1);
-        if (BG_CONSTRUCTOR.test(name) || /[bB]ackground|Gradient/.test(name)) return true;
+        // a member named for a color is a SwiftUI Color, the only color type that is a view: theme.color
+        if (BG_CONSTRUCTOR.test(name) || /[bB]ackground|Gradient/.test(name) || (cur === i && /(?:^c|C)olor$/.test(name))) return true;
         let dot = start;
         while (dot >= 0 && /\s/.test(code[dot])) dot--;
         if (dot < 0 || code[dot] !== ".") break;
