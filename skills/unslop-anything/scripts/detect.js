@@ -2742,6 +2742,84 @@ function insideSupportsCondition(code, index) {
   return true;
 }
 
+// A weight in @font-face says which font file to load, not a choice of weight. CSS-in-JS writes
+// the same face as an object, { "@font-face": { fontWeight: 900 } } (or a list of them), or
+// through vanilla-extract's fontFace() and globalFontFace(), read only when the file imports them
+// from @vanilla-extract/css (under any local name) and no parameter or local of that name shadows
+// the import at the call. Each face is blanked to spaces, so offsets stay the same; its end is
+// found past quoted values, template interpolations and regex literals.
+function blankFontFaces(code) {
+  const spans = [];
+  for (const m of matches(/@font-face\s*\{(?:[$#]\{[^{}]*\}|[^{}])*\}/i, code)) spans.push([m.index, m.index + m[0].length]);
+  // [where the face starts, its opening bracket]
+  const openers = [];
+  for (const m of matches(/(["'`])@font-face\1\s*:\s*[{[]/, code)) openers.push([m.index, m.index + m[0].length - 1]);
+  const helpers = new Set();
+  for (const m of matches(/\bimport\s*\{([^{}]*)\}\s*from\s*["']@vanilla-extract\/css["']/, code)) {
+    for (const spec of m[1].split(",")) {
+      const names = /^\s*(globalFontFace|fontFace)(?:\s+as\s+([\w$]+))?\s*$/.exec(spec);
+      if (names) helpers.add(names[2] ?? names[1]);
+    }
+  }
+  // The text of each string literal; a template's ${...} expressions are code, not text.
+  const literals = [];
+  if (openers.length || helpers.size) {
+    for (const literal of stringLiterals(code, "js", { skipJsRegex: true })) {
+      const end = literal.from + literal.contents.length;
+      let from = literal.from;
+      if (code[literal.start] === "`") {
+        for (let i = literal.from; i < end; i++) {
+          if (code[i] === "\\") i++;
+          else if (code[i] === "$" && code[i + 1] === "{") {
+            const close = closeIndex(code, i + 1, true);
+            if (close < 0 || close > end) break;
+            literals.push([from, i]);
+            from = close;
+            i = close - 1;
+          }
+        }
+      }
+      literals.push([from, end]);
+    }
+    literals.sort((a, b) => a[0] - b[0]);
+  }
+  if (helpers.size) {
+    // Braces inside strings do not end the scope bindingRegion reads.
+    const chars = code.split("");
+    for (const [from, to] of literals) chars.fill(" ", from, to);
+    const text = chars.join("");
+    for (const helper of helpers) {
+      const id = helper.replace(/\$/g, "\\$");
+      const call = new RegExp(`(?<![\\w$.])${id}\\s*\\(`);
+      for (const m of matches(call, bindingRegion(text, id))) openers.push([m.index, m.index + m[0].length - 1]);
+    }
+  }
+  if (openers.length) {
+    openers.sort((a, b) => a[0] - b[0]);
+    // An opener written inside a string ("fontFace(" as text) is not a face. A quoted "@font-face"
+    // key starts at its own quote, so it is not inside one.
+    let next = 0;
+    let skippedUntil = 0;
+    let spent = 0;
+    for (const [start, open] of openers) {
+      // A face inside one already blanked is blanked with it, so it is not scanned again.
+      if (start < skippedUntil) continue;
+      while (next < literals.length && literals[next][1] <= start) next++;
+      if (next < literals.length && literals[next][0] <= start) continue;
+      const end = closeIndex(code, open, true);
+      spent += (end < 0 ? code.length : end) - open;
+      if (spent > SCAN_BUDGET) break;
+      // A face whose end cannot be read is left as it is, so it does not hide the rest of the file.
+      if (end < 0) continue;
+      spans.push([start, end]);
+      skippedUntil = end;
+    }
+  }
+  const chars = code.split("");
+  for (const [from, to] of spans) chars.fill(" ", from, to);
+  return chars.join("");
+}
+
 function closeOf(text, open) {
   const end = closeIndex(text, open);
   return end < 0 ? text.length : end;
@@ -10442,8 +10520,7 @@ const rules = [
       if (!re) return [];
       // the font shorthand puts the weight before the size: font: 900 48px/1.1 Inter
       const shorthand = ["js", "web", "css"].includes(stack) ? /(?<![\w-])font\s*:\s*["'`]?(?:(?:italic|oblique|normal|small-caps)\s+)*(?:900|950)\s+[\d.]/ : null;
-      // A weight in @font-face says which font file to load, not a choice of weight.
-      const text = shorthand ? code.replace(/@font-face\s*\{(?:[$#]\{[^{}]*\}|[^{}])*\}/gi, (face) => " ".repeat(face.length)) : code;
+      const text = shorthand ? blankFontFaces(code) : code;
       const found = [re.exec(text), shorthand?.exec(text)].filter(Boolean).map((m) => m.index);
       if (stack === "css") {
         for (const m of applyDirectives(code, stack)) {
