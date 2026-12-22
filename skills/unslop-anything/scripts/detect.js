@@ -2418,6 +2418,10 @@ function isSkeletonPulse(code, m, file, call) {
     return true;
   }
 
+  if(pulsesLoadingText(code, m.index)) {
+    return true;
+  }
+
   if (owner === null) return false;
   if (/^<[\w.:-]*skeleton/i.test(owner)) return true;
   // A wrapper announced to assistive tech as loading (Flowbite's skeleton and many hand-written
@@ -2440,6 +2444,27 @@ function isSkeletonPulse(code, m, file, call) {
     }
   }
   return false;
+}
+
+// A pulse on an element whose own text says it is still at work: <div class="animate-pulse">Loading...</div>.
+// Only up to its first closing tag of the same name, so a sibling's text does not count, and an element
+// that never closes (a void element) has no text. Child tags and their attributes are not text either.
+function pulsesLoadingText(code, index) {
+  const owner = ownerTag(code, index, true);
+  if(owner === null || owner.endsWith("/>") || VOID_TAG.test(/^<([\w.:-]+)/.exec(owner)[1])) {
+    return false;
+  }
+
+  const end = code.lastIndexOf(owner, index) + owner.length;
+  const name = /^<([\w.:-]+)/.exec(owner)[1].replace(/\./g, "\\.");
+  const close = new RegExp(`</${name}(?=[\\s>])`, "i").exec(code.slice(end, end + 300));
+  if(!close) {
+    return false;
+  }
+
+  const text = code.slice(end, end + close.index).replace(/<[A-Za-z][^<>]*>/g, " ");
+
+  return /\b(?:Loading|Saving|Uploading|Processing|Generating|Thinking|Connecting|Syncing|Searching)\b[^<>{}"'`\n]{0,40}?(?:\.{3}|…)/i.test(text);
 }
 
 // A pulse string that only applies while something loads: isLoading && "animate-pulse",
