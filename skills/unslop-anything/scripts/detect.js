@@ -730,6 +730,32 @@ function skipRegex(text, i) {
   return text.length;
 }
 
+// Dots that bounce, or that pulse one after another with an animation delay, are a typing or
+// loading indicator, like a spinner. A single pulsing dot is still a live status dot, and so is
+// a dot that only bounces on hover.
+function loadingDot(code, index, classes) {
+  const resting = (name) => new RegExp(`(?:^|[\\s"'\`]|motion-safe:)animate-${name}(?![\\w-])`).test(classes);
+  if(resting("bounce")) {
+    return true;
+  }
+
+  if(!resting("pulse")) {
+    return false;
+  }
+
+  const delay = /\[animation-delay:[^\]\s]*\]|animation-delay\s*:|animationDelay\s*:/;
+  if(delay.test(ownerTag(code, index, true) ?? classes)) {
+    return true;
+  }
+
+  // the first dot of the group has no delay, the next one is the same dot with one
+  const end = index + classes.length;
+  const next = /["'`][^"'`\n]*\banimate-pulse\b[^"'`\n]*["'`]/.exec(code.slice(end, end + 400));
+  const bare = (text) => text.slice(1, -1).replace(delay, " ").trim().split(/\s+/).sort().join(" ");
+
+  return Boolean(next) && delay.test(next[0]) && bare(next[0]) === bare(classes);
+}
+
 function lineStarts(text) {
   const starts = [0];
   for (let i = 0; i < text.length; i++) if (text[i] === "\n") starts.push(i + 1);
@@ -5311,6 +5337,10 @@ const rules = [
           if (square) hits.push(m.index);
         }
         for (const m of matches(/["'`][^"'`\n]*\b(?:[wh]|size)-(?:1|1\.5|2|2\.5|3)\b[^"'`\n]*["'`]/, code)) {
+          if(loadingDot(code, m.index, m[0])) {
+            continue;
+          }
+
           // As in the @apply branch below: a fraction (w-1/2, size-2/3) is a share of the parent,
           // not a small size, and min-w-2 / max-h-2 only bound the size, so neither supplies a dimension.
           const dim = "(?:1|1\\.5|2|2\\.5|3)(?![\\w./])";
@@ -5331,7 +5361,7 @@ const rules = [
           const s = tailwindSize("size").exec(m[0]);
           const width = w ? tailwindPx(w) : tailwindPx(s);
           const height = h ? tailwindPx(h) : tailwindPx(s);
-          if (small(width) && width === height && !insideSelectionIndicator(code, m.index)) hits.push(m.index);
+          if (small(width) && width === height && !insideSelectionIndicator(code, m.index) && !loadingDot(code, m.index, m[0])) hits.push(m.index);
         }
       }
       // A Tailwind v3 sheet applies the dot from a class:

@@ -14612,6 +14612,36 @@ test("status-dot ignores Tailwind spinners (animate-spin), which are loading ind
   assert.strictEqual(dots('export const D = () => <span className="w-3 h-3 rounded-full my-animate-spin bg-green-500" />;'), 1);
 });
 
+test("status-dot ignores bouncing and staggered pulsing loading dots", () => {
+  const lines = (src, file = "Loader.vue") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "status-dot").map((f) => f.line);
+  assert.deepStrictEqual(lines([
+    "<template>",
+    '  <div class="flex space-x-1">',
+    '    <div class="w-2 h-2 rounded-full bg-n-iris-9 animate-bounce [animation-delay:-0.3s]" />',
+    '    <div class="w-2 h-2 rounded-full bg-n-iris-9 animate-bounce [animation-delay:-0.15s]" />',
+    '    <div class="w-2 h-2 rounded-full bg-n-iris-9 animate-bounce" />',
+    "  </div>",
+    "</template>",
+  ].join("\n")), []);
+  assert.deepStrictEqual(lines([
+    '<div class="flex gap-1" role="status" aria-label="Loading">',
+    '  <span class="size-1 rounded-full bg-base-400 animate-pulse"></span>',
+    '  <span class="size-1 rounded-full bg-base-400 animate-pulse [animation-delay:150ms]"></span>',
+    '  <span class="size-1 rounded-full bg-base-400 animate-pulse [animation-delay:300ms]"></span>',
+    "</div>",
+  ].join("\n"), "Folder.svelte"), []);
+  assert.deepStrictEqual(lines('<span class="size-[6px] rounded-full bg-gray-400 animate-bounce"></span>\n', "Typing.svelte"), []);
+  // the delay may come before the class
+  assert.deepStrictEqual(lines('<span style="animation-delay: 150ms" class="size-1 rounded-full animate-pulse"></span>\n', "Dots.svelte"), []);
+  // a live dot next to an unrelated delayed element, or one that only bounces on hover, is still a dot
+  assert.deepStrictEqual(lines('<span class="size-2 rounded-full bg-green-500 animate-pulse"></span>\n<span class="text-sm animate-pulse [animation-delay:150ms]">Live</span>\n'), [1]);
+  assert.deepStrictEqual(lines('<span class="size-2 rounded-full bg-green-500 hover:animate-bounce"></span>\n'), [1]);
+  assert.deepStrictEqual(lines('<span class="size-2 rounded-full bg-gray-400 motion-safe:animate-bounce"></span>\n'), []);
+  // a single pulsing dot is a live status, and a plain dot is still a dot
+  assert.deepStrictEqual(lines('<span class="size-2 rounded-full bg-n-teal-9 animate-pulse" />\n<span>Live</span>\n'), [1]);
+  assert.deepStrictEqual(lines('<span class="size-2 rounded-full bg-green-500" />\n'), [1]);
+});
+
 test("focus-removed reads a long cn() call or tag once and keeps each verdict (issue #738)", () => {
   const lines = (src, file = "Button.tsx") => scanSource(src, file, { kind: "web" })
     .filter((f) => f.rule === "focus-removed").map((f) => f.line);
