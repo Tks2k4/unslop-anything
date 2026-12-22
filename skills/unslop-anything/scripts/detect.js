@@ -2825,6 +2825,16 @@ function insideLogCall(code, index, stack, reach = 20) {
 // still open at `index` (a docs page or style guide) is not shown as UI copy.
 // Each tag is checked on its own, so a greeting after a closed </code> still
 // counts, and <preview> or <codeblock-header> are not code tags.
+// An email template: a view in a Rails or Devise mailer folder (views/user_mailer/, views/devise/mailer/,
+// views/mailers/), a *.email.tsx file, or a file that imports React Email or JSX Email.
+function isMailTemplate(file, code) {
+  if(/(?:^|[\\/])views[\\/](?:[^\\/]+[\\/])*?(?:[\w-]*_)?mailers?[\\/]/i.test(file || "") || /\.email\.[jt]sx?$/i.test(file || "")) {
+    return true;
+  }
+
+  return /^[ \t]*(?:import\s+(?:[\w$*\s{},]+?\s+from\s*)?|(?:const|let|var)\s+[\w$\s{},:]+=\s*require\(\s*)["'](?:react-email|@react-email\/[\w-]+|jsx-email)["']/m.test(code);
+}
+
 function insideCodeSample(code, index) {
   const before = code.slice(0, index);
   return ["code", "pre"].some((tag) => {
@@ -9293,6 +9303,11 @@ const rules = [
     message: "A greeting spending prime screen space.",
     fix: "Use that space for what a returning user came to do.",
     find({ code, file, stack }) {
+      // "Hi {{ name }}," opening an email is a salutation, not a greeting taking up screen space.
+      if(isMailTemplate(file, code)) {
+        return [];
+      }
+
       // Flag the greeting with or without "!": "Welcome back", "Welcome back,
       // Sarah", "Welcome back, {name}", "Welcome back!". Time-of-day greetings
       // ("Good morning", "Good afternoon", "Good evening", "Good ${timeOfDay}")
