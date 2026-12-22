@@ -3273,6 +3273,14 @@ test("welcome-back stays quiet for non-names, self-introductions and log calls (
   assert.deepStrictEqual(scanSource("<h1>Hello, World!</h1>\n", "a.tsx"), []);
   assert.deepStrictEqual(scanSource("<h2>Hi, I'm Kam</h2>\n", "a.tsx"), []);
   assert.deepStrictEqual(scanSource("<h2>Hi, I am Kam</h2>\n", "a.tsx"), []);
+  // the apostrophe of a contraction is not the end of a string
+  assert.deepStrictEqual(scanSource("<p>Hi, I'm Kam from support.</p>\n", "a.tsx"), []);
+  assert.deepStrictEqual(scanSource('const m = "Hey, I\'m having trouble with my account.";\n', "a.ts"), []);
+  assert.deepStrictEqual(scanSource('const m = "Hey, how\'s it going?";\n', "a.ts"), []);
+  for(const line of ["Hey, what's up?", "Hi, that's great!", "Hello, you're late."]) {
+    assert.deepStrictEqual(scanSource(`const m = "${line}";\n`, "a.ts"), [], line);
+  }
+
   assert.deepStrictEqual(scanSource("<p>Hi, there.</p>\n", "a.tsx"), []);
   assert.deepStrictEqual(scanSource("<p>Hello, everyone</p>\n", "a.tsx"), []);
   assert.deepStrictEqual(scanSource("<p>Welcome back, all</p>\n", "a.tsx"), []);
@@ -3280,6 +3288,11 @@ test("welcome-back stays quiet for non-names, self-introductions and log calls (
   // Near misses: a real name still fires, with or without an expression.
   assert.deepStrictEqual(scanSource("<h1>Hello, Sarah!</h1>\n", "a.tsx").map((f) => f.rule), ["welcome-back"]);
   assert.deepStrictEqual(scanSource("<h1>Hi, {name}</h1>\n", "a.tsx").map((f) => f.rule), ["welcome-back"]);
+  assert.deepStrictEqual(scanSource("const m = 'Welcome back, Sarah';\n", "a.ts").map((f) => f.rule), ["welcome-back"]);
+  assert.deepStrictEqual(scanSource("<h1>Welcome back, O'Brien!</h1>\n", "a.tsx").map((f) => f.rule), ["welcome-back"]);
+  // a closing quote right before a keyword is still the end of the string
+  assert.deepStrictEqual(scanSource("const label = 'Welcome back, Sarah'as string;\n", "a.ts").map((f) => f.rule), ["welcome-back"]);
+  assert.deepStrictEqual(scanSource("const shown = 'Welcome back, Sarah'in messages;\n", "a.ts").map((f) => f.rule), ["welcome-back"]);
 });
 
 test("welcome-back catches a plain Welcome with a name and greetings without a comma (issue #568)", () => {
