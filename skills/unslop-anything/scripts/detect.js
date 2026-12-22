@@ -2779,8 +2779,10 @@ function insideLogCall(code, index, stack, reach = 20) {
   let start = lineStart;
   for (let lines = 0; lines < reach && start > 0; lines++) start = code.lastIndexOf("\n", start - 2) + 1;
   start = Math.max(start, Math.min(lineStart, index - 4000));
-  // logError(), DDLogError() and an injected logService are log calls too.
-  const calls = /(?:\b(?:console|[Ll]ogger|log|Log|Timber|logService|\w*LogService)\.\w+|\b(?:print|println|debugPrint|NSLog|fatalError|preconditionFailure|assertionFailure)|(?<![\w$])(?:log(?:Error|Warn(?:ing)?|Info|Debug|Verbose|Trace)|DDLog(?:Error|Warn|Info|Debug|Verbose))|throw\s+(?:new\s+)?[\w$]+(?:\.[\w$]+)*|\bnew\s+[\w$]*Error)\s*$/;
+  // logError(), DDLogError() and an injected logService are log calls too, and so are winston and
+  // the logging methods of the error trackers: Sentry.captureMessage(), Bugsnag.leaveBreadcrumb(),
+  // Rollbar.error(). Sentry.showReportDialog() is shown to the user, so it does not count.
+  const calls = /(?:(?<![\w$])(?:Sentry\??\.(?:capture(?:Message|Exception|Event)|addBreadcrumb)|Bugsnag\??\.(?:notify|leaveBreadcrumb)|[Rr]ollbar\??\.(?:log|debug|info|warn(?:ing)?|error|critical)|winston\??\.(?:log|debug|info|warn|error|verbose|http|silly))(?![\w$])|\b(?:console|[Ll]ogger|log|Log|Timber|logService|\w*LogService)\.\w+|\b(?:print|println|debugPrint|NSLog|fatalError|preconditionFailure|assertionFailure)|(?<![\w$])(?:log(?:Error|Warn(?:ing)?|Info|Debug|Verbose|Trace)|DDLog(?:Error|Warn|Info|Debug|Verbose))|throw\s+(?:new\s+)?[\w$]+(?:\.[\w$]+)*|\bnew\s+[\w$]*Error)\s*$/;
   const resume = prev && prev.code === code && prev.stack === stack && prev.start === start && prev.pos <= index;
   const open = resume ? prev.open : [];
   let quote = resume ? prev.quote : null;
