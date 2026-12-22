@@ -88,6 +88,18 @@ const SEVERITY_RANK = { critical: 0, noticeable: 1, minor: 2 };
 
 // ---------- helpers ----------
 
+// A class behind a variant that selects a child or a pseudo-element, [&>svg]:size-3,
+// [&_svg]:size-3, *:size-2, **:size-2 or [&::-webkit-slider-thumb]:size-2, styles that other
+// element, so it is blanked before the element's own size and shape are read. In a compound
+// variant like group-[&>.active]: the & is the group, and the class is the element's own.
+function ownElementClasses(text) {
+  return text.replace(/[^\s"'`]+/g, (cls) => {
+    const child = (/(?:^|:)\[&(?:[>_+~]|::)/.test(cls) && cls.includes("]:")) || /(?:^|:)\*\*?:/.test(cls);
+
+    return child ? " ".repeat(cls.length) : cls;
+  });
+}
+
 function hexToHsl(hex) {
   const n = parseInt(hex, 16);
   const r = ((n >> 16) & 255) / 255;
@@ -5314,10 +5326,11 @@ const rules = [
           // As in the @apply branch below: a fraction (w-1/2, size-2/3) is a share of the parent,
           // not a small size, and min-w-2 / max-h-2 only bound the size, so neither supplies a dimension.
           const dim = "(?:1|1\\.5|2|2\\.5|3)(?![\\w./])";
-          const both = new RegExp(`(?<![\\w-])w-${dim}`).test(m[0]) && new RegExp(`(?<![\\w-])h-${dim}`).test(m[0]);
+          const own = ownElementClasses(m[0]);
+          const both = new RegExp(`(?<![\\w-])w-${dim}`).test(own) && new RegExp(`(?<![\\w-])h-${dim}`).test(own);
           // A spinner is small and round too, but it is a loading indicator, not a status dot.
-          if (/(?<![\w-])animate-spin(?![\w-])/.test(m[0])) continue;
-          if (/(?<![\w-])rounded-full(?![\w-])/.test(m[0]) && (both || new RegExp(`(?<![\\w-])size-${dim}`).test(m[0])) && !insideSelectionIndicator(code, m.index)) hits.push(m.index);
+          if (/(?<![\w-])animate-spin(?![\w-])/.test(own)) continue;
+          if (/(?<![\w-])rounded-full(?![\w-])/.test(own) && (both || new RegExp(`(?<![\\w-])size-${dim}`).test(own)) && !insideSelectionIndicator(code, m.index)) hits.push(m.index);
         }
         // Arbitrary Tailwind sizes: w-[6px] h-[6px] and size-[8px] with rounded-full.
         // The lookbehind keeps min-w-[8px] and max-h-[8px] from supplying a dimension.
@@ -5325,10 +5338,11 @@ const rules = [
         const tailwindSize = (name) => new RegExp(`(?<![-\\w])${name}-\\[(\\d+(?:\\.\\d+)?)(px|rem)\\]`);
         const tailwindPx = (m) => (m ? (m[2] === "rem" ? +m[1] * 16 : +m[1]) : NaN);
         for (const m of matches(/["'`][^"'`\n]*\b(?:[wh]|size)-\[\d+(?:\.\d+)?(?:px|rem)\][^"'`\n]*["'`]/, code)) {
-          if (!/(?<![\w-])rounded-full(?![\w-])/.test(m[0]) || /(?<![\w-])animate-spin(?![\w-])/.test(m[0])) continue;
-          const w = tailwindSize("w").exec(m[0]);
-          const h = tailwindSize("h").exec(m[0]);
-          const s = tailwindSize("size").exec(m[0]);
+          const own = ownElementClasses(m[0]);
+          if (!/(?<![\w-])rounded-full(?![\w-])/.test(own) || /(?<![\w-])animate-spin(?![\w-])/.test(own)) continue;
+          const w = tailwindSize("w").exec(own);
+          const h = tailwindSize("h").exec(own);
+          const s = tailwindSize("size").exec(own);
           const width = w ? tailwindPx(w) : tailwindPx(s);
           const height = h ? tailwindPx(h) : tailwindPx(s);
           if (small(width) && width === height && !insideSelectionIndicator(code, m.index)) hits.push(m.index);
