@@ -2786,8 +2786,13 @@ function insideLogCall(code, index, stack, reach = 20) {
   let quote = resume ? prev.quote : null;
   let escapes = resume ? prev.escapes : true;
   let i = resume ? prev.pos : start;
+  let lastTick = resume ? prev.lastTick : -1;
   for (; i < index; i++) {
     const c = code[i];
+    if(c === "`") {
+      lastTick = i;
+    }
+
     if (quote) {
       if (escapes && c === "\\") i++;
       else if (c === quote || (c === "\n" && quote !== "`")) quote = null;
@@ -2807,14 +2812,18 @@ function insideLogCall(code, index, stack, reach = 20) {
     else if (c === ")") open.pop();
   }
 
-  const scan = { code, stack, start, pos: i, open, quote, escapes, index, lineStart };
+  const scan = { code, stack, start, pos: i, open, quote, escapes, index, lineStart, lastTick };
   logCallScan = scan;
-  if(open.includes(true) || quote !== "`" || reach > 20) {
+  // text read as outside any string right after a backtick on its own line is the other sign of it
+  const offTemplate = quote === null && lastTick >= lineStart;
+  if(open.includes(true) || (quote !== "`" && !offTemplate) || reach > 20) {
     return open.includes(true);
   }
 
   // a window that starts inside a multi-line template literal reads its closing backtick as an
-  // opening one, so a longer window decides: throw new Error("Something went wrong")
+  // opening one, so a longer window decides: throw new Error("Something went wrong"). Started in a
+  // template's ${...}, it reads an opening one as a closing one instead:
+  // console.warn(`⏱️ ${label} failed`) after a console.info(`${ a ? `x` : `y` }`) spread over lines
   const ret = insideLogCall(code, index, stack, 200);
   logCallScan = scan;
 
