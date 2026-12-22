@@ -59,6 +59,8 @@ const STACK_BY_SUFFIX = {
   ".html.erb": "web",
 };
 
+const SERVER_TEMPLATE = /\.(?:heex|twig|liquid|njk)$|\.html\.erb$|\.blade\.php$/i;
+
 function stackForFile(file) {
   const name = path.basename(file).toLowerCase();
   for (const [suffix, stack] of Object.entries(STACK_BY_SUFFIX)) {
@@ -11508,6 +11510,12 @@ function scan(targets, opts = {}) {
       if (!opts.platform && kind === "web" && ["swift", "kotlin", "dart", "xml"].includes(stackForFile(file))) {
         kind = "unknown";
       }
+      // A server-rendered template is a web page even with no package.json above it, as in a
+      // Phoenix or Rails app whose package.json sits in assets/ next to the templates.
+      if(!opts.platform && kind === "unknown" && SERVER_TEMPLATE.test(file)) {
+        kind = "web";
+      }
+
       for (const finding of scanSource(text, rel, { ignoreRules, kind, path: real })) {
         const key = JSON.stringify([finding.file, finding.rule, finding.line, finding.message]);
         if (reported.has(key)) continue;
