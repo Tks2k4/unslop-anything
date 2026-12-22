@@ -14225,6 +14225,32 @@ test("welcome-back skips a greeting shown as a sample inside <code> or <pre> (is
   ]) assert.deepStrictEqual(lines(src).length, 1, src);
 });
 
+test("welcome-back leaves a greeting in source code kept in a string alone", () => {
+  const lines = (src) => scanSource(src, "code-block-demo.tsx").filter((f) => f.rule === "welcome-back").map((f) => f.line);
+  assert.deepStrictEqual(lines([
+    "const patch = ` export function Greeting({ name }: { name: string }) {",
+    "-  return <p>Hello, {name}</p>",
+    "+  return <p className=\"text-sm\">",
+    "+    Hello, {name}!",
+    "+  </p>",
+    " }`",
+  ].join("\n")), []);
+  assert.deepStrictEqual(lines('const files = [{ title: "main.py", code: `def greet(name: str) -> str:\n    return f"Hello, {name}!"` }]\n'), []);
+  assert.deepStrictEqual(lines('const diff = [{ variant: "removed", text: "  return <p>Hello, {name}</p>" }]\n'), []);
+  assert.deepStrictEqual(lines('const sample = `export default () => {\n  return (\n    <p>Hello, {name}</p>\n  )\n}`\n'), []);
+  // a string nested in an interpolation does not hide the code around it
+  assert.deepStrictEqual(scanSource('let sample = "return <p>\\("x")</p><p>Hello, \\(name)</p>"\n', "Sample.swift").filter((f) => f.rule === "welcome-back").length, 0);
+  // the same greeting rendered by the component, or in a plain string, still counts
+  assert.deepStrictEqual(lines("export function Greeting({ name }) {\n  return <p>Hello, {name}!</p>\n}\n"), [2]);
+  assert.deepStrictEqual(lines("const title = `Welcome back, ${name}!`\n"), [1]);
+  assert.deepStrictEqual(lines('const title = `${items.map(function label(item) { return item; }).join(", ")} Welcome back, Sarah!`\n'), [1]);
+  assert.deepStrictEqual(lines('const title = `${items.map((i) => { if (i.ok) { return <b>{i.name}</b>; } return null; })} Welcome back, Sarah!`\n'), [1]);
+  assert.deepStrictEqual(lines('const title = "return \\"home\\". Welcome back, Sarah!"\n'), [1]);
+  assert.deepStrictEqual(lines('const title = `${/}/.source + (function label() { return 1 })()} Welcome back, Sarah!`\n'), [1]);
+  assert.deepStrictEqual(lines('const quote = /"/;\nexport function Greeting() {\n  return <h1>Welcome back, Sarah!</h1>;\n}\n'), [3]);
+  assert.deepStrictEqual(lines('const title = `Showing results`\nconst greeting = `Welcome back, ${name}!`\n'), [2]);
+});
+
 test("buzzword-copy skips camelCase identifiers and Supercharger (issue #665)", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "web" })
     .filter((f) => f.rule === "buzzword-copy").map((f) => f.line);
