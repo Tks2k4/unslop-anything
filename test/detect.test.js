@@ -712,6 +712,20 @@ test("oops-error ignores Kotlin throw and Timber logs (issue #457)", () => {
   assert.deepStrictEqual(scanSource('Text("Something went wrong")\n', "Main.kt").map((f) => f.rule), ["oops-error"]);
 });
 
+test("oops-error and emoji-icon leave the message of Kotlin's check and require alone", () => {
+  const rules = (src) => scanSource(src, "Repository.kt").map((f) => f.rule);
+  assert.deepStrictEqual(rules('check(response.isSuccessful) { "Something went wrong: ${response.code()}" }\n'), []);
+  assert.deepStrictEqual(rules('val user = requireNotNull(cache.get(id)) {\n    "\u{1F680} An error occurred loading $id"\n}\n'), []);
+  assert.deepStrictEqual(rules('require(items.isNotEmpty()) { "Something went wrong" }\ncheckNotNull(token) { "Oops" }\n'), []);
+  // other lambdas still hold shown text, and a check's lambda ends at its brace
+  assert.deepStrictEqual(rules('Button(onClick = { showError("Something went wrong") }) {}\n'), ["oops-error"]);
+  assert.deepStrictEqual(rules('check(ok) { "state: $state" }\nText("Something went wrong")\n'), ["oops-error"]);
+  assert.deepStrictEqual(rules('recheck(ok) { "Something went wrong" }\n'), ["oops-error"]);
+  assert.deepStrictEqual(rules('private fun check(ok: Boolean) {\n    Text("Something went wrong")\n}\n'), ["oops-error"]);
+  assert.deepStrictEqual(rules('require(isValid(value.trim())) { "Something went wrong" }\n'), []);
+  assert.deepStrictEqual(rules(`recheck(${" ".repeat(190)}ok) { "Something went wrong" }\n`), ["oops-error"]);
+});
+
 test("oops-error skips error constructor messages (issue #473)", () => {
   const src = [
     'const load = () => Promise.reject(new Error("An unexpected error occurred"));',
