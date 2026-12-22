@@ -307,6 +307,65 @@ function isBrandAsset(file) {
   return /^(?:icons?|logos?|brands?)$/i.test(lastWord || "") || /(?:^|[\\/])(?:icons|logos)(?:[\\/]|$)/i.test(path.dirname(file));
 }
 
+// left-1/2 with -translate-x-1/2, or left: 50% with translateX(-50%), centers the box, so it sits
+// the same way right to left. The offset is blanked (newlines kept) when the translate that pulls it
+// back applies with it: a class with the same variants in the same class string, or the transform
+// or translate in force at the end of the same style block or style attribute.
+function blankCentering(code) {
+  if(!code.includes("translate")) {
+    return code;
+  }
+
+  return code.replace(/(?<![^\s"'`])((?:[^\s"'`:]+:)*)(left|right)-(?:1\/2|\[50%\])(?![^\s"'`])|(?<![\w$.-])(["']?)(left|right)\3\s*:\s*(["'`]?)50%\5/g, (str, variant, cls, keyQuote, prop, valQuote, at) => {
+    const sign = (cls || prop) === "left" ? "-" : "";
+    let centered;
+    if(cls) {
+      const pull = new RegExp(`(?<![^\\s"'\`])${variant.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${sign}translate-(?:x-)?(?:1/2|\\[50%\\])(?![^\\s"'\`])`);
+      centered = pull.test(centeringScope(code, at, /["'`]/));
+    }
+
+    if(!cls) {
+      // a JS style object is bounded by its braces, a CSS block or style="" also by quotes
+      centered = movesBackByHalf(centeringScope(code, at, valQuote ? /[{}]/ : /[{}<>"'`]/), sign);
+    }
+
+    return centered ? str.replace(/[^\n]/g, " ") : str;
+  });
+}
+
+// Whether the last transform and translate declarations in a block move it back by half its width.
+// Each is read as a key (not text in another value) and has to pull back while the other one is
+// unset or none, since a second translation adds to the first.
+function movesBackByHalf(block, sign) {
+  const state = { transform: "none", translate: "none" };
+  const half = { transform: new RegExp(`translate(?:X|3d)?\\(\\s*${sign}50%`), translate: new RegExp(`^${sign}50%`) };
+  for(const m of block.matchAll(/(?<![^\s{;,])(["']?)(transform|translate)\1\s*:\s*(?:(["'`])([^"'`]*)\3|([^"'`;{}\n,(]*(?:\([^()]*\)[^"'`;{}\n,(]*)*))/g)) {
+    const value = (m[4] ?? m[5]).trim();
+    const unset = /^(?:none|null|undefined)?$/.test(value);
+    state[m[2]] = half[m[2]].test(value) ? "back" : unset ? "none" : "other";
+  }
+
+  return (state.transform === "back" && state.translate === "none") || (state.translate === "back" && state.transform === "none");
+}
+
+// The text around `at` up to the nearest stop character on each side, within 400 characters.
+function centeringScope(code, at, stop) {
+  const from = Math.max(0, at - 400);
+  const before = code.slice(from, at);
+  let start = 0;
+  for(let i = before.length - 1; i >= 0; i--) {
+    if(stop.test(before[i])) {
+      start = i + 1;
+      break;
+    }
+  }
+
+  const after = code.slice(at, at + 400);
+  const end = after.search(stop);
+
+  return before.slice(start) + (end < 0 ? after : after.slice(0, end));
+}
+
 // Issue #1665: walk back over just the gap, keeping one character before url( for the word boundary.
 function followsUrlOpen(text, i) {
   while (i > 0 && /\s/.test(text[i - 1])) i--;
@@ -10214,6 +10273,7 @@ const rules = [
       const rtl = /\bdir\b[^\n]{0,60}["'`]rtl["'`]|(?<![\w-])direction\s*:\s*rtl\b/.test(code) || new RegExp(`${rtlScript.source}{3}`).test(code);
       if (!rtl) return [];
       if (/(?<![\w-])(?:rtl|ltr):|\[dir\s*=\s*["']?rtl|:dir\(\s*rtl\s*\)|\bI18nManager\b/.test(code)) return [];
+      code = blankCentering(code);
       // a sheet scoped to an rtl class (html.rtl, body.rtl) is the override itself, like [dir=rtl]
       const sheets = stylesheets(code, stack);
       if(sheets.some((s) => /\.rtl(?![\w-])[^{};"'()]*\{/.test(s.text))) {
