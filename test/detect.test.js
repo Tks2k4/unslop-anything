@@ -7728,6 +7728,41 @@ test("glass-everywhere counts SwiftUI Material static members (issue #746)", () 
   );
 });
 
+test("glass-everywhere leaves materials under #if os(visionOS) alone", () => {
+  const lines = (src) => scanSource(src, "MessageView.swift").filter((f) => f.rule === "glass-everywhere").map((f) => f.line);
+  // one bubble, built three ways: glass on visionOS, Liquid Glass on iOS 26, a material before it
+  const bubble = (other) => [
+    "var body: some View {",
+    "  if #available(iOS 26.0, *) {",
+    "    content",
+    "    #if os(visionOS)",
+    "      .background(isOwn ? Material.ultraThick : Material.regular)",
+    "    #else",
+    "      .glassEffect(.regular)",
+    "    #endif",
+    "  } else {",
+    "    content",
+    "    #if os(visionOS)",
+    "      .background(Material.thick)",
+    "      #if DEBUG",
+    "        .border(.red)",
+    "      #endif",
+    "      .background(.thinMaterial)",
+    "    #else",
+    `      .background(${other})`,
+    "    #endif",
+    "  }",
+    "}",
+  ].join("\n") + "\n";
+  assert.deepStrictEqual(lines(bubble("Color.gray")), []);
+  // three surfaces outside visionOS still count, after the #else too
+  assert.deepStrictEqual(lines(bubble("Material.thin).background(.ultraThinMaterial")), [7]);
+  // a condition that also builds for iOS is not visionOS only
+  // a directive inside a multi-line string is text
+  assert.deepStrictEqual(lines('let before = """\n#if os(visionOS)\n"""\nlet a = Material.thick\nlet b = Material.thin\nlet c = Material.regular\nlet after = """\n#endif\n"""\n'), [4]);
+  assert.deepStrictEqual(lines("#if os(visionOS) || os(iOS)\nlet a = Material.thick\nlet b = Material.thin\nlet c = Material.regular\n#endif\n"), [2]);
+});
+
 test("heavy-weight leaves the weight a font face declares alone", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "heavy-weight").map((f) => f.line);
   const face = '@font-face {\n  font-family: "Roboto";\n  font-weight: 900;\n  src: url(roboto-black.woff2);\n}\n';
