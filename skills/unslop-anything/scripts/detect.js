@@ -82,7 +82,8 @@ const TEST_FILE_NATIVE = /(?:Tests?|Previews)\.(?:swift|kt)$/;
 // A Swift package keeps its tests in Tests/ next to Sources/, and Xcode names the targets after
 // the app (MyAppTests/, MyAppUITests/), so a capitalised *Test(s) or *UITests folder is a test
 // folder too (issue #1038). Case matters: a Contest/ folder is not.
-const TEST_DIR = /^(?:__tests__|__mocks__|__fixtures__|test|tests|testing|fixtures|mocks|androidTest|testDebug|UITests|e2e|[A-Za-z]*Tests?|[A-Za-z]*UITests)$/;
+// RSpec keeps its tests in spec/, and Jest and Vitest suites often sit in a specs/ folder next to the code.
+const TEST_DIR = /^(?:__tests__|__mocks__|__fixtures__|test|tests|testing|spec|specs|fixtures|mocks|androidTest|testDebug|UITests|e2e|[A-Za-z]*Tests?|[A-Za-z]*UITests)$/;
 
 const SEVERITY_RANK = { critical: 0, noticeable: 1, minor: 2 };
 
