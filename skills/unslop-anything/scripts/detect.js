@@ -1357,6 +1357,30 @@ function jsxElementEnd(text, at) {
   return -1;
 }
 
+// A tag that names the same icon once per icon set, like shadcn's
+// <IconPlaceholder lucide="SparklesIcon" tabler="IconSparkles" />, draws one icon: a hit later in
+// the same opening tag as the previous hit is dropped.
+function oneIconPerTag(code, hits) {
+  const sorted = [...hits].sort((a, b) => a - b);
+
+  return sorted.filter((at, idx) => idx === 0 || !sameOpenTag(code, sorted[idx - 1], at));
+}
+
+// `from` sits in the attributes of an opening tag and `to` starts a later attribute value of it,
+// with only plain attributes between them. An expression in between (an onClick handler, a
+// comparison) keeps the two names apart, since a name inside it may be another icon.
+const PLAIN_VALUE = String.raw`(?:"[^"<>]*"|'[^'<>]*'|\{\s*(?:"[^"<>]*"|'[^'<>]*'|\x60[^\x60<>]*\x60)\s*\})`;
+const PLAIN_ATTRIBUTES_BETWEEN = new RegExp(String.raw`^\{?\s*["'\x60]?[\w.:-]*["'\x60]?\s*\}?(?:\s+[\w:-]+(?:\s*=\s*${PLAIN_VALUE})?)*\s+[\w:-]+\s*=\s*\{?\s*["'\x60]?[\w.:-]*$`);
+
+function sameOpenTag(code, from, to) {
+  if(to - from > 1000 || !PLAIN_ATTRIBUTES_BETWEEN.test(code.slice(from, to))) {
+    return false;
+  }
+
+  // the > of an arrow before the first name does not close the tag
+  return /<[A-Za-z][\w.:-]*\s(?:[^<>]|=>)*$/.test(code.slice(Math.max(0, from - 300), from));
+}
+
 function exactIoniconSparkleValue(value, isAngularBinding = false) {
   // Material's sparkle in React Native's MaterialIcons set is name="auto-awesome" (#728).
   const variants = /^(?:sparkles(?:-outline|-sharp)?|sparkles(?:Outline|Sharp)|auto-awesome|auto-fix-(?:high|normal|off))$/;
@@ -5881,7 +5905,7 @@ const rules = [
         if (symbol.test(literal.contents)) hits.push(literal.start);
       }
 
-      return hits.sort((a, b) => a - b);
+      return oneIconPerTag(code, hits);
     },
   },
   {
