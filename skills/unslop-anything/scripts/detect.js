@@ -10817,7 +10817,18 @@ const rules = [
       // the font shorthand puts the weight before the size: font: 900 48px/1.1 Inter
       const shorthand = ["js", "web", "css"].includes(stack) ? /(?<![\w-])font\s*:\s*["'`]?(?:(?:italic|oblique|normal|small-caps)\s+)*(?:900|950)\s+[\d.]/ : null;
       const text = shorthand ? blankFontFaces(code) : code;
-      const found = [re.exec(text), shorthand?.exec(text)].filter(Boolean).map((m) => m.index);
+      // A class name written in a log call is text, not a class (issue #1897 family): font-black inside
+      // console.log("font-black") is not a weight the page uses.
+      const found = [];
+      for (const m of matches(new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"), text)) {
+        if (insideLogCall(code, m.index, stack)) continue;
+        found.push(m.index);
+      }
+      if (shorthand) {
+        for (const m of matches(new RegExp(shorthand.source, "g"), text)) {
+          if (!insideLogCall(code, m.index, stack)) found.push(m.index);
+        }
+      }
       if (stack === "css") {
         for (const m of applyDirectives(code, stack)) {
           if (/(?<![\w-])(?:font-black|font-\[9[05]0\])(?![\w-])/.test(m[0])) {
