@@ -2593,11 +2593,11 @@ function cachedLineStart(code, index, prev) {
   return code.lastIndexOf("\n", index) + 1;
 }
 
-function insideLogCall(code, index, stack) {
+function insideLogCall(code, index, stack, reach = 20) {
   const prev = logCallScan;
   const lineStart = cachedLineStart(code, index, prev);
   let start = lineStart;
-  for (let lines = 0; lines < 20 && start > 0; lines++) start = code.lastIndexOf("\n", start - 2) + 1;
+  for (let lines = 0; lines < reach && start > 0; lines++) start = code.lastIndexOf("\n", start - 2) + 1;
   start = Math.max(start, Math.min(lineStart, index - 4000));
   // logError(), DDLogError() and an injected logService are log calls too.
   const calls = /(?:\b(?:console|[Ll]ogger|log|Log|Timber|logService|\w*LogService)\.\w+|\b(?:print|println|debugPrint|NSLog|fatalError|preconditionFailure|assertionFailure)|(?<![\w$])(?:log(?:Error|Warn(?:ing)?|Info|Debug|Verbose|Trace)|DDLog(?:Error|Warn|Info|Debug|Verbose))|throw\s+(?:new\s+)?[\w$]+(?:\.[\w$]+)*|\bnew\s+[\w$]*Error)\s*$/;
@@ -2627,9 +2627,18 @@ function insideLogCall(code, index, stack) {
     else if (c === ")") open.pop();
   }
 
-  logCallScan = { code, stack, start, pos: i, open, quote, escapes, index, lineStart };
+  const scan = { code, stack, start, pos: i, open, quote, escapes, index, lineStart };
+  logCallScan = scan;
+  if(open.includes(true) || quote !== "`" || reach > 20) {
+    return open.includes(true);
+  }
 
-  return open.includes(true);
+  // a window that starts inside a multi-line template literal reads its closing backtick as an
+  // opening one, so a longer window decides: throw new Error("Something went wrong")
+  const ret = insideLogCall(code, index, stack, 200);
+  logCallScan = scan;
+
+  return ret;
 }
 
 // Issue #981: copy shown as a sample inside a <code> or <pre> element that is
