@@ -14271,6 +14271,23 @@ test("buzzword-copy leaves search keywords alone, they are never shown", () => {
   assert.deepStrictEqual(lines('const item = { keywords: "sync", label: "Seamless sync" };\n'), [1]);
 });
 
+test("buzzword-copy leaves a lowercase word in a word list alone", () => {
+  const lines = (src) => scanSource(src, "wordlist.ts").filter((f) => f.rule === "buzzword-copy").map((f) => f.line);
+  // EFF's long word list, as password generators ship it
+  assert.deepStrictEqual(lines('export const EFFLongWordList = [\n  "unleaded",\n  "unleash",\n  "unless",\n];\n'), []);
+  assert.deepStrictEqual(lines("const words = ['unless', 'unleash'];\n"), []);
+  assert.deepStrictEqual(lines('const words = ["unless"  , "unleash"\n  ];\n'), []);
+  assert.deepStrictEqual(lines('const words = ["drop-down", "unleash", "t-shirt"];\n'), []);
+  // a capitalized item, a phrase or a lone string is still copy
+  assert.deepStrictEqual(lines('const features = [\n  "Seamless",\n  "Fast",\n];\n'), [2]);
+  assert.deepStrictEqual(lines('const lines = ["seamless sync", "fast"];\n'), [1]);
+  assert.deepStrictEqual(lines('const tagline = "seamless";\n'), [1]);
+  // call arguments, a one item list and quoted prose are not a word list
+  assert.deepStrictEqual(lines('render("title", "seamless", value);\n'), [1]);
+  assert.deepStrictEqual(lines('const tags = ["seamless"];\n'), [1]);
+  assert.deepStrictEqual(lines("const t = `Tags, \"unleash\", \"flags\"`;\n"), [1]);
+});
+
 test("sparkle-icon catches Phosphor Vue PhSparkle and web font ph-sparkle (issue #664)", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "web" })
     .filter((f) => f.rule === "sparkle-icon").map((f) => f.line);
