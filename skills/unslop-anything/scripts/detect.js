@@ -554,7 +554,7 @@ const TEMPLATE_COMMENTS = [
 // reports a rule at the comment above it. Comments are found in the template's own text, not in its
 // ${...} code, and offsets and newlines are kept.
 const TEMPLATE_LITERAL_COMMENTS = [
-  [/(?:(?<![\w$.])(?:css|createGlobalStyle|injectGlobal|keyframes|styled\s*(?:\.\s*[\w$]+|\(\s*[\w$.]+\s*\)))(?:\s*\.\s*attrs\s*\((?:[^()`]|\([^()`]*\))*\))?(?:\s*<[^<>`]*>)?|(?<![\w$.])styles\s*:\s*\[?|<style\b[^<>]*>\s*\{)\s*`/g, "/*", "*/"],
+  [/(?:(?<![\w$.])(?:css|createGlobalStyle|injectGlobal|keyframes|styled\s*(?:\.\s*[\w$]+|\(\s*(?:[\w$.]+|"[^"`]*"|'[^'`]*')\s*(?:,(?:[^()`]|\([^()`]*\))*)?\)))(?:\s*\.\s*attrs\s*\((?:[^()`]|\([^()`]*\))*\))?(?:\s*<[^<>`]*>)?|(?<![\w$.])styles\s*:\s*\[?|<style\b[^<>]*>\s*\{)\s*`/g, "/*", "*/"],
   [/(?<![\w$.])(?:html|svg|template\s*:)\s*`/g, "<!--", "-->"],
 ];
 
@@ -604,12 +604,13 @@ function templateCommentRanges(code, tag, open, close, ranges) {
     tag.lastIndex = from;
     while(template) {
       commentsInTemplate(template, from, open, close, ranges);
-      const next = m[0].startsWith("styles") && /^\s*,\s*`/.exec(code.slice(template.end, template.end + 200));
-      if(!next) {
+      const next = /\s*,\s*`/y;
+      next.lastIndex = template.end;
+      if(!m[0].startsWith("styles") || !next.test(code)) {
         break;
       }
 
-      from = template.end + next[0].length;
+      from = next.lastIndex;
       template = readCssTemplate(code, from, code.length);
     }
   }
@@ -619,8 +620,9 @@ function templateCommentRanges(code, tag, open, close, ranges) {
 function commentsInTemplate(template, from, open, close, ranges) {
   const text = template.text;
   const cuts = template.interpolations;
+  const next = {};
   let idx = 0;
-  let pos = nextTemplateComment(text, 0, open);
+  let pos = nextTemplateComment(text, 0, open, next);
   while(pos !== -1) {
     const end = text.indexOf(close, pos + open.length);
     const stop = from + (end === -1 ? text.length : end + close.length);
@@ -635,15 +637,26 @@ function commentsInTemplate(template, from, open, close, ranges) {
     }
 
     ranges.push([start, stop]);
-    pos = nextTemplateComment(text, stop - from, open);
+    pos = nextTemplateComment(text, stop - from, open, next);
   }
 }
 
-// In CSS a "/*" inside a quoted value, like content: "/*", is not a comment.
-function nextTemplateComment(text, pos, open) {
+// In CSS a "/*" inside a quoted value or a url(...), like content: "/*", is not a comment.
+// `next` keeps the next place of each closer and of the newline for the whole template, so
+// each is searched once and unclosed ones stay linear.
+function nextTemplateComment(text, pos, open, next) {
   if(open !== "/*") {
     return text.indexOf(open, pos);
   }
+
+  const after = (ch, i) => {
+    if(!(next[ch] > i)) {
+      const at = text.indexOf(ch, i + 1);
+      next[ch] = at === -1 ? text.length : at;
+    }
+
+    return next[ch];
+  };
 
   for(let i = pos; i < text.length; i++) {
     const c = text[i];
@@ -651,13 +664,14 @@ function nextTemplateComment(text, pos, open) {
       return i;
     }
 
-    if(c !== '"' && c !== "'") {
+    // a quoted url("...") is read as a quoted value
+    const url = (c === "u" || c === "U") && !/[\w-]/.test(text[i - 1] ?? "") && /^url\(\s*[^\s"']/i.test(text.slice(i, i + 40));
+    if(c !== '"' && c !== "'" && !url) {
       continue;
     }
 
-    const end = text.indexOf(c, i + 1);
-    const newline = text.indexOf("\n", i + 1);
-    if(end !== -1 && (newline === -1 || end < newline)) {
+    const end = after(url ? ")" : c, i);
+    if(end < after("\n", i)) {
       i = end;
     }
   }
