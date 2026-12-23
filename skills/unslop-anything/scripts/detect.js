@@ -547,6 +547,124 @@ const TEMPLATE_COMMENTS = [
   [[".heex"], [["<%!--", "--%>"]]],
 ];
 
+// A template literal that holds CSS or markup keeps its comments, since blankComments reads it as
+// a string: a css`` or styled.x`` template, an Angular styles: [`...`] or a JSX <style>{`...`}</style>
+// holds CSS with /* comments */, and a lit html`` or svg`` template or an Angular template: `...`
+// holds markup with <!-- comments -->. They are blanked here, so no rule reads commented-out code or
+// reports a rule at the comment above it. Comments are found in the template's own text, not in its
+// ${...} code, and offsets and newlines are kept.
+const TEMPLATE_LITERAL_COMMENTS = [
+  [/(?:(?<![\w$.])(?:css|createGlobalStyle|injectGlobal|keyframes|styled\s*(?:\.\s*[\w$]+|\(\s*[\w$.]+\s*\)))(?:\s*\.\s*attrs\s*\((?:[^()`]|\([^()`]*\))*\))?(?:\s*<[^<>`]*>)?|(?<![\w$.])styles\s*:\s*\[?|<style\b[^<>]*>\s*\{)\s*`/g, "/*", "*/"],
+  [/(?<![\w$.])(?:html|svg|template\s*:)\s*`/g, "<!--", "-->"],
+];
+
+function blankTemplateLiteralComments(code) {
+  const ranges = [];
+  for(const [tag, open, close] of TEMPLATE_LITERAL_COMMENTS) {
+    if(code.includes(open)) {
+      templateCommentRanges(code, tag, open, close, ranges);
+    }
+  }
+
+  if(!ranges.length) {
+    return code;
+  }
+
+  ranges.sort((a, b) => a[0] - b[0]);
+  const parts = [];
+  let last = 0;
+  for(const [from, to] of ranges) {
+    const start = Math.max(from, last);
+    if(start >= to) {
+      continue;
+    }
+
+    parts.push(code.slice(last, start), code.slice(start, to).replace(/[^\n]/g, " "));
+    last = to;
+  }
+
+  parts.push(code.slice(last));
+
+  return parts.join("");
+}
+
+// Adds the [from, to) of each comment in the templates that `tag` opens to `ranges`. An unclosed one
+// runs to the template's end. Templates nested in a ${...} are read on their own, and the rest of an
+// Angular styles: [`...`, `...`] list is read with the first.
+function templateCommentRanges(code, tag, open, close, ranges) {
+  tag.lastIndex = 0;
+  let m;
+  while((m = tag.exec(code))) {
+    let from = m.index + m[0].length;
+    let template = readCssTemplate(code, from, code.length);
+    if(!template) {
+      break;
+    }
+
+    tag.lastIndex = from;
+    while(template) {
+      commentsInTemplate(template, from, open, close, ranges);
+      const next = m[0].startsWith("styles") && /^\s*,\s*`/.exec(code.slice(template.end, template.end + 200));
+      if(!next) {
+        break;
+      }
+
+      from = template.end + next[0].length;
+      template = readCssTemplate(code, from, code.length);
+    }
+  }
+}
+
+// A comment's ${...} code is kept, so only the template text around it is added.
+function commentsInTemplate(template, from, open, close, ranges) {
+  const text = template.text;
+  const cuts = template.interpolations;
+  let idx = 0;
+  let pos = nextTemplateComment(text, 0, open);
+  while(pos !== -1) {
+    const end = text.indexOf(close, pos + open.length);
+    const stop = from + (end === -1 ? text.length : end + close.length);
+    let start = from + pos;
+    while(idx < cuts.length && cuts[idx][1] < stop) {
+      if(cuts[idx][0] - 2 > start) {
+        ranges.push([start, cuts[idx][0] - 2]);
+      }
+
+      start = Math.max(start, cuts[idx][1] + 1);
+      idx++;
+    }
+
+    ranges.push([start, stop]);
+    pos = nextTemplateComment(text, stop - from, open);
+  }
+}
+
+// In CSS a "/*" inside a quoted value, like content: "/*", is not a comment.
+function nextTemplateComment(text, pos, open) {
+  if(open !== "/*") {
+    return text.indexOf(open, pos);
+  }
+
+  for(let i = pos; i < text.length; i++) {
+    const c = text[i];
+    if(c === "/" && text[i + 1] === "*") {
+      return i;
+    }
+
+    if(c !== '"' && c !== "'") {
+      continue;
+    }
+
+    const end = text.indexOf(c, i + 1);
+    const newline = text.indexOf("\n", i + 1);
+    if(end !== -1 && (newline === -1 || end < newline)) {
+      i = end;
+    }
+  }
+
+  return -1;
+}
+
 // Issue #1538: a template asset such as theme.scss.liquid, app.mjs.twig or style.css.njk holds CSS or JS,
 // not markup, so its comments are blanked as such.
 function commentStack(file, stack) {
@@ -12016,6 +12134,10 @@ function scanSource(text, file, options = {}) {
   }
 
   let code = blankComments(blankTemplateComments(text, file), commentStack(file, stack), file);
+  if(stack === "js" || stack === "web") {
+    code = blankTemplateLiteralComments(code);
+  }
+
   // Android's tools: attributes exist only in the layout preview; the build strips them and the
   // user never sees the value. Keep the offsets, blank the value (issue #1041).
   if (stack === "xml") code = code.replace(/(\s)tools:[\w-]+\s*=\s*(?:"[^"]*"|'[^']*')/g, (m) => m.replace(/[^\n]/g, " "));

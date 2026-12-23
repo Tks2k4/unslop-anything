@@ -10978,6 +10978,36 @@ test("decorative-pulse flags animate-bounce and looping CSS keyframe badges, not
   assert.deepStrictEqual(pulse(".badge { animation: VAR(--animate-ping); }\n", "a.css"), ["decorative-pulse"]);
 });
 
+test("rules skip commented-out CSS and markup in template literals that hold them, as in a stylesheet or an HTML file", () => {
+  const found = (src, file = "card.ts") => scanSource(src, file, { kind: "web" }).map((f) => `${f.rule}:${f.line}`);
+  const commented = (css) => `const styles = css\`\n  .ok { color: red; }\n  /*\n  ${css}\n  */\n\`;\n`;
+  for(const css of [".dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }", ".card:hover { transform: scale(1.05); }", ".a { transition: all 1s; }", ".b { box-shadow: 0 0 20px #7c3aed; }", ".i { font-family: Inter, sans-serif; }", ".j { outline: none; }", ".k { animation: wiggle 1s; }"]) {
+    assert.deepStrictEqual(found(commented(css)), [], css);
+  }
+
+  assert.deepStrictEqual(found("const B = styled.button.attrs({ type: \"button\" })`\n  /* transition: all 1s; */\n  color: ${(p) => p.color};\n`;\n", "B.tsx"), []);
+  assert.deepStrictEqual(found("const B = styled(Link)<{ active: boolean }>`\n  /* transition: all 1s; */\n  color: red;\n`;\n", "B.tsx"), []);
+  assert.deepStrictEqual(found("export const A = () => <style>{`\n  /* .a { transition: all 1s; } */\n`}</style>;\n", "A.tsx"), []);
+  assert.deepStrictEqual(found("@Component({\n  selector: \"app-x\",\n  styles: [`\n    /* .a { transition: all 1s; } */\n    .b { color: red; }\n  `],\n})\nexport class X {}\n", "x.component.ts"), []);
+  assert.deepStrictEqual(found("const s = css`\n  .a { color: red; }\n  /* .a { transition: all 1s; }\n`;\n"), []);
+  // a rule after a comment banner is reported at its selector, and a comment that says loading does not make it a loader
+  assert.deepStrictEqual(found("const styles = css`\n  /* ===== */\n  /* ERROR */\n  .error .led {\n    animation: pulse 1s infinite;\n  }\n`;\n"), ["decorative-pulse:4", "reduced-motion:5"]);
+  assert.deepStrictEqual(found("const styles = css`\n  /* loading spinner above */\n  .badge {\n    animation: pulse 1s infinite;\n  }\n`;\n"), ["decorative-pulse:3", "reduced-motion:4"]);
+  // every entry of an Angular styles list
+  assert.deepStrictEqual(found("@Component({\n  styles: [`\n    .a { color: red; }\n  `, `\n    /* .b { transition: all 1s; } */\n  `],\n})\nexport class X {}\n", "x.component.ts"), []);
+  // markup in a lit html`` template or an Angular template: string
+  assert.deepStrictEqual(found("render() {\n  return html`<div>${this.open ? html`\n    <!-- <img src=\"a.png\"> -->\n  ` : \"\"}</div>`;\n}\n", "x-card.ts"), []);
+  assert.deepStrictEqual(found("render() {\n  return html`\n    <!-- <img src=\"a.png\"> -->\n    <p>${this.label}</p>\n  `;\n}\n", "x-card.ts"), []);
+  assert.deepStrictEqual(found("render() {\n  return html`\n    <!-- <div @click=${this.go}>Go</div> -->\n  `;\n}\n", "x-card.ts"), []);
+  assert.deepStrictEqual(found("@Component({\n  selector: \"app-x\",\n  template: `\n    <!-- <div (click)=\"go()\">Go</div> -->\n  `,\n})\nexport class X {}\n", "x.component.ts"), []);
+  assert.deepStrictEqual(found("render() {\n  return html`\n    <p>${\"<!--\"}</p>\n    <img src=\"a.png\">\n  `;\n}\n", "x-card.ts"), ["img-no-alt:4"]);
+  // live CSS still reports, and a /* in a ${...} value is code, not a comment
+  assert.deepStrictEqual(found("const s = css`\n  .a::before { content: \"/*\"; }\n  .b { transition: all 1s; }\n`;\n", "styles.ts"), ["transition-all:3"]);
+  assert.deepStrictEqual(found("render() {\n  return html`<!-- ${html`<img src=\"a.png\">`} -->`;\n}\n", "x-card.ts"), ["img-no-alt:2"]);
+  assert.deepStrictEqual(found("const s = css`\n  .a { transition: all 1s; }\n`;\n"), ["transition-all:2"]);
+  assert.deepStrictEqual(found("const s = css`\n  .a { content: ${\"/*\"}; }\n  .b { transition: all 1s; }\n`;\n"), ["transition-all:3"]);
+});
+
 test("decorative-pulse reads a Tailwind arbitrary animate-[...] value that names a looping keyframe (issue #1202)", () => {
   const lines = (src, file = "Status.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "decorative-pulse").map((f) => f.line);
   // The keyframe named first in the arbitrary value is the same loop as the named class.
