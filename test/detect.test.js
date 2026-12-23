@@ -5643,6 +5643,18 @@ test("placeholder-label accepts Angular Material mat-label inside mat-form-field
   assert.deepStrictEqual(rulesFor('<mat-form-field>\n  <mat-label>Contact</mat-label>\n  <input matInput placeholder="Email">\n  <input matInput placeholder="Phone">\n</mat-form-field>\n'), ["placeholder-label", "placeholder-label"]);
 });
 
+test("placeholder-label accepts Bitwarden's bit-label inside bit-form-field", () => {
+  const lines = (src) => scanSource(src, "two-factor-setup.component.html", { kind: "web" }).filter((f) => f.rule === "placeholder-label").map((f) => f.line);
+  // bit-form-field renders its bit-label in a <label for> that names the bitInput
+  assert.deepStrictEqual(lines('<bit-form-field>\n  <bit-label>{{ "twoFactorDuoApiHostname" | i18n }}</bit-label>\n  <input\n    bitInput\n    type="text"\n    formControlName="host"\n    placeholder="api-xxxxxxxx.duosecurity.com"\n  />\n</bit-form-field>\n'), []);
+  // no bit-label, or a field outside the bit-form-field, still reports
+  assert.deepStrictEqual(lines('<bit-form-field>\n  <input bitInput placeholder="Hostname" />\n</bit-form-field>\n'), [2]);
+  // a bit-label only labels a bit-form-field, and a mat-label does not label one
+  assert.deepStrictEqual(lines('<mat-form-field>\n  <bit-label>Host</bit-label>\n  <input matInput placeholder="Hostname" />\n</mat-form-field>\n'), [3]);
+  assert.deepStrictEqual(lines('<bit-form-field>\n  <mat-label>Host</mat-label>\n  <input bitInput placeholder="Hostname" />\n</bit-form-field>\n'), [3]);
+  assert.deepStrictEqual(lines('<bit-form-field>\n  <bit-label>Host</bit-label>\n  <input bitInput />\n</bit-form-field>\n<input bitInput placeholder="Port" />\n'), [5]);
+});
+
 test("placeholder-label accepts FieldLabel, FormLabel and InputLabel wrapping an input", () => {
   const rulesFor = (src) => scanSource(src, "Form.tsx", { kind: "web" }).filter((f) => f.rule === "placeholder-label").map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('<FormLabel>Email <Input placeholder="you@example.com" /></FormLabel>\n'), []);
