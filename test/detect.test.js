@@ -268,6 +268,16 @@ test("safe-area-off skips a Circle, Capsule, Ellipse or RoundedRectangle backgro
   assert.deepStrictEqual(lines("Text(\"Hi\").ignoresSafeArea()\n"), [1]);
 });
 
+test("safe-area-off skips a color property used as the background layer", () => {
+  const lines = (src) => scanSource(src, "WidgetView.swift").filter((f) => f.rule === "safe-area-off").map((f) => f.line);
+  assert.deepStrictEqual(lines("ZStack {\n  viewModel.displaySet.color\n    .ignoresSafeArea()\n  content\n}\n"), []);
+  assert.deepStrictEqual(lines("ZStack {\n  theme.tintColor.ignoresSafeArea()\n}\n"), []);
+  // only the view itself counts: a color picker, a list of colors or a view under a color member are content
+  assert.deepStrictEqual(lines("ZStack {\n  colorPicker\n    .ignoresSafeArea()\n}\n"), [3]);
+  assert.deepStrictEqual(lines("ZStack {\n  colors\n    .ignoresSafeArea()\n}\n"), [3]);
+  assert.deepStrictEqual(lines("ZStack {\n  palette.primaryColor.content\n    .ignoresSafeArea()\n}\n"), [3]);
+});
+
 test("safe-area-off flags a scroll view that drops automatic content insets", () => {
   const lines = (src) => scanSource(src, "FeedViewController.swift", { kind: "mobile" }).filter((f) => f.rule === "safe-area-off").map((f) => f.line);
   const UIKit = "import UIKit\n\nfinal class FeedController: UITableViewController {\n  override func viewDidLoad() {\n    super.viewDidLoad()\n    tableView.contentInsetAdjustmentBehavior = .never\n  }\n}\n";
