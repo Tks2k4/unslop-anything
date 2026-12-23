@@ -15619,6 +15619,7 @@ test("clickable-div leaves a handler that only focuses a field alone", () => {
     ['<div className="cursor-pointer" onClick={() => inputRef.current?.focus()}>x</div>'],
     // nothing to focus, or a field the keyboard cannot reach without the click
     ["<div onClick={() => picker.focus()}><span>Pick a date</span></div>"],
+    ['<div onClick={() => picker.focus()}><span>Pick a date</span></div>\n<input aria-label="Name" />'],
     ["<div onClick={() => inputRef.current?.focus()}><input ref={inputRef} onChange={(e) => set(e)} tabIndex={-1} /></div>"],
     ['<div onClick={() => inputRef.current?.focus()}><input ref={inputRef} type="hidden" /></div>'],
     ["<div onClick={() => inputRef.current?.focus()}><input ref={inputRef} disabled /></div>"],
