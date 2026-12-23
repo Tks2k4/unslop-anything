@@ -4433,6 +4433,19 @@ function revealTags(code) {
   return ret;
 }
 
+// True when the string ending `before` and starting `after` is an item of a list of single
+// lowercase words (drop-down and t-shirt too): a word item or the list's bracket on each side, and one word item at least.
+function inWordList(before, after) {
+  const prev = /(?:(\[)|(["'])[a-z]+(?:-[a-z]+)*\2\s*,)\s*(["'])$/.exec(before);
+  if(!prev || !after.startsWith(prev[3])) {
+    return false;
+  }
+
+  const next = /^.\s*(?:(\])|,\s*(\])|,\s*(["'])[a-z]+(?:-[a-z]+)*\3\s*[,\]])/.exec(after);
+
+  return Boolean(next) && !(prev[1] && (next[1] || next[2]));
+}
+
 function ownerTagName(code, index) {
   const from = Math.max(0, index - 2000);
   return containingTagName(code.slice(from, index + 4000), index - from);
@@ -9638,6 +9651,13 @@ const rules = [
         if (/^all[- ]in[- ]one$/i.test(m[0]) && /^\s+(?:apps|tools|suites|platforms)\b/i.test(code.slice(m.index + m[0].length, m.index + m[0].length + 12))) continue;
         // search keywords are never shown: keywords: "lightning fast zap", <meta name="keywords" content="...">
         if(/(?<![\w$-])keywords["']?\s*[:=]\s*\{?\s*\[?(?:\s*(?:"[^"\n]*"|'[^'\n]*')\s*,)*\s*["'`][^"'`\n]*$|\bname\s*=\s*["']keywords["'][^<>]*\bcontent\s*=\s*["'][^"'\n]*$/i.test(back)) {
+          continue;
+        }
+
+        // A lowercase word that is a whole string in a list of such words is data, like a
+        // passphrase word list: [..., "unleash", "unless", ...]. A capitalized item, a phrase or
+        // a string among call arguments is still copy.
+        if(/^[a-z]+$/.test(m[0]) && inWordList(back, code.slice(m.index + m[0].length, m.index + m[0].length + 200))) {
           continue;
         }
 
