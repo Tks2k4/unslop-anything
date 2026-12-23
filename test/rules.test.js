@@ -1908,6 +1908,13 @@ test("decorative-pulse leaves a class being removed or looked up alone", () => {
   assert.deepStrictEqual(linesFor("decorative-pulse", src, "highlight.ts"), [1, 8]);
 });
 
+test("accent-word reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "hero.component.html", { kind: "web" }).filter((f) => f.rule === "accent-word").map((f) => f.line);
+  assert.deepStrictEqual(lines('<h1 class="tw-text-5xl">Plan <span class="tw-text-indigo-600">less</span> today</h1>\n'), [1]);
+  // a size class is not an accent
+  assert.deepStrictEqual(lines('<h1 class="tw-text-5xl">Plan <span class="tw-text-xl">less</span> today</h1>\n'), []);
+});
+
 test("accent-word checks sr-only and clip/italic exemption classes at token boundaries", () => {
   assert.deepStrictEqual(
     linesFor("accent-word", '<h1>Ship <span className="not-sr-only text-indigo-600">faster</span> today</h1>', "Hero.tsx"),
