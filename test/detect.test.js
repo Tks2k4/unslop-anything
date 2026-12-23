@@ -6971,6 +6971,35 @@ test("sparkle-icon flags the singular and combined icon names", () => {
   assert.deepStrictEqual(rulesFor("<SparkleCounter />\n"), []);
 });
 
+test("sparkle-icon reports a tag that names one icon for several icon sets once", () => {
+  const lines = (src) => scanSource(src, "nav-user.tsx").filter((f) => f.rule === "sparkle-icon").map((f) => f.line);
+  assert.deepStrictEqual(lines([
+    "<DropdownMenuItem>",
+    "  <IconPlaceholder",
+    '    lucide="SparklesIcon"',
+    '    tabler="IconSparkles"',
+    '    hugeicons="SparklesIcon"',
+    '    phosphor="SparkleIcon"',
+    '    remixicon="RiSparklingLine"',
+    "  />",
+    "  Upgrade to Pro",
+    "</DropdownMenuItem>",
+  ].join("\n")), [3]);
+  assert.deepStrictEqual(lines('<IconPlaceholder\n  lucide="lucide:sparkles"\n  tabler="tabler:sparkles"\n/>\n'), [2]);
+  assert.deepStrictEqual(lines('<IconPlaceholder\n  lucide={"SparklesIcon"}\n  tabler={"IconSparkles"}\n/>\n'), [2]);
+  assert.deepStrictEqual(lines('<IconPlaceholder\n  lucide="SparklesIcon"\n  className="size-4"\n  tabler="IconSparkles"\n/>\n'), [2]);
+  assert.deepStrictEqual(lines('<IconPlaceholder\n  lucide="SparklesIcon"\n  tabler={`IconSparkles`}\n/>\n'), [2]);
+  assert.deepStrictEqual(lines('<IconPlaceholder\n  onClick={() => select()}\n  lucide="SparklesIcon"\n  tabler="IconSparkles"\n/>\n'), [3]);
+  // the icon of a toast the button opens is another icon
+  assert.deepStrictEqual(lines('<Button\n  icon={Sparkles}\n  onClick={() =>\n    toast({\n      icon: Sparkles,\n    })\n  }\n/>\n'), [2, 5]);
+  assert.deepStrictEqual(lines('<Button\n  icon={Sparkles}\n  onClick={() => {\n    const icon = Sparkles;\n    toast({ icon });\n  }}\n/>\n'), [2, 4]);
+  // names in separate statements are separate icons
+  assert.deepStrictEqual(lines('let left, right;\nleft = "lucide:sparkles"\nright = "tabler:sparkles"\n'), [2, 3]);
+  // two icons are still two findings, on neighbouring lines too
+  assert.deepStrictEqual(lines("<Sparkles />\n<Sparkles />\n"), [1, 2]);
+  assert.deepStrictEqual(lines('<IconPlaceholder lucide="SparklesIcon" />\n<IconPlaceholder\n  lucide="SparklesIcon"\n/>\n'), [1, 3]);
+});
+
 test("sparkle-icon leaves a sparkle emoji in a log call alone, as emoji-icon does", () => {
   const sparkles = (src, file = "build.ts") => scanSource(src, file).filter((f) => f.rule === "sparkle-icon").length;
   assert.strictEqual(sparkles('console.log("\u2728 Done!");\n'), 0);
