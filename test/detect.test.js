@@ -6521,6 +6521,12 @@ test("glow-shadow flags a React Native boxShadow array of objects with a glow co
   }
 });
 
+test("hover-scale leaves a class named in a log call alone", () => {
+  const rules = (src) => scanSource(src, "A.tsx", { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rules('console.log("hover:scale-105")\n'), []);
+  assert.deepStrictEqual(rules('<div className="hover:scale-105">a</div>\n'), ["hover-scale"]);
+});
+
 test("hover-scale does not read a percent sign after a named scale step", () => {
   const rulesFor = (src) => scanSource(src, "A.tsx", { kind: "web" }).map((f) => f.rule);
   // hover:scale-105% is not the named step; the class has to end after the number.
