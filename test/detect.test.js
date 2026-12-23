@@ -2029,6 +2029,36 @@ test("vague-button flags repeated vague link labels, counted per family (issue #
   assert.deepStrictEqual(lines('<a href="/a">Learn more<span className="sr-only"> about sync</span></a>\n<a href="/b">Read more</a>\n'), []);
 });
 
+test("vague-button does not read a self-closing render prop link as the label's link", () => {
+  const lines = (src) => scanSource(src, "NavFavorites.tsx").filter((f) => f.rule === "vague-button").map((f) => f.line);
+  const nav = [
+    "<SidebarMenuItem>",
+    "  <SidebarMenuButton render={<a href={item.url} title={item.name} />}>",
+    "    <span>{item.name}</span>",
+    "  </SidebarMenuButton>",
+    "  <DropdownMenuTrigger render={<SidebarMenuAction showOnHover />}>",
+    '    <span className="sr-only">More</span>',
+    "  </DropdownMenuTrigger>",
+    "</SidebarMenuItem>",
+    "<SidebarMenuItem>",
+    "  <SidebarMenuButton>",
+    "    <span>More</span>",
+    "  </SidebarMenuButton>",
+    "</SidebarMenuItem>",
+    "",
+  ].join("\n");
+  assert.deepStrictEqual(lines(nav), []);
+  // a label inside a real link is still read
+  assert.deepStrictEqual(lines('<a href="/a" />\n<a href="/b">Learn more</a>\n<a href="/c">Read more</a>\n'), [2, 3]);
+  assert.deepStrictEqual(lines('<Link href="/a">\n  <span>More</span>\n</Link>\n<Link href="/b">More</Link>\n'), [2, 4]);
+  assert.deepStrictEqual(lines(nav.replace("{item.name} />", "{item.name} / >")), []);
+  // the button around a render prop link still owns its label
+  assert.deepStrictEqual(lines('<Button render={<a href="/a" />}>Learn more</Button>\n<a href="/b">Read more</a>\n'), [1, 2]);
+  // in an unquoted URL the slash is part of the value, so the link stays open
+  const html = (src) => scanSource(src, "index.html").filter((f) => f.rule === "vague-button").map((f) => f.line);
+  assert.deepStrictEqual(html('<a href=/docs/>Learn more</a>\n<a href=/blog/>Read more</a>\n'), [1, 2]);
+});
+
 test("vague-button reads Nuxt's <NuxtLink> and <nuxt-link> like <RouterLink> (issue #1102)", () => {
   const lines = (src) => scanSource(src, "Features.vue", { kind: "web" }).filter((f) => f.rule === "vague-button").map((f) => f.line);
   // The issue's repro: a repeated vague label and "Click here" in Nuxt's link.

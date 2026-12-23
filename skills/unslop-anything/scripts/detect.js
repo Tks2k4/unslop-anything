@@ -3802,6 +3802,20 @@ function lowerHtmlNames(code, file) {
   );
 }
 
+// A link or button opening tag's end, whether it names its purpose with aria-label or
+// aria-labelledby, and whether it closes itself. The slash of an unquoted value, <a href=/docs/>,
+// is part of the value, so that link stays open.
+function readLinkTag(code, tag, budget) {
+  const end = budgetedTagEnd(code, tag.index + tag[0].length, budget);
+  const text = code.slice(tag.index, end === -1 ? undefined : end + 1);
+
+  return {
+    end,
+    labelled: /[\s:]aria-label\s*=|[\s:]aria-labelledby\s*=/.test(text),
+    selfClosing: end !== -1 && /(?:^<[\w.:-]+|[\s"'}])\/\s*>$/.test(text),
+  };
+}
+
 function budgetedTagEnd(code, from, budget, onExpression) {
   const end = walkTag(code, from, undefined, onExpression);
   budget.spent += (end === -1 ? code.length : end) - from;
@@ -9702,17 +9716,17 @@ const rules = [
         // The nearest enclosing <a> or <button> opening tag: either the tag
         // whose closing ">" this match starts at, or an outer link/button
         // when the label sits in a nested element.
+        // Each tag is read once, however many labels it holds. A self-closing link, like a render
+        // prop's <a href={url} />, holds no label, so the link or button around it stays the owner.
         for (; nextLink < linkTags.length && linkTags[nextLink].index + linkTags[nextLink][0].length <= m.index; nextLink++) {
-          enclosing = linkTags[nextLink];
-          enclosingEnd = null;
+          const link = readLinkTag(code, linkTags[nextLink], linkBudget);
+          if(!link.selfClosing) {
+            enclosing = linkTags[nextLink];
+            enclosingEnd = link.end;
+            enclosingLabelled = link.labelled;
+          }
         }
         if (!enclosing) continue;
-        if (enclosingEnd === null) {
-          // Read once per tag, however many labels it holds.
-          enclosingEnd = budgetedTagEnd(code, enclosing.index + enclosing[0].length, linkBudget);
-          const tag = code.slice(enclosing.index, enclosingEnd === -1 ? undefined : enclosingEnd + 1);
-          enclosingLabelled = /[\s:]aria-label\s*=|[\s:]aria-labelledby\s*=/.test(tag);
-        }
         // A </a> or </button> between the tag and the label means it is
         // not the enclosing element after all.
         for (; nextClose < closeTags.length && closeTags[nextClose].index + closeTags[nextClose][0].length <= m.index; nextClose++) {
