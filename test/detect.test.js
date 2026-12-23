@@ -4227,6 +4227,31 @@ test("clickable-div leaves an empty aria-hidden modal backdrop alone (issue #136
   assert.deepStrictEqual(lines('<template>\n  <div class="backdrop" aria-hidden="true" @click="close"></div>\n</template>\n', "Drawer.vue"), []);
 });
 
+test("clickable-div leaves an element whose click comes from a handlerless button inside it alone", () => {
+  const lines = (src, file = "a.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "clickable-div").map((f) => f.line);
+  // Enter and Space click the button, and the click bubbles up to the cell's handler
+  assert.deepStrictEqual(lines('<td bitCell class="tw-cursor-pointer" (click)="edit(g)">\n  <button type="button" bitLink>\n    {{ g.name }}\n  </button>\n</td>\n', "groups.component.html"), []);
+  assert.deepStrictEqual(lines('<div class="cursor-pointer" role="button" @click="onClick">\n  <button class="text-base">\n    {{ title }}\n  </button>\n  <span class="i-lucide-chevron-right" />\n</div>\n', "Item.vue"), []);
+  assert.deepStrictEqual(lines('<tr on:click={() => open()} class="cursor-pointer">\n  <td><div class="flex"><img src="a.png" alt=""><button class="x">{name}</button></div></td>\n</tr>\n', "Row.svelte"), []);
+  // a button with its own handler or disabled does another thing or nothing, and a button after the element is not inside it
+  assert.deepStrictEqual(lines('<div className="card" onClick={open}>\n  <button onClick={remove}>Delete</button>\n</div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div className="card" onClick={open}>\n  <button @click.stop="remove">Delete</button>\n</div>\n', "Card.vue"), [1]);
+  assert.deepStrictEqual(lines('<div className="card" onClick={open}>\n  <button disabled>Delete</button>\n</div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div (click)="pick()">\n  <button type="button" bitButton tabindex="-1">Browse</button>\n</div>\n', "dropzone.component.html"), [1]);
+  assert.deepStrictEqual(lines('<div className="card" onClick={open}>\n  <button tabIndex={-1}>Open</button>\n</div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div className="card" onClick={open}>\n  <div><img src="a.png" alt=""><br /></div>\n</div>\n<button>Other</button>\n'), [1]);
+  assert.deepStrictEqual(lines('<div className="card" onClick={open} />\n<button>Other</button>\n'), [1]);
+  assert.deepStrictEqual(lines('<div className="card" onClick={open}>\n  <MyButton>Open</MyButton>\n</div>\n'), [1]);
+  // a hidden, bound-disabled or unquoted tabindex=-1 button, a click.self handler, and a void element's sibling
+  assert.deepStrictEqual(lines('<div onclick="open()">\n  <button hidden>Open</button>\n</div>\n', "card.html"), [1]);
+  assert.deepStrictEqual(lines('<div onclick="open()">\n  <button tabindex=-1>Open</button>\n</div>\n', "card.html"), [1]);
+  assert.deepStrictEqual(lines('<div @click="open">\n  <button :disabled="busy">Open</button>\n</div>\n', "Card.vue"), [1]);
+  assert.deepStrictEqual(lines('<div @click.self="open">\n  <button>Open</button>\n</div>\n', "Card.vue"), [1]);
+  assert.deepStrictEqual(lines('<img onclick="open()" src="x.png" alt="Open">\n<button>Other</button>\n', "card.html"), [1]);
+  // a word in a value is not an attribute
+  assert.deepStrictEqual(lines('<div onclick="open()">\n  <button title="Not disabled">Open</button>\n</div>\n', "card.html"), []);
+});
+
 test("clickable-div treats an Angular anchor with routerLink like one with href (issue #464)", () => {
   const lines = (src) => scanSource(src, "nav.component.html").filter((f) => f.rule === "clickable-div").map((f) => f.line);
   // RouterLink sets href on the <a> at render time, so it is a real link.

@@ -1221,6 +1221,52 @@ function conditionalRole(attrs) {
   return (role.test(arms[1]) && other.test(arms[2])) || (other.test(arms[1]) && role.test(arms[2]));
 }
 
+// A <button> with no handler of its own inside a clickable element: Enter and Space click the
+// button and the click bubbles up to the element's handler, so the keyboard reaches it after all.
+// Only this element's children up to its own closing tag count, read in a bounded window.
+function reachedByInnerButton(code, end, name) {
+  if(end === -1 || code[end - 1] === "/" || VOID_TAG.test(name)) {
+    return false;
+  }
+
+  const limit = Math.min(code.length, end + 1500);
+  const tag = /<(\/?)([A-Za-z][\w.:-]*)/g;
+  tag.lastIndex = end + 1;
+  let depth = 0;
+  let m;
+  while((m = tag.exec(code)) && m.index < limit) {
+    if(m[1]) {
+      depth--;
+      if(depth < 0) {
+        return false;
+      }
+
+      continue;
+    }
+
+    const close = tagEnd(code, m.index + 1);
+    if(close === -1) {
+      return false;
+    }
+
+    // a button with a handler of its own does something else, and a disabled, hidden or tabindex="-1" one takes no keys
+    const own = code.slice(m.index, close + 1);
+    const attrs = own.replace(/"[^"]*"|'[^']*'/g, '""');
+    const skipped = /\s(?:on[cC]lick\$?|@click|v-on:click|x-on:click|on:click|wire:click|\(click\)|(?::|v-bind:|\[(?:attr\.)?)?(?:disabled|hidden)\]?)(?![\w-])/.test(attrs) || /\s\[?(?:attr\.)?tab[iI]ndex\]?\s*=\s*(?:["']\s*-1\s*["']|\{\s*-1\s*\}|-1(?![\w.]))/.test(own);
+    if(m[2] === "button" && !skipped) {
+      return true;
+    }
+
+    if(code[close - 1] !== "/" && !VOID_TAG.test(m[2])) {
+      depth++;
+    }
+
+    tag.lastIndex = close + 1;
+  }
+
+  return false;
+}
+
 // An empty element marked aria-hidden is a modal backdrop: the dialog closes with Escape
 // and its own button, so the click is not the only way in (issue #1363).
 function isEmptyBackdrop(code, name, end, own) {
@@ -8503,6 +8549,11 @@ const rules = [
           continue;
         }
         if (isEmptyBackdrop(code, m[0].slice(1), end, own)) {
+          continue;
+        }
+
+        // a click.self handler ignores clicks that bubble up from a child
+        if(!/(?:@|v-on:)click(?:\.\w+)*\.self(?![\w-])/.test(names) && reachedByInnerButton(code, end, m[0].slice(1))) {
           continue;
         }
 
