@@ -11244,11 +11244,15 @@ const rules = [
       const escapedDash = between(String.raw`|\\u(?:2014|\{2014\})`);
       const endDash = new RegExp(String.raw`[\p{L}\p{N}%)]\s?(?:${marks})\s*$`, "u");
       // in Russian, Ukrainian and the other Cyrillic languages the dash is grammar, not style,
-      // so a dash whose nearest letter before it is Cyrillic is skipped: "Скидка 50% — только"
+      // so a dash whose nearest letter before it is Cyrillic is skipped: "Скидка 50% — только".
+      // Chinese and Japanese punctuation has its own dash too: "问题报告 — 捐款提醒"
       const styleDash = (re, text) => {
         for(const d of matches(re, text)) {
-          const letter = /\p{L}(?=\P{L}*$)/u.exec(text.slice(0, d.index + 1).replace(/&#?\w+;/g, " "));
-          if(!letter || !/\p{Script=Cyrillic}/u.test(letter[0])) {
+          // a whole code point, so a Han character outside the BMP like 𠮷 is not cut in half
+          const head = text.slice(0, d.index + String.fromCodePoint(text.codePointAt(d.index)).length);
+          const letter = /\p{L}(?=\P{L}*$)/u.exec(head.replace(/&#?\w+;/g, " "));
+          // Script_Extensions, so the long vowel mark ー and the iteration mark 々 count as well
+          if(!letter || !/[\p{Script=Cyrillic}\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}]/u.test(letter[0])) {
             return d;
           }
         }
