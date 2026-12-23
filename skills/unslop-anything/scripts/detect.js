@@ -1174,14 +1174,21 @@ function skipExpressionLiteral(text, at, end) {
   return at;
 }
 
-// onClick={(e) => e.stopPropagation()} keeps a click from reaching the parent. The element has no action of its own.
-function onlyStopsEvent(tag, from, count) {
-  const handler = /\s(?:on[cC]lick\$?|@click|v-on:click|x-on:click|on:click|\(click\))\s*=\s*["'{]$/;
-  const stop = /^\s*(?:(?:\([^()=]*\)|[\w$]+)\s*=>\s*)?(?:\{\s*)?(?:[\w$]+\.(?:stopPropagation|preventDefault)\(\)[\s;]*)+(?:\}\s*)?$/;
+// onClick={(e) => e.stopPropagation()} keeps a click from reaching the parent, and
+// onClick={() => inputRef.current?.focus()} only moves focus to a field the keyboard reaches on its
+// own, so a focus call needs such a field inside the element. Either way the element has no action of its own.
+function onlyStopsEvent(tag, from, count, code, end) {
+  const handler = /\s(?:on[cC]lick\$?|@click(?:\.[\w-]+)*|v-on:click(?:\.[\w-]+)*|x-on:click|on:click|\(click\))\s*=\s*["'{]$/;
+  const stop = /^\s*(?:(?:\([^()=]*\)|[\w$]+)\s*=>\s*)?(?:[{(]\s*)?(?:(?:[\w$]+\.(?:stopPropagation|preventDefault)|[\w$]+(?:\??\.[\w$]+)*\??\.focus)\(\)[\s;]*)+(?:[})]\s*)?$/;
   let stops = 0;
   let quoteStart = -1;
   const readValue = (open, close) => {
-    if(handler.test(tag.slice(Math.max(0, open - 40), open)) && stop.test(tag.slice(open, close))) {
+    const value = tag.slice(open, close);
+    if(!handler.test(tag.slice(Math.max(0, open - 40), open)) || !stop.test(value)) {
+      return;
+    }
+
+    if(!/\.focus\(/.test(value) || reachableFieldInside(code, end)) {
       stops++;
     }
   };
@@ -1202,6 +1209,22 @@ function onlyStopsEvent(tag, from, count) {
   }, readValue);
 
   return stops === count;
+}
+
+// The first form field in the element's next 1500 characters, when the keyboard reaches it: not
+// hidden, disabled or tabindex="-1".
+function reachableFieldInside(code, end) {
+  const field = /<(?:input|textarea|select|Input|Textarea)(?=[\s/>])/.exec(code.slice(end, end + 1500));
+  if(!field) {
+    return false;
+  }
+
+  const start = end + field.index;
+  const close = tagEnd(code, start + 1);
+  const tag = code.slice(start, close === -1 ? start + 1500 : close);
+  const attrs = tag.replace(/"[^"]*"|'[^']*'/g, '""');
+
+  return !/\s(?:disabled|hidden)(?![\w-])/.test(attrs) && !/\stype\s*=\s*["']hidden["']|\s\[?(?:attr\.)?tab[iI]ndex\]?\s*=\s*(?:["']\s*-1\s*["']|\{\s*-1\s*\}|-1(?![\w.]))/.test(tag);
 }
 
 const INTERACTIVE_ROLE = "(?:button|link|checkbox|menuitem(?:checkbox|radio)?|option|radio|switch|tab|textbox|combobox|gridcell|searchbox|slider|spinbutton|treeitem|listbox|menu|menubar|tablist|radiogroup|tree|treegrid|grid)(?![\\w-])";
@@ -8439,7 +8462,7 @@ const rules = [
         if (handlers.every(clickedElsewhere)) continue;
         // A pointer cursor or a button role says it is a click target all the same, such as a dialog's trigger.
         const clickTarget = /(?<![\w-])cursor-pointer(?![\w-])|(?<![\w-])cursor\s*:\s*["']?pointer|(?<![\w-])role\s*=\s*\{?\s*["']button/.test(tag);
-        if(!clickTarget && onlyStopsEvent(tag, m[0].length, handlers.length)) {
+        if(!clickTarget && onlyStopsEvent(tag, m[0].length, handlers.length, code, end)) {
           continue;
         }
 
