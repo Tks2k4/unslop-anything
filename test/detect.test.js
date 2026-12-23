@@ -2286,6 +2286,21 @@ test("transition-all flags el.style.transition = \"all ...\" with spaces around 
   }
 });
 
+test("reduced-motion reads the tw- class prefix", () => {
+  const lines = (src, file = "dialog.component.ts") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "reduced-motion").map((f) => f.line);
+  assert.deepStrictEqual(lines('const classes = ["tw-animate-slide-up", "md:tw-animate-slide-down"];\n'), [1]);
+  assert.deepStrictEqual(lines(".panel { @apply tw-animate-bounce; }\n", "a.css"), [1]);
+  // a motion-safe: variant, a spinner and a prefixed skeleton keep their exemptions
+  assert.deepStrictEqual(lines('const classes = "motion-safe:tw-animate-slide-down";\n'), []);
+  assert.deepStrictEqual(lines('<div class="tw-size-full tw-animate-spin"></div>\n', "spinner.component.html"), []);
+  assert.deepStrictEqual(lines('<div class="tw-h-4 tw-bg-gray-200 tw-animate-pulse"></div>\n', "row.component.html"), []);
+  // the tw-animate-css package is not a class
+  assert.deepStrictEqual(lines('@import "tailwindcss";\n@import "tw-animate-css";\n', "globals.css"), []);
+  assert.deepStrictEqual(lines('const deps = ["tw-animate-css", "shadcn"];\n', "registry.ts"), []);
+  // a prefixed pulse with its own color is not a skeleton, even beside a gray string
+  assert.deepStrictEqual(lines('const c = cn("tw-bg-gray-300", "tw-animate-pulse tw-bg-green-500");\n', "Dot.tsx"), [1]);
+});
+
 test("reduced-motion reads the reduced-motion hooks of Chakra UI, VueUse and Svelte (issue #1096)", () => {
   const rm = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "reduced-motion").map((f) => f.line);
   const chakra = 'import { usePrefersReducedMotion } from "@chakra-ui/react";\nexport function Hero() {\n  const reduce = usePrefersReducedMotion();\n  return <div className={reduce ? "" : "animate-bounce"} />;\n}\n';
