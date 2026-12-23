@@ -3295,6 +3295,36 @@ test("welcome-back stays quiet for non-names, self-introductions and log calls (
   assert.deepStrictEqual(scanSource("const shown = 'Welcome back, Sarah'in messages;\n", "a.ts").map((f) => f.rule), ["welcome-back"]);
 });
 
+test("welcome-back leaves the salutation of an email template alone", () => {
+  const count = (src, file) => scanSource(src, file).filter((f) => f.rule === "welcome-back").length;
+  for(const [src, file] of [
+    ["<p>Hi {{ user.available_name | escape }},</p>\n", "app/views/mailers/agent_notifications/conversation_notifications_mailer/conversation_assignment.liquid"],
+    ["<p>Hello <%= @resource.email %>!</p>\n", "app/views/devise/mailer/reset_password_instructions.html.erb"],
+    ["<p>Welcome back, <%= @user.name %>!</p>\n", "app/views/user_mailer/welcome.html.erb"],
+    ["export const Welcome = ({ name }) => <Text>Hi {name}!</Text>;\n", "src/emails/welcome.email.tsx"],
+    ["import { Text } from '@react-email/components';\nexport const Welcome = ({ name }) => <Text>Hi {name}!</Text>;\n", "src/templates/Welcome.tsx"],
+    ["import {\n  Html,\n  Text,\n} from \"@react-email/components\"\nexport const Welcome = ({ name }) => <Text>Hi {name}!</Text>\n", "src/templates/Welcome.tsx"],
+    ["const { Text } = require(\"@react-email/components\");\nexports.Welcome = ({ name }) => <Text>Hi {name}!</Text>;\n", "src/templates/Welcome.jsx"],
+    ["<p>Hi {{ name }},</p>\n", "enterprise/app/views/enterprise/device_verification_mailer/new_device.liquid"],
+  ]) {
+    assert.strictEqual(count(src, file), 0, file);
+  }
+
+  // the app's own screens still count, an email field component included
+  for(const [src, file] of [
+    ["<h1>Welcome back, {name}!</h1>\n", "src/pages/Home.tsx"],
+    ["<h1>Welcome back, {name}!</h1>\n", "ui/src/fields/email/EmailField.tsx"],
+    ["<h1>Welcome back, <%= @user.name %>!</h1>\n", "app/views/mailer_settings/index.html.erb"],
+    ["<h1>Welcome back, {name}!</h1>\n", "src/pages/mailers/index.tsx"],
+    ["<h1>Welcome back, {name}!</h1>\n", "src/components/mailer/Form.tsx"],
+    ["import x from \"y\"\nconst s = \"from '@react-email/components'\"\nexport const Home = ({ name }) => <h1>Welcome back, {name}!</h1>\n", "src/pages/Home.tsx"],
+    ["const example = \"import { Text } from '@react-email/components'\";\nexport const Home = ({ name }) => <h1>Welcome back, {name}!</h1>;\n", "src/pages/Home.tsx"],
+    ["import { Text } from 'react-native';\nexport const Home = ({ name }) => <Text>Hi {name}!</Text>;\n", "src/screens/Home.tsx"],
+  ]) {
+    assert.strictEqual(count(src, file), 1, file);
+  }
+});
+
 test("welcome-back catches a plain Welcome with a name and greetings without a comma (issue #568)", () => {
   const lines = (src, file = "Home.tsx") =>
     scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "welcome-back").map((f) => f.line);
