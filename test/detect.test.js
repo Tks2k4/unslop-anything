@@ -14862,6 +14862,23 @@ test("status-dot leaves a switch or slider thumb and a radio indicator rule alon
   }
 });
 
+test("status-dot leaves sizes behind a child or pseudo-element variant alone", () => {
+  const lines = (src, file = "avatar.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "status-dot").map((f) => f.line);
+  // the 32px count bubble only sizes the svg inside it at 12px
+  assert.deepStrictEqual(lines('<div className="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-muted [&>svg]:size-4 group-has-data-[size=sm]/avatar-group:[&>svg]:size-3" />\n'), []);
+  assert.deepStrictEqual(lines('<span className="inline-flex w-fit items-center rounded-full px-2 [&>svg]:size-3 [&_svg]:size-2.5" />\n'), []);
+  // a range input's track is h-0.5, and its thumb is the size-2 circle
+  assert.deepStrictEqual(lines('<input type="range" class="flex-1 h-0.5 rounded-full appearance-none [&::-webkit-slider-thumb]:size-2 [&::-webkit-slider-thumb]:rounded-full" />\n', "Audio.vue"), []);
+  assert.deepStrictEqual(lines('<div className="rounded-full *:size-2 **:size-2" />\n'), []);
+  assert.deepStrictEqual(lines('<span className="group-[&>.active]:size-2 rounded-full bg-green-500" />\n'), [1]);
+  assert.deepStrictEqual(lines('<span className="group-[&>.active]:size-[8px] rounded-full bg-green-500" />\n'), [1]);
+  // the element's own size still counts, with a responsive variant too or next to a child size
+  assert.deepStrictEqual(lines('<span className="size-2 rounded-full bg-green-500 [&>svg]:size-3" />\n'), [1]);
+  assert.deepStrictEqual(lines('<span className="md:size-2 rounded-full bg-green-500" />\n'), [1]);
+  assert.deepStrictEqual(lines('<span className="w-[6px] h-[6px] rounded-full bg-green-500 [&>svg]:size-[12px]" />\n'), [1]);
+  assert.deepStrictEqual(lines('<span className="size-8 rounded-full [&>span]:w-[6px] [&>span]:h-[6px]" />\n'), []);
+});
+
 test("status-dot ignores Tailwind spinners (animate-spin), which are loading indicators", () => {
   const dots = (src) => scanSource(src, "Spinner.tsx").filter((f) => f.rule === "status-dot").length;
   const spinner = 'export const S = () => <span className="w-3 h-3 border-2 border-t-slate-500 rounded-full animate-spin" />;';
