@@ -4394,6 +4394,8 @@ test("clickable-div leaves an element whose click comes from a handlerless butto
   assert.deepStrictEqual(lines('<div onclick="open()">\n  <button tabindex=-1>Open</button>\n</div>\n', "card.html"), [1]);
   assert.deepStrictEqual(lines('<div @click="open">\n  <button :disabled="busy">Open</button>\n</div>\n', "Card.vue"), [1]);
   assert.deepStrictEqual(lines('<div @click.self="open">\n  <button>Open</button>\n</div>\n', "Card.vue"), [1]);
+  assert.deepStrictEqual(lines('<div on:click|self={open}>\n  <button>Open</button>\n</div>\n', "Card.svelte"), [1]);
+  assert.deepStrictEqual(lines('<div x-on:click.self="open()">\n  <button>Open</button>\n</div>\n', "card.html"), [1]);
   assert.deepStrictEqual(lines('<img onclick="open()" src="x.png" alt="Open">\n<button>Other</button>\n', "card.html"), [1]);
   // a word in a value is not an attribute
   assert.deepStrictEqual(lines('<div onclick="open()">\n  <button title="Not disabled">Open</button>\n</div>\n', "card.html"), []);

@@ -9239,7 +9239,7 @@ const rules = [
         }
 
         // a click.self handler ignores clicks that bubble up from a child
-        if(!/(?:@|v-on:)click(?:\.\w+)*\.self(?![\w-])/.test(names) && reachedByInnerButton(code, end, m[0].slice(1))) {
+        if(!/(?:(?:@|v-on:|x-on:)click(?:\.[\w-]+)*\.self|(?<![\w-])on:click(?:\|\w+)*\|self)(?![\w-])/.test(names) && reachedByInnerButton(code, end, m[0].slice(1))) {
           continue;
         }
 
