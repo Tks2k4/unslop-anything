@@ -1765,6 +1765,15 @@ test("template-theme catches React Native NewAppScreen starter (issue #843)", ()
   assert.deepStrictEqual(scanSource(legacySideEffect, "App.tsx", { kind: "mobile" }).map((f) => f.rule), ["template-theme"]);
 });
 
+test("transition-all reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "card.component.html", { kind: "web" }).filter((f) => f.rule === "transition-all").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div class="tw-relative tw-transition-all hover:tw-scale-105"></div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div class="tw-transition-[all]"></div>\n'), [1]);
+  // a named transition or a longer class name still stays quiet
+  assert.deepStrictEqual(lines('<div class="tw-transition-colors"></div>\n'), []);
+  assert.deepStrictEqual(lines('<div class="x-tw-transition-all"></div>\n'), []);
+});
+
 test("transition-all flags `all` anywhere in a transition list", () => {
   const flagged = ".x { transition: color .2s, all .3s; }\n";
   assert.deepStrictEqual(scanSource(flagged, "a.css").map((f) => f.rule), ["transition-all"]);
