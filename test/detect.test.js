@@ -15581,6 +15581,38 @@ test("clickable-div leaves a handler that only stops the event alone", () => {
   }
 });
 
+test("clickable-div leaves a handler that only focuses a field alone", () => {
+  const flags = (src, file = "a.tsx") => scanSource(`${src}\n`, file, { kind: "web" }).filter((f) => f.rule === "clickable-div").length;
+  // the click only moves focus to an input the keyboard reaches on its own
+  for(const [src, file] of [
+    ['<div className="field" onClick={() => {\n  innerRef.current?.focus();\n}}>\n  <input ref={innerRef} />\n</div>'],
+    ["<div onClick={() => inputRef.current.focus()}><input ref={inputRef} /></div>"],
+    ["<div onClick={(e) => { e.stopPropagation(); inputRef.current?.focus(); }}><input ref={inputRef} /></div>"],
+    ['<div @click="$refs.input.focus()"><input ref="input" /></div>', "Field.vue"],
+    ['<div (click)="nameInput.focus()"><input #nameInput /></div>', "field.component.html"],
+    ["<div on:click={() => input.focus()}><input bind:this={input} /></div>", "Field.svelte"],
+    ["<div onClick={() => (inputRef.current?.focus())}><input ref={inputRef} /></div>"],
+    ['<div @click.stop="$refs.input.focus()"><input ref="input" /></div>', "Field.vue"],
+  ]) {
+    assert.strictEqual(flags(src, file), 0, src);
+  }
+
+  // an action next to the focus, a named handler, or a pointer cursor still reports
+  for(const [src, file] of [
+    ["<div onClick={() => { open(); inputRef.current?.focus(); }}><input ref={inputRef} /></div>"],
+    ["<div onClick={focusInput}>x</div>"],
+    ["<div onClick={() => setFocus()}>x</div>"],
+    ['<div className="cursor-pointer" onClick={() => inputRef.current?.focus()}>x</div>'],
+    // nothing to focus, or a field the keyboard cannot reach without the click
+    ["<div onClick={() => picker.focus()}><span>Pick a date</span></div>"],
+    ["<div onClick={() => inputRef.current?.focus()}><input ref={inputRef} onChange={(e) => set(e)} tabIndex={-1} /></div>"],
+    ['<div onClick={() => inputRef.current?.focus()}><input ref={inputRef} type="hidden" /></div>'],
+    ["<div onClick={() => inputRef.current?.focus()}><input ref={inputRef} disabled /></div>"],
+  ]) {
+    assert.strictEqual(flags(src, file), 1, src);
+  }
+});
+
 test("clickable-div reads an unquoted role value in any case", () => {
   const lines = (src, file = "index.html") =>
     scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "clickable-div").map((f) => f.line);
