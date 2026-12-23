@@ -12642,6 +12642,14 @@ test("decorative-pulse reads daisyUI's base colors and a prefixed neutral palett
   assert.strictEqual(pulse('<span className="animate-pulse rounded-full bg-base-content" />\n'), 1);
   assert.strictEqual(pulse('<span className="animate-pulse rounded-full bg-database-500" />\n'), 1);
   assert.strictEqual(pulse('<span class="size-1.5 rounded-full {loading ? \'bg-base-300\' : \'animate-pulse bg-red-500\'}"></span>\n', "Rec.svelte"), 1);
+  // the bg-emphasis gray token
+  assert.strictEqual(pulse('<div className="bg-emphasis h-4 w-32 animate-pulse rounded-md" />\n'), 0);
+  assert.strictEqual(pulse('<div className={cn("h-4 animate-pulse", "bg-emphasis")} />\n'), 0);
+  assert.strictEqual(pulse('<span className="animate-pulse rounded-full bg-accent-emphasis" />\n'), 1);
+  assert.strictEqual(pulse('<span className="animate-pulse rounded-full bg-emphasis-red" />\n'), 1);
+  assert.strictEqual(pulse('<span className="animate-pulse rounded-full bg-EMPHASIS" />\n'), 1);
+  assert.strictEqual(pulse('<span className="animate-pulse rounded-full bg-red-500 hover:bg-emphasis" />\n'), 1);
+  assert.strictEqual(pulse('<span className="animate-pulse rounded-full bg-red-500 bg-[url(/img/bg-emphasis.svg)]" />\n'), 1);
 });
 
 test("decorative-pulse and reduced-motion read a skeleton's neutral color from another string of its cn() call", () => {
