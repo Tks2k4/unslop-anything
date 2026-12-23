@@ -13491,6 +13491,41 @@ test("zoom-disabled reads the touchmove pinch cancel that blocks zoom (issue #13
   assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) stop(); else if (a) move(); else e.preventDefault(); }, { passive: false });\n'), []);
 });
 
+test("zoom-disabled skips a cancel after an early return on the pinch check", () => {
+  const lines = (src, file = "main.js") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "zoom-disabled").map((f) => f.line);
+  // Early returns on the pinch path let pinch zoom through and only cancel one-finger drags.
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.touches.length > 1) return;\n  e.preventDefault();\n}, { passive: false });\n'), []);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.touches.length > 1) {\n    cancelDrag();\n    return;\n  }\n  e.preventDefault();\n}, { passive: false });\n'), []);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.touches.length > 1) return\n  e.preventDefault()\n}, { passive: false })\n'), []);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (!state?.dragging || e.touches.length > 1) return;\n  e.preventDefault();\n}, { passive: false });\n'), []);
+  assert.deepStrictEqual(lines('const onMove = (e) => {\n  if (e.scale !== 1) return;\n  e.preventDefault();\n};\ndocument.addEventListener("touchmove", onMove, { passive: false });\n'), []);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (mode === "drag") {\n    if (e.touches.length > 1) return;\n    e.preventDefault();\n  }\n}, { passive: false });\n'), []);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => { if (e.touches.length > 1){stop();}else e.preventDefault(); }, { passive: false });\n'), []);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.touches.length > 1) {\n    for (let i = 0; i < 1; i++) { x(); }\n    return;\n  }\n  e.preventDefault();\n}, { passive: false });\n'), []);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.touches.length > 1) observe();\n  else dragging\n    && e.preventDefault();\n}, { passive: false });\n'), []);
+  // Near-misses where pinch still reaches preventDefault() must still report.
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.touches.length > 1) {\n    e.preventDefault();\n    return;\n  }\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) return e.preventDefault(); }, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) return            e.preventDefault(); }, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.touches.length > 1) return fn\n    (e.preventDefault());\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.touches.length > 1) {\n    if (allowPinch) return;\n  }\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (allowPinch)\n    if (e.touches.length > 1) return;\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.touches.length > 1) {\n    const fn = () => { return; };\n  }\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.touches.length > 1 && allowPinch) return;\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.touches.length > 1 === false) return;\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.touches.length > 1e2) return;\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.preventDefault() || e.touches.length > 1) return;\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (!(e.touches.length > 1)) return;\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (mode === "a") { track(); }\n  else if (e.touches.length > 1) return;\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (mode === "drag") {\n    if (e.touches.length > 1) return;\n  }\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.touches.length > 1) returnState();\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.touches.length > 1) returné();\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (allowPinch) label: if (e.touches.length > 1) return;\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", e => {\n  if (previousEvent.touches.length > 1) return;\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", e => {\n  switch (mode) {\n    case "allow":\n      if (e.touches.length > 1) return;\n      break;\n    default:\n      e.preventDefault();\n  }\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", e => {\n  if (e.touches.length > 1 || a, b) return;\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+});
+
 test("zoom-disabled reads page-level touch-action without pinch zoom (issue #1196)", () => {
   const hits = (source, file = "index.html") => scanSource(source, file, { kind: "web" }).filter((f) => f.rule === "zoom-disabled");
   for (const [source, file, line] of [
