@@ -13111,14 +13111,18 @@ test("decorative-pulse and reduced-motion leave a pulse that a loading block or 
   assert.deepStrictEqual(rules('<div [ngClass]="{ \'animate-pulse\': loading }" class="bg-green-500"></div>\n', "a.component.html"), []);
   assert.deepStrictEqual(rules('<div [class.animate-pulse]="isLoading" class="bg-green-500"></div>\n', "a.component.html"), []);
   assert.deepStrictEqual(rules('<span class:animate-pulse={loading} class="bg-green-500" />\n', "Dot.svelte"), []);
+  assert.deepStrictEqual(rules("<div [class.animate-pulse]='isLoading' class=\"bg-green-500\"></div>\n", "a.component.html"), []);
+  assert.deepStrictEqual(rules('<div>{loading && <Link href="/a">\n  <span className="animate-pulse bg-green-500" />\n</Link>}</div>\n'), []);
   // the other branch, an element after the block, or a flag that is not loading still reports
   const dot = ["decorative-pulse", "reduced-motion"];
   assert.deepStrictEqual(rules('<div className={cn("size-2 bg-green-500", { "animate-pulse": online })} />\n'), dot);
   assert.deepStrictEqual(rules('<template>\n  <span data-v-if="loading" class="animate-pulse bg-green-500"></span>\n</template>\n', "A.vue"), dot);
   assert.deepStrictEqual(rules('<div>{isLoading && (<>\n  <p>x</p>\n</>)}\n<span className="animate-pulse bg-green-500" /></div>\n'), dot);
+  assert.deepStrictEqual(rules('<template>\n  <div v-if="loading"><IMG src="a.png" alt=""></div>\n  <span class="animate-pulse bg-green-500"></span>\n</template>\n', "A.vue"), dot);
   assert.deepStrictEqual(rules('<div className={cn("size-2 bg-green-500", { "animate-pulse": !loading })} />\n'), dot);
   assert.deepStrictEqual(rules('<span className={online ? "animate-pulse bg-green-500" : loadingClass} />\n'), dot);
   assert.deepStrictEqual(rules('<span class:animate-pulse={loadingDone} class="bg-green-500" />\n', "Dot.svelte"), dot);
+  assert.deepStrictEqual(rules('<span class:animate-pulse={loading, done} class="bg-green-500" />\n', "Dot.svelte"), dot);
   assert.deepStrictEqual(rules('{loading ? (\n  <Spinner />\n) : (\n  <span className="animate-pulse bg-green-500" />\n)}\n'), dot);
   assert.deepStrictEqual(rules('{loading && (\n  <div className="x">a</div>\n)}\n<span className="animate-pulse bg-green-500" />\n'), dot);
   assert.deepStrictEqual(rules('<div v-if="loading" class="x"><img src="a.png" alt=""><br></div>\n<span class="animate-pulse bg-green-500"></span>\n', "A.vue"), dot);

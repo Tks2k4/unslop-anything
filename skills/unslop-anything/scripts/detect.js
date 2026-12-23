@@ -2713,12 +2713,14 @@ function insideLoadingBlock(code, index) {
 function keyedByLoadingFlag(code, start, end) {
   const key = /[{,]\s*$/.test(code.slice(Math.max(0, start - 200), start));
   const after = code.slice(end, end + 200);
-  const assign = (key ? /^\s*:/ : /^\]?\s*=\s*[{"]/).exec(after);
+  const assign = (key ? /^\s*:/ : /^\]?\s*=\s*[{"']/).exec(after);
   if(!assign) {
     return false;
   }
 
-  const flag = /^\s*(?:[A-Za-z_$][\w$.]*\s*&&\s*)*([A-Za-z_$][\w$.]*)\s*[,}"]/.exec(after.slice(assign[0].length));
+  // a directive's value ends at its brace or quote: {loading, done} is done
+  const value = key ? /^\s*(?:[A-Za-z_$][\w$.]*\s*&&\s*)*([A-Za-z_$][\w$.]*)\s*[,}"']/ : /^\s*(?:[A-Za-z_$][\w$.]*\s*&&\s*)*([A-Za-z_$][\w$.]*)\s*[}"']/;
+  const flag = value.exec(after.slice(assign[0].length));
 
   return flag !== null && isLoadingFlag(flag[1]);
 }
@@ -2745,7 +2747,9 @@ function tagOpenAt(code, start, index) {
       return true;
     }
 
-    if(code[end - 1] !== "/" && !VOID_TAG.test(m[2])) {
+    // a JSX component such as <Link> is not the void <link>, but HTML's <LINK> and <IMG> are
+    const htmlName = m[2] === m[2].toLowerCase() || m[2] === m[2].toUpperCase();
+    if(code[end - 1] !== "/" && !(VOID_TAG.test(m[2]) && htmlName)) {
       depth++;
     }
 
