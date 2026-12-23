@@ -3103,10 +3103,6 @@ function insideLogCall(code, index, stack, reach = 20) {
   return ret;
 }
 
-// Issue #981: copy shown as a sample inside a <code> or <pre> element that is
-// still open at `index` (a docs page or style guide) is not shown as UI copy.
-// Each tag is checked on its own, so a greeting after a closed </code> still
-// counts, and <preview> or <codeblock-header> are not code tags.
 // An email template: a view in a Rails or Devise mailer folder (views/user_mailer/, views/devise/mailer/,
 // views/mailers/), a *.email.tsx file, or a file that imports React Email or JSX Email.
 function isMailTemplate(file, code) {
@@ -3117,6 +3113,10 @@ function isMailTemplate(file, code) {
   return /^[ \t]*(?:import\s+(?:[\w$*\s{},]+?\s+from\s*)?|(?:const|let|var)\s+[\w$\s{},:]+=\s*require\(\s*)["'](?:react-email|@react-email\/[\w-]+|jsx-email)["']/m.test(code);
 }
 
+// Issue #981: copy shown as a sample inside a <code> or <pre> element that is
+// still open at `index` (a docs page or style guide) is not shown as UI copy.
+// Each tag is checked on its own, so a greeting after a closed </code> still
+// counts, and <preview> or <codeblock-header> are not code tags.
 function insideCodeSample(code, index) {
   const before = code.slice(0, index);
   return ["code", "pre"].some((tag) => {
@@ -9778,7 +9778,8 @@ const rules = [
         // A lowercase word that is a whole string in a list of such words is data, like a
         // passphrase word list: [..., "unleash", "unless", ...]. A capitalized item, a phrase or
         // a string among call arguments is still copy.
-        if(/^[a-z]+$/.test(m[0]) && inWordList(back, code.slice(m.index + m[0].length, m.index + m[0].length + 200))) {
+        if(/^[a-z]+$/.test(m[0]) && inWordList(back, code.slice(m.index + m[0].length, m.index + m[0].length + 200))
+          && [...matches(/(["'])[a-z]+(?:-[a-z]+)*\1\s*(?=[,\]])/, code.slice(Math.max(0, m.index - 300), m.index + 300))].length >= 12) {
           continue;
         }
 

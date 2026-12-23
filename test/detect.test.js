@@ -14626,11 +14626,13 @@ test("buzzword-copy leaves search keywords alone, they are never shown", () => {
 
 test("buzzword-copy leaves a lowercase word in a word list alone", () => {
   const lines = (src) => scanSource(src, "wordlist.ts").filter((f) => f.rule === "buzzword-copy").map((f) => f.line);
+  const more = Array(12).fill('"unlit"').join(", ");
   // EFF's long word list, as password generators ship it
-  assert.deepStrictEqual(lines('export const EFFLongWordList = [\n  "unleaded",\n  "unleash",\n  "unless",\n];\n'), []);
-  assert.deepStrictEqual(lines("const words = ['unless', 'unleash'];\n"), []);
-  assert.deepStrictEqual(lines('const words = ["unless"  , "unleash"\n  ];\n'), []);
-  assert.deepStrictEqual(lines('const words = ["drop-down", "unleash", "t-shirt"];\n'), []);
+  assert.deepStrictEqual(lines('export const EFFLongWordList = [\n  "unleaded",\n  "unleash",\n  "unless",\n' + more + '];\n'), []);
+  assert.deepStrictEqual(lines("const words = [" + more + ", 'unless', 'unleash'];\n"), []);
+  assert.deepStrictEqual(lines('const words = [' + more + ', "unless"  , "unleash"\n  ];\n'), []);
+  assert.deepStrictEqual(lines('const words = ["drop-down", "unleash", "t-shirt", ' + more + '];\n'), []);
+  assert.deepStrictEqual(lines('const words = ["better", "seamless", "modern"];\n'), [1]);
   // a capitalized item, a phrase or a lone string is still copy
   assert.deepStrictEqual(lines('const features = [\n  "Seamless",\n  "Fast",\n];\n'), [2]);
   assert.deepStrictEqual(lines('const lines = ["seamless sync", "fast"];\n'), [1]);
