@@ -4346,8 +4346,24 @@ function glowLayers(list, stack) {
   });
 }
 
+// A color with zero alpha draws nothing, like transparent: rgba(139, 92, 246, 0),
+// rgb(139 92 246 / 0%), #8b5cf600. Often the resting state a hover glow transitions from.
+function withoutClearColors(value, stack) {
+  const zero = "(?:0+(?:\\.0*)?|\\.0+)%?";
+  // the origin of a relative color (rgb(from #8b5cf600 r g b / 1)) does not decide its alpha
+  const fn = new RegExp(`(?<![\\w-]|from\\s+)(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\\((?:[^(),/]*,[^(),/]*,[^(),/]*,|[^(),/]*/)\\s*${zero}\\s*\\)`, "gi");
+  const ret = value.replace(fn, "transparent");
+  // Android and Compose write hex alpha first (#AARRGGBB), so only CSS reads the last pair
+  if(stack === "xml" || stack === "kotlin" || stack === "dart" || stack === "swift") {
+    return ret;
+  }
+
+  return ret.replace(/(?<!from\s+)#(?:[\da-f]{6}00|[\da-f]{3}0)(?![\w-])/gi, "transparent");
+}
+
 function isGlowValue(value, stack) {
   if (!value) return false;
+  value = withoutClearColors(value, stack);
   // Issue #977: the neutral names describe the color, not its alpha, so the
   // arguments of withOpacity(...), withValues(...) and withAlpha(...) are
   // blanked first: Colors.purple.withOpacity(shadowOpacity) is still purple.
@@ -5889,6 +5905,11 @@ const rules = [
       for (const m of matches(/\.shadow\(\s*(?:\.drop\(\s*)?color:\s*((?:[^,()]|\((?:[^()]|\([^()]*\))*\))+)|(?:shadowColor|textShadowColor|outlineSpotShadowColor|outlineAmbientShadowColor)["']?\s*[:=]\s*["']?((?:[^"',;\n}()]|\((?:[^()\n]|\([^()\n]*\))*\))+)|(?:ambientColor|spotColor)\s*=\s*((?:[^,()\n]|\((?:[^()\n]|\([^()\n]*\))*\))+)|\b(?:BoxShadow|Shadow)\(\s*color:\s*((?:[^,()\n]|\((?:[^()\n]|\([^()\n]*\))*\))+)|(?:(?<![\w-])|(?<=(?<![\w-])-(?:webkit|moz)-))(?:box|text)-shadow:\s*((?:[^;\n\]]|(?<=,[ \t\r]*)\n)+)|(?<![\w-])(?:drop-|text-|inset-)?shadow-((?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}|primary|destructive)(?![\w-])|(?<![\w-])(?:drop-|text-|inset-)?shadow-\[([^\]\n]+)\](?![\w%-])|(?<![\w-])drop-shadow\(((?:[^()\n]|\([^()\n]*\))*)\)|\b(?:box|text)Shadow["']?\s*(?::|=\s*\{?)\s*(?:"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`)/, code)) {
         // Every chromatic Tailwind palette is a colored shadow; the grays never match (#708).
         // shadcn's primary and destructive tokens are a brand color too, as in decorative-blob
+        // shadow-purple-500/0 draws nothing, like shadow-transparent
+        if(m[6] && /^\/(?:0|\[0%?\])(?![\w.%\/-])/.test(code.slice(m.index + m[0].length, m.index + m[0].length + 8))) {
+          continue;
+        }
+
         if (m[6]) { hits.push(m.index); continue; }
         const raw = m.slice(1).find(Boolean) || "";
         const layers = m[5] || m[7] || m[8] || m[9] || m[10] || m[11] ? glowLayers(raw.replace(/_/g, " "), stack) : raw ? [raw] : [];

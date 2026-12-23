@@ -6254,6 +6254,24 @@ test("glow-shadow catches Tailwind colored and arbitrary shadows while ignoring 
   assert.deepStrictEqual(scanSource(".a { filter: my-drop-shadow(0 0 12px #3b82f6); }\n", "a.css"), []);
 });
 
+test("glow-shadow leaves a shadow color with zero alpha alone, like transparent", () => {
+  const lines = (src, file = "a.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "glow-shadow").map((f) => f.line);
+  assert.deepStrictEqual(lines(".btn { box-shadow: 0 0 20px rgba(139, 92, 246, 0); transition: box-shadow 0.2s; }\n"), []);
+  assert.deepStrictEqual(lines(".btn { box-shadow: 0 0 20px rgb(139 92 246 / 0%); }\n"), []);
+  assert.deepStrictEqual(lines(".btn { box-shadow: 0 0 20px #8b5cf600; }\n"), []);
+  assert.deepStrictEqual(lines('<div className="shadow-lg shadow-purple-500/0 hover:shadow-purple-500/50" />\n', "a.tsx"), [1]);
+  assert.deepStrictEqual(lines('<div className="shadow-lg shadow-purple-500/0" />\n', "a.tsx"), []);
+  assert.deepStrictEqual(lines('<div className="shadow-[0_0_20px_rgba(139,92,246,0)]" />\n', "a.tsx"), []);
+  // a visible alpha, a blue channel of 0 and a second visible layer still report
+  assert.deepStrictEqual(lines(".btn { box-shadow: 0 0 20px rgba(139, 92, 246, 0.05); }\n"), [1]);
+  assert.deepStrictEqual(lines(".btn { box-shadow: 0 0 20px rgb(139, 92, 0); }\n"), [1]);
+  assert.deepStrictEqual(lines(".btn { box-shadow: 0 0 20px rgba(139, 92, 246, 0), 0 0 30px #8b5cf6; }\n"), [1]);
+  assert.deepStrictEqual(lines('<div className="shadow-lg shadow-purple-500/05" />\n', "a.tsx"), [1]);
+  // Android writes alpha first, and a relative color sets its own alpha over the origin's
+  assert.deepStrictEqual(lines('<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"><TextView android:shadowColor="#FFCC3300" android:shadowRadius="20" /></LinearLayout>\n', "res/layout/a.xml"), [1]);
+  assert.deepStrictEqual(lines(".btn { box-shadow: 0 0 20px rgb(from #8b5cf600 r g b / 1); }\n"), [1]);
+});
+
 test("glow-shadow reads a quoted boxShadow key in a style object", () => {
   const lines = (src) => scanSource(src, "A.tsx", { kind: "web" }).filter((f) => f.rule === "glow-shadow").map((f) => f.line);
   // The quoted key spells the same declaration, and the sibling rules already read it (#1547).
