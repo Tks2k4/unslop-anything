@@ -10879,9 +10879,21 @@ const rules = [
         // in another URL's path counts. A port may follow the host.
         /(?:(?<![\w.+-])[a-z][\w.+-]*:|(?<![^\s"'`(=]))\/\/(?:www\.)?(?:tailwindui\.com(?::\d+)?|tailwindcss\.com(?::\d+)?\/plus-assets)\/(?:[^\s"'`<>?#/]*\/)*?img\/logos\//i,
       ];
+      // a service host listed in a Content-Security-Policy source list or an image host allowlist
+      // (Next's images.remotePatterns hostname or images.domains) is config, not content
+      const allowedHost = (index) => {
+        const tail = code.slice(Math.max(0, index - 300), index);
+        const before = tail.slice(tail.lastIndexOf("\n") + 1);
+
+        return /(?:^|[\s;"'`])(?:default|img|media|connect|script|style|font|frame|child|worker)-src\s[^;\n]*$/i.test(before) || /(?<![\w$])hostname\s*:\s*["'`][^"'`\n]*$/.test(before) || /(?<![\w$])domains\s*:\s*\[[^\]]*$/.test(tail);
+      };
       for (const re of sources) {
         for (const m of matches(re, code)) {
-          if (!inPlaceholder(m.index)) hits.push(m.index);
+          if(inPlaceholder(m.index) || (re === sources[0] && allowedHost(m.index))) {
+            continue;
+          }
+
+          hits.push(m.index);
         }
       }
       // Only a literal image src is a shipped placeholder; a fallback can be intentional (#1031).

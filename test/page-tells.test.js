@@ -527,6 +527,19 @@ test("placeholder-content reads the random avatar services", () => {
   assert.deepStrictEqual(rulesFor('<img src="/team/ada.jpg" alt="Ada" />\n'), []);
 });
 
+test("placeholder-content leaves a service host in a CSP or image host allowlist alone", () => {
+  const lines = (src, file = "csp.ts") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "placeholder-content").map((f) => f.line);
+  assert.deepStrictEqual(lines("const csp = `\n  img-src 'self' https://eu.ui-avatars.com/api/ data:;\n`;\n"), []);
+  assert.deepStrictEqual(lines('<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; img-src \'self\' https://picsum.photos">\n', "index.html"), []);
+  assert.deepStrictEqual(lines('module.exports = { images: { remotePatterns: [{ protocol: "https", hostname: "picsum.photos" }] } };\n', "next.config.js"), []);
+  assert.deepStrictEqual(lines('module.exports = { images: { domains: ["i.pravatar.cc", "example.com"] } };\n', "next.config.js"), []);
+  assert.deepStrictEqual(lines('module.exports = {\n  images: {\n    domains: [\n      "picsum.photos",\n    ],\n  },\n};\n', "next.config.js"), []);
+  // the image itself, or one after a CSP on the same line, still reports
+  assert.deepStrictEqual(lines('const avatar = "https://i.pravatar.cc/150?img=3";\n'), [1]);
+  assert.deepStrictEqual(lines('const image = { $hostname: "https://picsum.photos/200" };\n'), [1]);
+  assert.deepStrictEqual(lines('const page = `img-src x; <img src="https://picsum.photos/200" alt="">`;\n'), [1]);
+});
+
 test("placeholder-content reads Tailwind UI's sample logos (issue #1191)", () => {
   const rulesFor = (src) => scanSource(src, "LogoCloud.tsx", { kind: "web" }).filter((f) => f.rule === "placeholder-content").map((f) => f.line);
   const logos = [
