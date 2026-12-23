@@ -2559,6 +2559,63 @@ function ownerTag(code, index, raw = false) {
   return null;
 }
 
+// The [...] and {...} values of example keys, read once per file and merged, so a value spread over
+// lines counts too: @ApiProperty({ example: [\n  { name: "John Doe" },\n] })
+function exampleRanges(code, regexes) {
+  const ranges = [];
+  for(const m of matches(/(?:^|[{,(\n]|\b(?:const|let|var)\s)[ \t]*(["']?)examples?\1\s*[:=]\s*[[{]/, code)) {
+    if(!exampleKeyInCode(code, m.index + m[0].search(/["']?examples?["']?\s*[:=]/))) {
+      continue;
+    }
+
+    const open = m.index + m[0].length - 1;
+    const close = closeIndex(code, open, regexes);
+    const last = ranges[ranges.length - 1];
+    if(close === -1 || (last && close <= last[1])) {
+      continue;
+    }
+
+    ranges.push([open, close]);
+  }
+
+  return ranges;
+}
+
+// An example key written as code: a property after {, , or ( or a declared name, with no string
+// open before it on its line, so "Options, example: [" in a string or JSX text is not one
+function exampleKeyInCode(code, key) {
+  // a line longer than 2000 characters before the key is minified code, not an API example
+  const tail = code.slice(Math.max(0, key - 2000), key);
+  const nl = tail.lastIndexOf("\n");
+  const prefix = tail.slice(nl + 1);
+  if((nl === -1 && key > 2000) || !/^(?:[^"'`]|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')*$/.test(prefix)) {
+    return false;
+  }
+
+  return /(?:[{,(]|\b(?:const|let|var))\s*$/.test(code.slice(Math.max(0, key - 200), key));
+}
+
+// Whether `index` sits strictly inside one of the sorted, non-nested ranges
+function insideRanges(ranges, index) {
+  let lo = 0;
+  let hi = ranges.length - 1;
+  while(lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if(index <= ranges[mid][0]) {
+      hi = mid - 1;
+      continue;
+    }
+
+    if(index < ranges[mid][1]) {
+      return true;
+    }
+
+    lo = mid + 1;
+  }
+
+  return false;
+}
+
 // The dot in <RadioGroup.Indicator> or <DropdownMenu.ItemIndicator> is the control's selected mark,
 // and the knob of <Switch.Thumb> or <Slider.Thumb> is the control itself.
 function insideSelectionIndicator(code, index) {
@@ -10112,6 +10169,7 @@ const rules = [
     fix: "Use the real person, picture, or number, or mark the slot as a placeholder for the owner to fill. Never put a made-up face beside a quote.",
     find({ code, stack }) {
       const hits = [];
+      const examples = exampleRanges(code, stack === "js" || stack === "web");
       const inPlaceholder = (index) => {
         // #1418: only the last 300 characters of the line, so a long line with many hits is not quadratic
         const tail = code.slice(Math.max(0, index - 300), index);
@@ -10123,7 +10181,8 @@ const rules = [
           // the key has to sit where a key goes, so "For example: John Doe" in copy is still read
           /(?:^|[{,(]|\b(?:const|let|var)\s)\s*(["']?)examples?\1\s*[:=]\s*(?:"(?:[^"\\\n]|\\.)*|'(?:[^'\\\n]|\\.)*|`(?:[^`\\\n]|\\.)*|\[[^\]\n]*)$/.test(before) ||
           // Flutter hintText, SwiftUI TextField and SecureField titles and prompt: Text(...), Compose placeholder = { Text(...) } (#1151).
-          /(?:\bhintText\s*:|\b(?:TextField|SecureField)\(|\bprompt\s*:\s*Text\(|\bplaceholder\s*=\s*\{\s*Text\((?:\s*text\s*=)?)\s*["'][^"'\n]*$/.test(before);
+          /(?:\bhintText\s*:|\b(?:TextField|SecureField)\(|\bprompt\s*:\s*Text\(|\bplaceholder\s*=\s*\{\s*Text\((?:\s*text\s*=)?)\s*["'][^"'\n]*$/.test(before) ||
+          insideRanges(examples, index);
       };
       const sources = [
         /\b(?:i\.)?pravatar\.cc\b|\brandomuser\.me\/api\/portraits\b|\bthispersondoesnotexist\.com\b|\bxsgames\.co\/randomusers\b|\bavatar\.iran\.liara\.run\b|\bui-avatars\.com\b|\bdicebear\.com\b|\brobohash\.org\b|\bboringavatars\.com\b|\bmultiavatar\.com\b|\bavatar\.vercel\.sh\b|\bfakeimg\.pl\b|\blorempixel\.com\b|\bplaceimg\.com\b|\bplacehold\.it\b|\bsource\.unsplash\.com\b|\bplacecage\.com\b|\bstevensegallery\.com\b|\bgenerated\.photos\b|\bfakestoreapi\.com\b|\b(?:via\.)?placeholder\.com\b|\bplacehold\.co\b|\bdummyimage\.com\b|\bplacekitten\.com\b|\bpicsum\.photos\b|\bloremflickr\.com\b|\blorem\.space\b|\bplacebeard\.it\b|\bplacebear\.com\b|\bbaconmockup\.com\b|\bplacedog\.net\b|\bplace\.dog\b|\blorem ipsum\b/i,

@@ -604,6 +604,24 @@ test("placeholder-content leaves API documentation examples alone", () => {
   assert.deepStrictEqual(linesFor(rule, '<p>For example: "John Doe" signed up today.</p>\n', "page.html"), [1]);
 });
 
+test("placeholder-content leaves an API example spread over lines alone", () => {
+  const rule = "placeholder-content";
+  const guests = '@ApiProperty({\n  type: [Guest],\n  example: [\n    {\n      email: "john.doe@example.com",\n      name: "John Doe",\n    },\n  ],\n})\nguests!: Guest[];\n';
+  assert.deepStrictEqual(linesFor(rule, guests, "add-guests.input.ts"), []);
+  assert.deepStrictEqual(linesFor(rule, 'const spec = {\n  examples: {\n    owner: "Acme Inc",\n  },\n};\n', "spec.ts"), []);
+  // once the example closes, what follows is read again
+  assert.deepStrictEqual(linesFor(rule, 'const opts = {\n  example: [\n    "a",\n  ],\n  label: "John Doe",\n};\n', "a.ts"), [5]);
+  assert.deepStrictEqual(linesFor(rule, 'const opts = {\n  example: ["a]"],\n  label: "John Doe",\n};\n', "a.ts"), [3]);
+  assert.deepStrictEqual(linesFor(rule, 'const counterexample = [\n  "John Doe",\n];\n', "a.ts"), [2]);
+  // a brace in a regex literal does not keep the example open
+  assert.deepStrictEqual(linesFor(rule, 'const spec = {\n  example: { pattern: /\\{/ },\n  label: "John Doe",\n};\n', "a.ts"), [3]);
+  // an example key in a string or in JSX text opens nothing
+  assert.deepStrictEqual(linesFor(rule, 'const labels = [\n  "Options, example: [",\n  "John Doe",\n];\n', "a.ts"), [3]);
+  assert.deepStrictEqual(linesFor(rule, 'const items = [\n  <li>\n    example: [\n  </li>,\n  <li>John Doe</li>,\n];\n', "a.tsx"), [5]);
+  // examples nested in examples, and many of them, are read once
+  assert.deepStrictEqual(linesFor(rule, 'const spec = {\n  examples: {\n    one: { example: ["a"] },\n    two: "Jane Doe",\n  },\n};\nconst owner = "Jane Doe";\n', "a.ts"), [7]);
+});
+
 test("placeholder-content leaves Flutter, SwiftUI and Compose input hints alone (issue #1151)", () => {
   const rule = "placeholder-content";
   assert.deepStrictEqual(linesFor(rule, "TextField(\n  decoration: InputDecoration(hintText: 'John Doe'),\n)\n", "signup_form.dart"), []);
