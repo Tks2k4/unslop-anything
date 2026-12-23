@@ -8850,6 +8850,8 @@ const rules = [
       const labelKey = (v) => {
         // A brace-wrapped *string literal* is a literal id: htmlFor={"email"} is htmlFor="email".
         const literal = /^\{\s*(["'`])([^"'`]*)\1\s*\}$/.exec(v.trim());
+        // htmlFor={`email-${id}`} and id={`email-${ id }`} name the same id, which "email-${id}" does not
+        if (literal && literal[1] === "`" && literal[2].includes("${")) return `tpl:${literal[2].replace(/\$\{\s*([^{}]*?)\s*\}/g, "${$1}")}`;
         if (literal) return `lit:${literal[2]}`;
         return (/^\s*\{/.test(v) ? "expr:" : "lit:") + attrValue(v);
       };
@@ -8862,7 +8864,7 @@ const rules = [
       for (const m of matches(/<([lL]abel|FieldLabel|FormLabel|InputLabel)(?=[\s/>])/, code)) {
         const tagClose = tagEnd(code, m.index + m[0].length);
         const openTag = code.slice(m.index, tagClose === -1 ? undefined : tagClose);
-        const forAttr = /\s:?(?:htmlFor|for)\s*=\s*("[^"]+"|'[^']+'|\{[^{}]+\})/.exec(openTag);
+        const forAttr = /\s:?(?:htmlFor|for)\s*=\s*("[^"]+"|'[^']+'|\{(?:[^{}]|\{[^{}]*\})+\})/.exec(openTag);
         if (forAttr) labelledBy.add(labelKey(forAttr[1]));
         if (tagClose === -1 || code[tagClose - 1] === "/") continue;
         const close = code.indexOf(`</${m[1]}>`, tagClose + 1);
@@ -8966,7 +8968,7 @@ const rules = [
         }
 
         const tag = code.slice(m.index, tagClose);
-        const target = ownTagAttribute(tag, /\s(?:htmlFor|forId|for)\s*=\s*("[^"]+"|'[^']+'|\{[^{}]+\})/);
+        const target = ownTagAttribute(tag, /\s(?:htmlFor|forId|for)\s*=\s*("[^"]+"|'[^']+'|\{(?:[^{}]|\{[^{}]*\})+\})/);
         const label = target && ownTagAttribute(tag, /(?<=\s)(v-bind:|:)?label\s*=\s*/);
         if(label && hasLabelValue(tag.slice(label.index + label[0].length), label[1])) {
           labelledBy.add(labelKey(target[1]));
@@ -9072,7 +9074,7 @@ const rules = [
         if (typeVal === "hidden" || typeVal === "submit") continue;
         if (/\{\s*\.\.\./.test(tag)) continue;
         if (ownTagAttribute(attrs, /\s\[(?:attr\.)?id\]\s*=/)) continue;
-        const id = ownTagAttribute(attrs, /[\s:]id\s*=\s*("[^"]+"|'[^']+'|\{[^{}]+\})/);
+        const id = ownTagAttribute(attrs, /[\s:]id\s*=\s*("[^"]+"|'[^']+'|\{(?:[^{}]|\{[^{}]*\})+\})/);
         if (id && labelledBy.has(labelKey(id[1]))) continue;
         if (wrapped.some(([start, close]) => m.index > start && m.index < close)) continue;
         hits.push(m.index);

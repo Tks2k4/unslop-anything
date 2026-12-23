@@ -5529,6 +5529,18 @@ test("placeholder-label accepts a wrapper that draws the label and names the inp
   assert.deepStrictEqual(lines(vue('<setting-field label="Email" :for="email">'), "Form.vue"), [3]);
 });
 
+test("placeholder-label matches a label and an input that build the same id in a template literal", () => {
+  const lines = (src, file = "Report.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "placeholder-label").map((f) => f.line);
+  assert.deepStrictEqual(lines("<label htmlFor={`subject-${id}`}>Subject</label>\n<input id={`subject-${id}`} placeholder=\"I need help with...\" />\n"), []);
+  assert.deepStrictEqual(lines("<FieldLabel htmlFor={`subject-${id}`}>Subject</FieldLabel>\n<Input id={`subject-${ id }`} placeholder=\"I need help with...\" />\n"), []);
+  assert.deepStrictEqual(lines("<label for={`${labelId}-control`}>Limit</label>\n<input id={`${labelId}-control`} placeholder=\"No limit\" />\n", "Row.svelte"), []);
+  assert.deepStrictEqual(lines("<SettingRow label=\"Name\" htmlFor={`name-${uid}`}>\n  <Input id={`name-${uid}`} placeholder=\"Your name\" />\n</SettingRow>\n"), []);
+  // another prefix or another variable is another id
+  assert.deepStrictEqual(lines("<label htmlFor={`subject-${id}`}>Subject</label>\n<input id={`body-${id}`} placeholder=\"I need help with...\" />\n"), [2]);
+  assert.deepStrictEqual(lines("<label htmlFor={`subject-${id}`}>Subject</label>\n<input id={`subject-${other}`} placeholder=\"I need help with...\" />\n"), [2]);
+  assert.deepStrictEqual(lines("<label htmlFor={\"subject-${id}\"}>Subject</label>\n<input id={`subject-${id}`} placeholder=\"I need help with...\" />\n"), [2]);
+});
+
 test("placeholder-label reads Angular [placeholder] and [attr.placeholder] bindings (issue #710)", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "web" })
     .filter((f) => f.rule === "placeholder-label").map((f) => f.line);
