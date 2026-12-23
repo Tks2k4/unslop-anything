@@ -9129,37 +9129,70 @@ const rules = [
         }
 
         if(!m[1] && !m[2]) {
-          const semi = text.indexOf(";", from);
-
-          return semi === -1 ? text.length : semi + 1;
+          const start = from + m[0].length, ws = /\s*/y;
+          const bare = /^return(?![\w$])[ \t]*(?:;|\r?\n|(?=[}]|$))/.exec(text.slice(start, start + 16));
+          if (bare) return start + bare[0].length;
+          for (let i = start, nested = 0, last = ""; i < text.length; i++) {
+            const c = text[i];
+            if (c === "/" && isRegexStart(text, i)) { i = skipRegex(text, i) - 1; last = "/"; }
+            else if ("([{".includes(c)) { nested++; last = c; }
+            else if (")]}".includes(c)) { if (!nested) return i; nested--; last = c; }
+            else if (!nested && c === ";") return i + 1;
+            else if (!nested && c === "\n" && last && !/[+\-*/?:,&|=!(]/.test(last)) {
+              ws.lastIndex = i + 1; ws.exec(text);
+              if (text[ws.lastIndex] !== "." && text.slice(ws.lastIndex, ws.lastIndex + 2) !== "?.") return i + 1;
+              i = ws.lastIndex - 1;
+            } else if (!/\s/.test(c)) last = c;
+          }
+          return text.length;
         }
 
-        const close = closeIndex(text, from + m[0].length - 1);
-        if(close === -1 || m[1]) {
-          return close === -1 ? text.length : close + 1;
-        }
+        const close = closeIndex(text, from + m[0].length - 1, true);
+        if (close === -1 || m[1]) return close === -1 ? text.length : close;
 
-        const body = statementEnd(text, close + 1, depth + 1);
+        const body = statementEnd(text, close, depth + 1);
         const alt = /\s*else(?![\w$])/y;
         alt.lastIndex = body;
 
         return alt.test(text) ? statementEnd(text, alt.lastIndex, depth + 1) : body;
       };
+      const returnsAlways = (block) => {
+        const s = block.trim();
+        if (/^return(?![\w$])/.test(s)) return true;
+        if (!s.startsWith("{") || !s.endsWith("}")) return false;
+        for (let inner = s.slice(1, -1), ws = /[\s;]*/y, i = 0, next; i < inner.length; i = next) {
+          ws.lastIndex = i; ws.exec(inner); i = ws.lastIndex;
+          if (i < inner.length && /^return(?![\w$])/.test(inner.slice(i, i + 8))) return true;
+          if ((next = i < inner.length ? statementEnd(inner, i) : i) <= i) return false;
+        }
+        return false;
+      };
       const pinches = (text) => {
         const check = /\.\s*(?:scale\s*(?:!==|!=|>)\s*1(?![\d.])|touches\s*\.\s*length\s*>\s*1(?!\d))/.exec(text);
         if (!check) return false;
         // the else of the pinch check is the one-finger path: if (e.touches.length > 1) stop(); else e.preventDefault();
+        // an early return on an unconditional pinch guard leaves the rest of the enclosing block as the one-finger path too
+        let open = check.index - 1;
+        for (let d = 0; open >= 0 && !(text[open] === "(" && d === 0); open--) d += text[open] === ")" ? 1 : text[open] === "(" ? -1 : 0;
         let pos = check.index + check[0].length;
         for(let depth = 0; pos < text.length && depth >= 0; pos++) {
           depth += text[pos] === "(" ? 1 : text[pos] === ")" ? -1 : 0;
         }
 
         const body = statementEnd(text, pos);
+        if (cancels(text.slice(check.index, body))) return true;
         const alt = /\s*else(?![\w$])/y;
         alt.lastIndex = body;
-        const rest = alt.test(text) ? text.slice(statementEnd(text, alt.lastIndex)) : text.slice(body);
-
-        return /\.\s*preventDefault\s*\(/.test(text.slice(check.index, body) + rest);
+        let restStart = alt.test(text) ? statementEnd(text, alt.lastIndex) : body;
+        const beforeOpen = open >= 0 ? text.slice(0, open).trimEnd() : "";
+        if (/(?<![.\w$])if$/.test(beforeOpen) && !/(?<![.\w$])else$/.test(beforeOpen.slice(0, -2).trimEnd())
+          && !/&&|(?<!\?)\?(?![.?])/.test(text.slice(open + 1, pos - 1)) && returnsAlways(text.slice(pos, body))) {
+          for (let d = 0; restStart < text.length && !(text[restStart] === "}" && d === 0); restStart++) {
+            if (text[restStart] === "/" && isRegexStart(text, restStart)) restStart = skipRegex(text, restStart) - 1;
+            else d += text[restStart] === "{" ? 1 : text[restStart] === "}" ? -1 : 0;
+          }
+        }
+        return cancels(text.slice(restStart));
       };
       let executable;
       for (const m of matches(/(?<![\w$.])(?:document(?:\.(?:body|documentElement))?|window)\s*\.\s*addEventListener\s*\(\s*(["'`])(?:gesture(?:start|change|end)|touchmove)\1\s*,/, code)) {
