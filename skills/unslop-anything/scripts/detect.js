@@ -8952,9 +8952,9 @@ const rules = [
         }
         return code.length;
       };
-      const fadeInRe = /(?<![^\s])fade-in(?:-\d+)?(?![^\s])/;
-      const slideInRe = /(?<![^\s])slide-in-from-(?:top|bottom|left|right|start|end)(?:-[\w.]+|-\[[^\]\s]+\])?(?![^\s])/;
-      for (const m of matches(/(?<![^\s"'`])animate-in(?![^\s"'`])/, code)) {
+      const fadeInRe = /(?<![^\s])(?:tw-)?fade-in(?:-\d+)?(?![^\s])/;
+      const slideInRe = /(?<![^\s])(?:tw-)?slide-in-from-(?:top|bottom|left|right|start|end)(?:-[\w.]+|-\[[^\]\s]+\])?(?![^\s])/;
+      for (const m of matches(/(?<![^\s"'`])(?:tw-)?animate-in(?![^\s"'`])/, code)) {
         if (animateSpent > SCAN_BUDGET) break;
         const q = scanBack(m.index, "\"'`");
         if (q === -2) break;
