@@ -3797,6 +3797,37 @@ function macOnlySwift(code) {
   return appKit;
 }
 
+// Marks the code under #if os(visionOS), up to its #else, #elseif or #endif.
+// visionOS windows are glass already, so a material there is the platform's look.
+function visionOnlyMask(code) {
+  const mask = new Uint8Array(code.length);
+  const stack = [];
+  let pos = 0;
+  for(const line of code.split("\n")) {
+    const directive = /^[ \t]*#(if|elseif|else|endif)\b(.*)/.exec(line);
+    const top = stack[stack.length - 1];
+    if(directive && top !== undefined && directive[1] !== "if" && top !== -1) {
+      mask.fill(1, top, pos);
+    }
+
+    if(directive?.[1] === "if") {
+      stack.push(/^\s*os\(\s*visionOS\s*\)\s*$/.test(directive[2]) ? pos + line.length : -1);
+    }
+
+    if(directive && /^(?:elseif|else)$/.test(directive[1]) && stack.length) {
+      stack[stack.length - 1] = -1;
+    }
+
+    if(directive?.[1] === "endif") {
+      stack.pop();
+    }
+
+    pos += line.length + 1;
+  }
+
+  return mask;
+}
+
 function matchOpenBackward(code, closeIdx, openCh, closeCh) {
   let depth = 0;
   for (let i = closeIdx; i >= 0; i--) {
@@ -6126,7 +6157,9 @@ const rules = [
         const inString = (idx) => blanked[idx] !== code[idx];
         const swiftMaterials = [...matches(/\bMaterial\.(?:ultraThin|thin|regular|thick|ultraThick)\b/, code)]
           .filter((m) => !inString(m.index));
+        const vision = visionOnlyMask(blanked);
         all = [...base.filter((m) => !(m[0].endsWith("Material") && inString(m.index)) && !(m[0] === "UIGlassEffect(" && inString(m.index))), ...swiftMaterials]
+          .filter((m) => !vision[m.index])
           .sort((a, b) => a.index - b.index);
       }
       // A `-webkit-backdrop-filter` written next to the standard property is
