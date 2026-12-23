@@ -1675,6 +1675,17 @@ function jsxElementEnd(text, at) {
 // A tag that names the same icon once per icon set, like shadcn's
 // <IconPlaceholder lucide="SparklesIcon" tabler="IconSparkles" />, draws one icon: a hit later in
 // the same opening tag as the previous hit is dropped.
+// An icon font's own stylesheet defines every glyph it ships, sparkles too:
+// .ri-sparkling-fill:before { content: "\eb8f"; }. That defines the icon, it does not show it.
+// The class starts the selector, the rule sets only content, and the glyph is in the Private Use
+// Area where icon fonts put theirs, so an escaped emoji such as "\2728" is not one.
+function iconFontGlyph(code, index) {
+  const start = /(?:^|[},])\s*\.[\w-]*$/;
+  const glyph = /^[\w-]*::?(?:before|after)\s*(?:,\s*\.[\w-]+::?(?:before|after)\s*)*\{\s*content\s*:\s*(["'])\\(?:e[0-9a-f]{3}|f[0-8][0-9a-f]{2}|f[0-9a-f]{4}|10[0-9a-f]{4})\1\s*;?\s*\}/i;
+
+  return start.test(code.slice(Math.max(0, index - 200), index)) && glyph.test(code.slice(index, index + 300));
+}
+
 function oneIconPerTag(code, hits) {
   const sorted = [...hits].sort((a, b) => a - b);
 
@@ -6609,6 +6620,10 @@ const rules = [
 
       for (const literal of stringLiterals(code, stack)) {
         if (symbol.test(literal.contents)) hits.push(literal.start);
+      }
+
+      if(stack === "css") {
+        return oneIconPerTag(code, hits.filter((at) => !iconFontGlyph(code, at)));
       }
 
       return oneIconPerTag(code, hits);

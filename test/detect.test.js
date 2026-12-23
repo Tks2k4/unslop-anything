@@ -7523,6 +7523,21 @@ test("sparkle-icon flags Font Awesome's wand-magic-sparkles, not the plain wand"
   assert.deepStrictEqual(sparkleLines('<FontAwesomeIcon icon="wand-magic" />\n'), []);
 });
 
+test("sparkle-icon leaves an icon font's own glyph definitions alone", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "sparkle-icon").map((f) => f.line);
+  // a vendored icon font stylesheet defines every glyph it ships
+  assert.deepStrictEqual(lines('.ri-sparkling-fill:before {\n    content: "\\eb8f";\n}\n', "remixicon.css"), []);
+  assert.deepStrictEqual(lines('.fa-wand-magic-sparkles::before {\n  content: "\\e2ca"; }\n.fa-sparkles::before { content: "\\f890"; }\n', "all.css"), []);
+  assert.deepStrictEqual(lines(".ti-sparkles:before, .ti-x:before { content: '\\f6d7'; }\n", "tabler-icons.scss"), []);
+  // styling the icon, an emoji glyph, or the class in markup still reports
+  assert.deepStrictEqual(lines(".hero .ri-sparkling-fill { color: gold; }\n", "app.css"), [1]);
+  assert.deepStrictEqual(lines('.ri-sparkling-fill::before { content: "\u2728"; }\n', "app.css"), [1]);
+  assert.deepStrictEqual(lines('<i class="ri-sparkling-fill"></i>\n', "index.html"), [1]);
+  assert.deepStrictEqual(lines('.ri-sparkling-fill::before { content: "\\2728"; }\n', "app.css"), [1]);
+  assert.deepStrictEqual(lines('.hero .ri-sparkling-fill::before { content: "\\eb8f"; }\n', "app.css"), [1]);
+  assert.deepStrictEqual(lines('.ri-sparkling-fill::before { content: "\\eb8f"; color: gold; }\n', "app.css"), [1]);
+});
+
 test("sparkle-icon flags Font Awesome's faSparkles and fa-sparkles (issue #267)", () => {
   const sparkleLines = (src) => scanSource(src, "Ai.tsx").filter((f) => f.rule === "sparkle-icon").map((f) => f.line);
   assert.deepStrictEqual(sparkleLines('import { faSparkles } from "@fortawesome/pro-solid-svg-icons";\n'), [1]);
