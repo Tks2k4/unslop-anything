@@ -10587,7 +10587,8 @@ const rules = [
           }
         }
 
-        hits.push(m.index);
+        // report the stat itself, not the ">" of a tag on the line above it
+        hits.push(m[0][0] === ">" ? m.index + m[0].search(/[^>\s]/) : m.index);
       }
       // The same keys written as a JSX prop on a stat component: <StatCard value="12K" />,
       // <Metric value="$2.5M" /> (#1190). Only a tag named for a stat counts, so a progress
