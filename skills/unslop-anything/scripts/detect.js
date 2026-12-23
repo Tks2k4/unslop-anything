@@ -3941,15 +3941,28 @@ function budgetedTagEnd(code, from, budget, onExpression) {
   return end === -1 ? code.indexOf(">", from) : end;
 }
 
-// A .map( builds a list unless .join( follows it: that is one string (issue #729).
+// A .map( builds a list unless .join( follows it: that is one string (issue #729). Nor does a
+// .map( over a constant cap of at most 20 items, .take(4) in Dart or .slice(0, 4) in JS, build
+// a list that grows: it is a few rows however long the data gets.
 function mapsToList(text, regexes = false) {
   const call = /\.map\(/g;
   while (call.exec(text)) {
+    // a capped map still holds the maps inside its callback
+    if(cappedBefore(text, call.lastIndex - 5)) {
+      continue;
+    }
+
     const end = closeIndex(text, call.lastIndex - 1, regexes);
     if (end === -1 || !/^\s*\.join\s*\(/.test(text.slice(end, end + 200))) return true;
     call.lastIndex = end;
   }
   return false;
+}
+
+function cappedBefore(text, dot) {
+  const cap = /\.(?:take\(\s*(\d+)\s*\)|slice\(\s*0\s*,\s*(\d+)\s*\))\s*$/.exec(text.slice(Math.max(0, dot - 60), dot));
+
+  return cap !== null && Number(cap[1] ?? cap[2]) <= 20;
 }
 
 function ownScrollViewMaps(code, from, budget) {
@@ -4022,7 +4035,8 @@ function shrinkWrapDartBuilder(body) {
   return false;
 }
 
-// Keep the expression's outer syntax while skipping the arguments of each call.
+// Keep the expression's outer syntax while skipping the arguments of each call, except the
+// cap of a .take( or .slice( that mapsToList reads.
 function dartCollectionSyntax(text) {
   let outer = "";
   for (let i = 0; i < text.length; i++) {
@@ -4033,7 +4047,8 @@ function dartCollectionSyntax(text) {
     } else if ("([{".includes(text[i])) {
       const end = closeIndex(text, i);
       if (end === -1) return "";
-      outer += text[i] + text[end - 1];
+      const cap = text[i] === "(" && /\.(?:take|slice)\s*$/.test(outer) && /^\(\s*(?:0\s*,\s*)?\d+\s*\)$/.test(text.slice(i, end));
+      outer += cap ? text.slice(i, end) : text[i] + text[end - 1];
       i = end - 1;
     } else {
       outer += text[i];

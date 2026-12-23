@@ -12380,6 +12380,29 @@ test("unvirtualized-list catches mapped children in a Flutter GridView (issue #7
   assert.deepStrictEqual(lines("GridView.count(\n  scrollDirection: Axis.horizontal,\n  crossAxisCount: 2,\n  children: products.map((p) => ProductCard(p)).toList(),\n)\n"), []);
 });
 
+test("unvirtualized-list leaves a map over a small constant cap alone", () => {
+  const rules = (src, file) => scanSource(src, file).filter((f) => f.rule === "unvirtualized-list").map((f) => f.line);
+  const grid = (items) => `GridView.count(\n  crossAxisCount: 2,\n  physics: const NeverScrollableScrollPhysics(),\n  children: ${items}.map((person) => CircleAvatar()).toList(),\n)\n`;
+  assert.deepStrictEqual(rules(grid("people.take(4)"), "library.page.dart"), []);
+  assert.deepStrictEqual(rules(grid("people\n      .where((p) => p.named)\n      .take(4)\n      "), "library.page.dart"), []);
+  const scroll = (items) => `<ScrollView>\n  {${items}.map((p) => <Row key={p.id} />)}\n</ScrollView>\n`;
+  assert.deepStrictEqual(rules(scroll("people.slice(0, 3)"), "Recent.tsx"), []);
+  // a cap that is a variable, a large one or a slice that drops the start can still grow
+  assert.deepStrictEqual(rules(grid("people.take(limit)"), "library.page.dart"), [1]);
+  assert.deepStrictEqual(rules(grid("people.take(500)"), "library.page.dart"), [1]);
+  assert.deepStrictEqual(rules(scroll("people.slice(3)"), "Recent.tsx"), [1]);
+  assert.deepStrictEqual(rules(scroll("people.slice(0, 3).concat(rest)"), "Recent.tsx"), [1]);
+  // the cap holds only the outer list, so a map inside its callback still counts
+  assert.deepStrictEqual(rules("<ScrollView>\n  {groups.slice(0, 3).map((g) => (\n    <View key={g.id}>{g.items.map((i) => <Row key={i.id} />)}</View>\n  ))}\n</ScrollView>\n", "Recent.tsx"), [1]);
+  const sliver = (items) => `CustomScrollView(\n  slivers: [\n    SliverList.list(\n      children: [\n        ...${items}.map((p) => Text(p.name)),\n      ],\n    ),\n  ],\n)\n`;
+  assert.deepStrictEqual(rules(sliver("people.take(4)"), "library.page.dart"), []);
+  assert.deepStrictEqual(rules(sliver("people.take(21)"), "library.page.dart"), [1]);
+  assert.deepStrictEqual(rules(sliver("people.take(n)"), "library.page.dart"), [1]);
+  assert.deepStrictEqual(rules(sliver("people.take(limits.map((l) => l.max).reduce(max))"), "library.page.dart"), [1]);
+  // a map inside a cap that is not a literal builds no list
+  assert.deepStrictEqual(rules("CustomScrollView(\n  slivers: [\n    SliverList.list(\n      children: [\n        ...people.take(limits.map((l) => l.max).reduce(max)).toList(),\n      ],\n    ),\n  ],\n)\n", "library.page.dart"), []);
+});
+
 test("unvirtualized-list catches eager Flutter slivers in CustomScrollView (issue #793)", () => {
   const lines = (src) => scanSource(src, "orders_page.dart").filter((f) => f.rule === "unvirtualized-list").map((f) => f.line);
   const scroll = (sliver) => `CustomScrollView(\n  slivers: [SliverAppBar(), ${sliver}],\n)\n`;
