@@ -3092,6 +3092,61 @@ function insideCodeSample(code, index) {
   });
 }
 
+// Source code kept in a string for a code block or a diff, `return <p>Hello, {name}</p>` or
+// `def greet(name):\n    return f"Hello, {name}!"`, is a code sample as well: the string has
+// a return statement or a function declaration before the index.
+// `literals` is sorted by `from`, so the last one that starts before the index is found by halves.
+// A literal nested in an interpolation sorts after the string around it, so up to 50 earlier
+// literals are read too.
+function insideSourceString(literals, index) {
+  let lo = 0;
+  let hi = literals.length - 1;
+  while(lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if(literals[mid].from <= index) {
+      lo = mid;
+      continue;
+    }
+
+    hi = mid - 1;
+  }
+
+  for(let k = Math.min(lo, literals.length - 1); k >= 0 && k > lo - 50; k--) {
+    if(sourceBefore(literals[k], index)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function sourceBefore(lit, index) {
+  if(lit.from > index || index >= lit.from + lit.contents.length) {
+    return false;
+  }
+
+  const text = blankInterpolations(lit.contents.slice(Math.max(0, index - lit.from - 2000), index - lit.from));
+
+  return /\breturn\s*\(?\s*(?:<[A-Za-z]|f?["'`])|\bfunction\s+[\w$]+\s*\(/.test(text);
+}
+
+// A ${...} interpolation is code that runs, not code shown as text, so it reads as a space.
+function blankInterpolations(text) {
+  let out = "";
+  let pos = 0;
+  for(let at = text.indexOf("${"); at !== -1; at = text.indexOf("${", pos)) {
+    const end = closeIndex(text, at + 1, true);
+    if(end === -1) {
+      break;
+    }
+
+    out += text.slice(pos, at) + " ";
+    pos = end;
+  }
+
+  return out + text.slice(pos);
+}
+
 // The modifiers chained at pos, like .fill(...).frame(...) { ... }, as [{ name, arg }], up to 12
 function swiftModifierChain(text, pos) {
   const mods = [];
@@ -9637,6 +9692,7 @@ const rules = [
         candidate.index = concat.index + 1;
         welcomeMatches.push(candidate);
       }
+      let literals;
       for (const m of welcomeMatches) {
         // "World", "there", "everyone" and "all" after the comma are not names,
         // and neither is a self-introduction ("Hi, I'm ...", "Hi, I am ...") (#474).
@@ -9682,6 +9738,11 @@ const rules = [
         // A greeting inside a log call is not shown to a returning user (#474).
         if (insideLogCall(code, m.index, stack)) continue;
         if (insideCodeSample(code, m.index)) continue;
+        literals ??= stringLiterals(code, stack, { skipJsRegex: true }).sort((a, b) => a.from - b.from);
+        if(insideSourceString(literals, m.index)) {
+          continue;
+        }
+
         hits.push(m.index);
       }
       return hits;
