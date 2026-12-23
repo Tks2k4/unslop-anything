@@ -581,6 +581,23 @@ test("oops-error and emoji-icon leave logging helpers alone", () => {
   assert.deepStrictEqual(rules("toast('\u{1F3AF} Top optimization targets');\n"), ["emoji-icon"]);
 });
 
+test("oops-error and emoji-icon leave error tracker and winston messages alone", () => {
+  const rules = (src, file = "a.ts") => scanSource(src, file).map((f) => f.rule);
+  assert.deepStrictEqual(rules("Sentry.captureMessage('Something went wrong while syncing drafts');\n"), []);
+  assert.deepStrictEqual(rules("Sentry.addBreadcrumb({ message: '\u{1F680} Upload started' });\n"), []);
+  assert.deepStrictEqual(rules("Bugsnag.leaveBreadcrumb('An error occurred while saving');\n"), []);
+  assert.deepStrictEqual(rules("Rollbar.error('Something went wrong', err);\n"), []);
+  assert.deepStrictEqual(rules("winston.error('Something went wrong');\n"), []);
+  assert.deepStrictEqual(rules("winston.http('Something went wrong');\n"), []);
+  // a name that only ends in one of them is not the tracker, and shown text still counts
+  assert.deepStrictEqual(rules("mySentry.captureMessage('Something went wrong');\n"), ["oops-error"]);
+  assert.deepStrictEqual(rules("toast.error('Something went wrong');\nSentry.captureException(err);\n"), ["oops-error"]);
+  assert.deepStrictEqual(rules("Sentry?.captureMessage('Something went wrong');\n"), []);
+  assert.deepStrictEqual(rules("$Sentry.captureMessage('Something went wrong');\n"), ["oops-error"]);
+  assert.deepStrictEqual(rules("Sentry.showReportDialog({ title: 'Something went wrong' });\n"), ["oops-error"]);
+  assert.deepStrictEqual(rules("Sentry.withScope((scope) => {\n  toast.error('Something went wrong');\n});\n"), ["oops-error"]);
+});
+
 test("oops-error reads one adverb between went or gone and wrong (issue #1188)", () => {
   const lines = (src) => scanSource(src, "Error.tsx", { kind: "web" }).filter((f) => f.rule === "oops-error").map((f) => f.line);
   for (const adverb of ["terribly", "horribly", "seriously", "very", "badly", "really"]) {
