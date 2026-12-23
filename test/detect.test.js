@@ -4178,6 +4178,26 @@ test("img-no-alt ignores role=presentation and role=none", () => {
   assert.deepStrictEqual(rulesFor("<img src=\"k.png\" title='role=\"presentation\"' />\n"), ["img-no-alt"]);
 });
 
+test("img-no-alt leaves a 1x1 tracking pixel alone", () => {
+  const lines = (src, file = "pixel.html") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "img-no-alt").map((f) => f.line);
+  assert.deepStrictEqual(lines('<noscript><img height="1" width="1" style="display:none"\n  src="https://www.facebook.com/tr?id=1&ev=PageView&noscript=1"/></noscript>\n'), []);
+  assert.deepStrictEqual(lines('<img src="/pixel.gif" width=1 height=1>\n'), []);
+  assert.deepStrictEqual(lines('<img src="/pixel.gif" width="0" height="0px">\n'), []);
+  assert.deepStrictEqual(lines("<img src={pixelUrl} width={1} height={1} />\n", "Pixel.tsx"), []);
+  assert.deepStrictEqual(lines("<img src={pixelUrl} width={1.0} height={0.0} />\n", "Pixel.tsx"), []);
+  assert.deepStrictEqual(lines("<img src={logoUrl} width={1.5} height={1.5} />\n", "Logo.tsx"), [1]);
+  // one side of 1 is a thin rule, not a pixel, and sizes in other units or in another value still count
+  assert.deepStrictEqual(lines('<img src="/divider.png" width="1" height="40">\n'), [1]);
+  assert.deepStrictEqual(lines('<img src="/logo.png" width="1rem" height="1rem">\n'), [1]);
+  assert.deepStrictEqual(lines('<img src="/logo.png" title="logo width=1 height=1 ">\n'), [1]);
+  assert.deepStrictEqual(lines('<img src="/pixel.gif" width=1px height=1px>\n'), []);
+  // braces are only a number where they are evaluated, and a glued unit is not a pixel
+  assert.deepStrictEqual(lines('<img src="/logo.png" width={1} height={1}>\n'), [1]);
+  assert.deepStrictEqual(lines('<img src={logo} width={1}rem height={1}rem />\n', "Logo.svelte"), [1]);
+  // an image submit button is a control, not a pixel
+  assert.deepStrictEqual(lines('<input type="image" src="/go.png" width="1" height="1">\n'), [1]);
+});
+
 test("img-no-alt accepts ARIA names and hidden images (issue #585)", () => {
   const rulesFor = (attributes, file) =>
     scanSource(`<img src="photo.png" ${attributes} />\n`, file).map((f) => f.rule);

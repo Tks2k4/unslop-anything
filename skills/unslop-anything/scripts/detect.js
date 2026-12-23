@@ -1558,6 +1558,15 @@ function decodeAriaString(value, angularBinding) {
     });
 }
 
+// A 1x1 or 0x0 <img> is a tracking pixel, like the Meta Pixel in <noscript>, and never content.
+// A {1} size counts only where braces are evaluated; in plain HTML it is the text "{1}".
+function trackingPixel(attrs, braces) {
+  const value = `(?:"\\s*[01](?:px)?\\s*"|'\\s*[01](?:px)?\\s*'|[01](?:px)?${braces ? "|\\{\\s*[01](?:\\.0+)?\\s*\\}" : ""})(?=[\\s/>]|$)`;
+  const side = (name) => ownTagAttribute(attrs, new RegExp(`(?<=\\s)${name}\\s*=\\s*${value}`, "i"));
+
+  return side("width") !== null && side("height") !== null;
+}
+
 // An accessible name or a hidden image satisfies the image-alt check (#585).
 function hasImageAriaAlternative(tag, from, stack) {
   if (!/aria-label|aria-hidden/i.test(tag)) return false;
@@ -9068,7 +9077,7 @@ const rules = [
         // An image hidden from assistive tech on purpose is not missing alt.
         const hiddenFromAT =
           /\baccessible\s*=\s*\{\s*false\s*\}|\bimportantForAccessibility\s*=\s*["']no["']|\baccessibilityElementsHidden\b|\baccessibilityHidden\s*\(\s*true\s*\)/.test(tag);
-        if (!hasAlt && !decorative && !(rnSource && hiddenFromAT) && !hasImageAriaAlternative(tag, m[0].length, stack)) hits.push(m.index);
+        if (!hasAlt && !decorative && !(rnSource && hiddenFromAT) && !hasImageAriaAlternative(tag, m[0].length, stack) && !(m[0] === "<img" && trackingPixel(tag.slice(m[0].length), evaluatesBraceAttrs))) hits.push(m.index);
       }
       return hits;
     },
