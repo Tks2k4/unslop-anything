@@ -9171,7 +9171,30 @@ const rules = [
         }
         return false;
       };
-      const pinches = (text) => {
+      const hasTopLevelComma = (expr) => {
+        for (let i = 0, d = 0; i < expr.length; i++) {
+          if ("([{".includes(expr[i])) d++;
+          else if (")]}".includes(expr[i])) d = Math.max(0, d - 1);
+          else if (d === 0 && expr[i] === ",") return true;
+        }
+        return false;
+      };
+      const handlerParam = (src) => {
+        const pm = /^\s*(?:async\s+)?(?:function\s*\*?(?:\s+[A-Za-z_$][\w$]*)?\s*\(\s*([A-Za-z_$][\w$]*)|\(\s*([A-Za-z_$][\w$]*)\s*(?:[:,)=])|([A-Za-z_$][\w$]*)\s*=>)/.exec(src);
+        return pm ? (pm[1] || pm[2] || pm[3]) : null;
+      };
+      const namedHandlerParam = (src, name) => {
+        const id = name.replace(/\$/g, "\\$");
+        const def = new RegExp(`(?<![\\w$.])(?:(function\\s*\\*?\\s*${id}\\s*\\()|(?:const|let|var)\\s+${id}\\s*=)`).exec(src);
+        if (!def) return null;
+        const tail = src.slice(def.index + def[0].length);
+        if (def[1]) {
+          const pm = /^\s*([A-Za-z_$][\w$]*)/.exec(tail);
+          return pm ? pm[1] : null;
+        }
+        return handlerParam(tail);
+      };
+      const pinches = (text, eventParam) => {
         const check = /\.\s*(?:scale\s*(?:!==|!=|>)\s*1(?![\d.])|touches\s*\.\s*length\s*>\s*1(?!\d))/.exec(text);
         if (!check) return false;
         // the else of the pinch check is the one-finger path: if (e.touches.length > 1) stop(); else e.preventDefault();
@@ -9192,20 +9215,29 @@ const rules = [
         const beforeIf = beforeOpen.slice(0, -2).trimEnd();
         const cond = open >= 0 ? text.slice(open + 1, pos - 1) : "";
         const rel = check.index - (open + 1);
-        const beforeCheck = cond.slice(0, Math.max(0, rel)).replace(/[A-Za-z_$][\w$?.]*\s*$/, "").trimEnd();
+        const rawBefore = cond.slice(0, Math.max(0, rel));
+        const recvMatch = /(?:^|[^.\w$])([A-Za-z_$][\w$]*)(?:\s*\?)?\s*$/.exec(rawBefore);
+        const sameReceiver = Boolean(eventParam && recvMatch && recvMatch[1] === eventParam);
+        const beforeCheck = rawBefore.replace(/[A-Za-z_$][\w$?.]*\s*$/, "").trimEnd();
         const afterCheck = cond.slice(rel + check[0].length).trimStart();
         const nestedUnbraced = () => {
-          if (/(?<![.\w$])(?:else|do)$/.test(beforeIf)) return true;
-          if (!beforeIf.endsWith(")")) return false;
-          let p = beforeIf.length - 2;
-          for (let d = 0; p >= 0 && !(beforeIf[p] === "(" && d === 0); p--) d += beforeIf[p] === ")" ? 1 : beforeIf[p] === "(" ? -1 : 0;
-          return p >= 0 && /(?<![.\w$])(?:if|for|while|with)$/.test(beforeIf.slice(0, p).trimEnd());
+          let prefix = beforeIf;
+          while (/(?<![.\w$])[A-Za-z_$][\w$]*\s*:$/.test(prefix)) {
+            prefix = prefix.replace(/(?<![.\w$])[A-Za-z_$][\w$]*\s*:$/, "").trimEnd();
+          }
+          if (/(?<![.\w$])(?:else|do)$/.test(prefix)) return true;
+          if (!prefix.endsWith(")")) return false;
+          let p = prefix.length - 2;
+          for (let d = 0; p >= 0 && !(prefix[p] === "(" && d === 0); p--) d += prefix[p] === ")" ? 1 : prefix[p] === "(" ? -1 : 0;
+          return p >= 0 && /(?<![.\w$])(?:if|for|while|with)$/.test(prefix.slice(0, p).trimEnd());
         };
-        if (/(?<![.\w$])if$/.test(beforeOpen) && !nestedUnbraced()
-          && !/(?<!\?)\?(?![.?])/.test(cond) && (!beforeCheck || beforeCheck.endsWith("||"))
+        if (/(?<![.\w$])if$/.test(beforeOpen) && !nestedUnbraced() && sameReceiver
+          && !hasTopLevelComma(cond) && !/(?<!\?)\?(?![.?])/.test(cond)
+          && (!beforeCheck || beforeCheck.endsWith("||"))
           && (!afterCheck || afterCheck.startsWith("||")) && returnsAlways(text.slice(pos, body))) {
           for (let d = 0; restStart < text.length && !(text[restStart] === "}" && d === 0); restStart++) {
             if (text[restStart] === "/" && isRegexStart(text, restStart)) restStart = skipRegex(text, restStart) - 1;
+            else if (d === 0 && /^(?:case(?![\w$])|default\s*:)/.test(text.slice(restStart))) break;
             else d += text[restStart] === "{" ? 1 : text[restStart] === "}" ? -1 : 0;
           }
         }
@@ -9218,9 +9250,12 @@ const rules = [
         const close = closeIndex(code, open, true);
         if (close < 0) continue;
         const call = executable.slice(open, close);
-        const named = /^\s*([A-Za-z_$][\w$]*)\s*[,)]/.exec(executable.slice(m.index + m[0].length, close + 1));
-        const handler = cancels(call) ? call : named ? handlerBody(executable, named[1]) : "";
-        if ((/touchmove/.test(m[0]) ? pinches : cancels)(handler)) gestures.push(m);
+        const arg2 = executable.slice(m.index + m[0].length, close + 1);
+        const named = /^\s*([A-Za-z_$][\w$]*)\s*[,)]/.exec(arg2);
+        const isInline = cancels(call);
+        const handler = isInline ? call : named ? handlerBody(executable, named[1]) : "";
+        const eventParam = isInline ? handlerParam(arg2) : named ? namedHandlerParam(executable, named[1]) : null;
+        if ((/touchmove/.test(m[0]) ? (h) => pinches(h, eventParam) : cancels)(handler)) gestures.push(m);
       }
       return hits.concat([...viewport, ...props, ...gestures].map((m) => m.index)).sort((a, b) => a - b);
     },

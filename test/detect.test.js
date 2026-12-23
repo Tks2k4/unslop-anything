@@ -13235,6 +13235,10 @@ test("zoom-disabled skips a cancel after an early return on the pinch check", ()
   assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (mode === "drag") {\n    if (e.touches.length > 1) return;\n  }\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
   assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.touches.length > 1) returnState();\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
   assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (e.touches.length > 1) returné();\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", (e) => {\n  if (allowPinch) label: if (e.touches.length > 1) return;\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", e => {\n  if (previousEvent.touches.length > 1) return;\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", e => {\n  switch (mode) {\n    case "allow":\n      if (e.touches.length > 1) return;\n      break;\n    default:\n      e.preventDefault();\n  }\n}, { passive: false });\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("touchmove", e => {\n  if (e.touches.length > 1 || a, b) return;\n  e.preventDefault();\n}, { passive: false });\n'), [1]);
 });
 
 test("zoom-disabled reads page-level touch-action without pinch zoom (issue #1196)", () => {
