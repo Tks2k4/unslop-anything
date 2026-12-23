@@ -747,6 +747,15 @@ test("unverified-claim reads deeply nested elements around star runs the same (#
 // linesFor runs without a project kind; these rules apply to every platform anyway.
 const flags = (rule, src, file) => linesFor(rule, src, file).length > 0;
 
+test("edge-stripe reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "plan-card.component.html", { kind: "web" }).filter((f) => f.rule === "edge-stripe").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div class="tw-rounded-lg tw-border-l-4 tw-border-blue-500 tw-bg-blue-50 tw-p-4">Note</div>\n'), [1]);
+  // a hairline side border is not a stripe
+  assert.deepStrictEqual(lines('<div class="tw-rounded-lg tw-border-l tw-p-4">Note</div>\n'), []);
+  const sheet = scanSource(".plan-card { @apply tw-rounded-xl tw-border-l-4 tw-border-violet-500; }\n", "plan.css", { kind: "web" }).filter((f) => f.rule === "edge-stripe");
+  assert.strictEqual(sheet.length, 1);
+});
+
 test("edge-stripe flags a thick colored border on one side of a rounded or filled box", () => {
   const yes = [
     ['<div className="rounded-xl border border-l-4 border-l-violet-500 p-4">Tip</div>', "Tip.tsx"],
