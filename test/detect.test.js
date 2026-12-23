@@ -12747,6 +12747,24 @@ test("decorative-pulse and reduced-motion leave a pulse that only runs while loa
   assert.deepStrictEqual(rules('const pulse = online && loading ? "animate-pulse" : "";\n'), []);
 });
 
+test("decorative-pulse and reduced-motion leave a pulsing loading message alone", () => {
+  const rules = (src, file = "a.tsx") => scanSource(src, file).filter((f) => f.rule === "decorative-pulse" || f.rule === "reduced-motion").map((f) => `${f.rule}:${f.line}`);
+  assert.deepStrictEqual(rules('<div className="animate-pulse">{t("loading", "Loading...")}</div>\n'), []);
+  assert.deepStrictEqual(rules('<div class="flex text-xs animate-pulse gap-2">\n  <Spinner className="size-4" />\n  <div>{$i18n.t("Loading...")}</div>\n</div>\n', "Messages.svelte"), []);
+  assert.deepStrictEqual(rules('<p className="animate-pulse text-sm">Generating your summary…</p>\n'), []);
+  // a dot next to the message is still a decorative pulse
+  const dot = ["decorative-pulse:1", "reduced-motion:1"];
+  assert.deepStrictEqual(rules('<span className="size-2 rounded-full bg-green-500 animate-pulse"></span>\n<span>Loading...</span>\n'), dot);
+  assert.deepStrictEqual(rules('<span className="size-2 rounded-full bg-green-500 animate-pulse" />\n<span>Loading...</span>\n'), dot);
+  assert.deepStrictEqual(rules('<Badge className="animate-pulse">Loading</Badge>\n'), dot);
+  // only the element's own closing tag ends it, and a child's attribute is not its text
+  assert.deepStrictEqual(rules('<a className="animate-pulse"><abbr>AI</abbr> Loading...</a>\n'), []);
+  assert.deepStrictEqual(rules('<div className="animate-pulse"><button data-loading-text="Loading...">Buy now</button></div>\n'), dot);
+  // an element that never closes has no text of its own
+  assert.deepStrictEqual(rules('<img class="animate-pulse" src="dot.svg">\n<span>Loading...</span>\n', "a.html"), dot);
+  assert.deepStrictEqual(rules('<input class="animate-pulse">\n<span>Loading...</span>\n<script>const example = "</input>";</script>\n', "a.html"), dot);
+});
+
 test("decorative-pulse and reduced-motion leave shadcn/ui's Skeleton alone (issue #497)", () => {
   const rules = (src, file) => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
   const shadcn = 'function Skeleton({ className, ...props }) {\n  return <div data-slot="skeleton" className={cn("bg-accent animate-pulse rounded-md", className)} {...props} />\n}\n';
