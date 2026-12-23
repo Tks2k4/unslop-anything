@@ -926,7 +926,7 @@ function skipRegex(text, i) {
 // loading indicator, like a spinner. A single pulsing dot is still a live status dot, and so is
 // a dot that only bounces on hover.
 function loadingDot(code, index, classes) {
-  const resting = (name) => new RegExp(`(?:^|[\\s"'\`]|motion-safe:)animate-${name}(?![\\w-])`).test(classes);
+  const resting = (name) => new RegExp(`(?:^|[\\s"'\`]|motion-safe:)(?:tw-)?animate-${name}(?![\\w-])`).test(classes);
   if(resting("bounce")) {
     return true;
   }
@@ -6045,19 +6045,19 @@ const rules = [
           // not a small size, and min-w-2 / max-h-2 only bound the size, so neither supplies a dimension.
           const dim = "(?:1|1\\.5|2|2\\.5|3)(?![\\w./])";
           const own = ownElementClasses(m[0]);
-          const both = new RegExp(`(?<![\\w-])w-${dim}`).test(own) && new RegExp(`(?<![\\w-])h-${dim}`).test(own);
+          const both = new RegExp(`(?<![\\w-])(?:tw-)?w-${dim}`).test(own) && new RegExp(`(?<![\\w-])(?:tw-)?h-${dim}`).test(own);
           // A spinner is small and round too, but it is a loading indicator, not a status dot.
-          if (/(?<![\w-])animate-spin(?![\w-])/.test(own)) continue;
-          if (/(?<![\w-])rounded-full(?![\w-])/.test(own) && (both || new RegExp(`(?<![\\w-])size-${dim}`).test(own)) && !insideSelectionIndicator(code, m.index)) hits.push(m.index);
+          if (/(?<![\w-])(?:tw-)?animate-spin(?![\w-])/.test(own)) continue;
+          if (/(?<![\w-])(?:tw-)?rounded-full(?![\w-])/.test(own) && (both || new RegExp(`(?<![\\w-])(?:tw-)?size-${dim}`).test(own)) && !insideSelectionIndicator(code, m.index)) hits.push(m.index);
         }
         // Arbitrary Tailwind sizes: w-[6px] h-[6px] and size-[8px] with rounded-full.
         // The lookbehind keeps min-w-[8px] and max-h-[8px] from supplying a dimension.
         // A rem size is read at 16px per rem: size-[0.5rem] is the same dot as size-[8px].
-        const tailwindSize = (name) => new RegExp(`(?<![-\\w])${name}-\\[(\\d+(?:\\.\\d+)?)(px|rem)\\]`);
+        const tailwindSize = (name) => new RegExp(`(?<![-\\w])(?:tw-)?${name}-\\[(\\d+(?:\\.\\d+)?)(px|rem)\\]`);
         const tailwindPx = (m) => (m ? (m[2] === "rem" ? +m[1] * 16 : +m[1]) : NaN);
         for (const m of matches(/["'`][^"'`\n]*\b(?:[wh]|size)-\[\d+(?:\.\d+)?(?:px|rem)\][^"'`\n]*["'`]/, code)) {
           const own = ownElementClasses(m[0]);
-          if (!/(?<![\w-])rounded-full(?![\w-])/.test(own) || /(?<![\w-])animate-spin(?![\w-])/.test(own)) continue;
+          if (!/(?<![\w-])(?:tw-)?rounded-full(?![\w-])/.test(own) || /(?<![\w-])(?:tw-)?animate-spin(?![\w-])/.test(own)) continue;
           const w = tailwindSize("w").exec(own);
           const h = tailwindSize("h").exec(own);
           const s = tailwindSize("size").exec(own);
@@ -6071,7 +6071,7 @@ const rules = [
       // the class string in JSX, judged by the same size and round checks.
       for (const m of applyDirectives(code, stack)) {
         const c = m[0];
-        if (!/(?<![\w-])rounded-full(?![\w-])/.test(c) || /(?<![\w-])animate-spin(?![\w-])/.test(c)) continue;
+        if (!/(?<![\w-])(?:tw-)?rounded-full(?![\w-])/.test(c) || /(?<![\w-])(?:tw-)?animate-spin(?![\w-])/.test(c)) continue;
         // a rule for a slider or switch thumb, or a radio's checked mark, styles a control part
         const near = code.slice(Math.max(0, m.index - 600), m.index);
         const head = near.slice(0, Math.max(0, near.lastIndexOf("{")));
@@ -6081,8 +6081,8 @@ const rules = [
         }
 
         const dim = "(?:1|1\\.5|2|2\\.5|3)(?![\\w./])";
-        const both = new RegExp(`(?<![\\w:-])w-${dim}`).test(c) && new RegExp(`(?<![\\w:-])h-${dim}`).test(c);
-        const size = new RegExp(`(?<![\\w:-])size-${dim}`).test(c);
+        const both = new RegExp(`(?<![\\w:-])(?:tw-)?w-${dim}`).test(c) && new RegExp(`(?<![\\w:-])(?:tw-)?h-${dim}`).test(c);
+        const size = new RegExp(`(?<![\\w:-])(?:tw-)?size-${dim}`).test(c);
         if (both || size) hits.push(m.index);
       }
       // A <style> block is a stylesheet in any file, and a <style jsx> block is how styled-jsx

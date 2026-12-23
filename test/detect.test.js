@@ -11101,6 +11101,18 @@ test("blankComments keeps a // inside an unquoted url(...) such as a data URI", 
   assert.ok(!blankComments("<script>\nconst u = new URL(path, // note\n  base);\n</script>\n", "web").includes("note"));
 });
 
+test("status-dot reads the tw- class prefix", () => {
+  const lines = (src, file = "filter-dialog.component.html") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "status-dot").map((f) => f.line);
+  assert.deepStrictEqual(lines('<span class="tw-size-2 tw-flex-none tw-rounded-full tw-bg-bg-brand"></span>\n'), [1]);
+  assert.deepStrictEqual(lines('<span class="tw-h-2 tw-w-2 tw-rounded-full tw-bg-green-500"></span>\n'), [1]);
+  assert.deepStrictEqual(lines('<span class="tw-size-[8px] tw-rounded-full tw-bg-green-500"></span>\n'), [1]);
+  assert.deepStrictEqual(lines(".dot { @apply tw-h-2 tw-w-2 tw-rounded-full tw-bg-green-500; }\n", "a.css"), [1]);
+  // prefixed spinners and loading dots keep their exemptions
+  assert.deepStrictEqual(lines('<span class="tw-size-2 tw-rounded-full tw-animate-spin"></span>\n'), []);
+  assert.deepStrictEqual(lines('<span class="tw-size-2 tw-rounded-full tw-bg-gray-400 tw-animate-bounce"></span>\n'), []);
+  assert.deepStrictEqual(lines('<span class="tw-size-8 tw-rounded-full"></span>\n'), []);
+});
+
 test("status-dot reads antd's Badge status dot", () => {
   const rulesFor = (src) => scanSource(src, "Inbox.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('<Badge status="success" text="Online" />\n'), ["status-dot"]);
