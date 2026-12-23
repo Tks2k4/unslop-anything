@@ -7957,6 +7957,13 @@ test("glass-everywhere leaves materials under #if os(visionOS) alone", () => {
   assert.deepStrictEqual(lines("#if os(visionOS) || os(iOS)\nlet a = Material.thick\nlet b = Material.thin\nlet c = Material.regular\n#endif\n"), [2]);
 });
 
+test("heavy-weight leaves a font class named in a log call alone", () => {
+  const rules = (src) => scanSource(src, "A.tsx", { kind: "web" }).map((f) => f.rule);
+  // console.log("font-black") is text, not a class the page uses.
+  assert.deepStrictEqual(rules('console.log("font-black")\n'), []);
+  assert.deepStrictEqual(rules('<h1 className="font-black">H</h1>\n'), ["heavy-weight"]);
+});
+
 test("heavy-weight leaves the weight a font face declares alone", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "heavy-weight").map((f) => f.line);
   const face = '@font-face {\n  font-family: "Roboto";\n  font-weight: 900;\n  src: url(roboto-black.woff2);\n}\n';
