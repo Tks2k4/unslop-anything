@@ -12732,6 +12732,43 @@ test("decorative-pulse and reduced-motion leave shadcn/ui's Skeleton alone (issu
   assert.deepStrictEqual(rules('<Skeleton className="animate-ping" />\n', "a.tsx"), ["decorative-pulse", "reduced-motion"]);
 });
 
+test("decorative-pulse and reduced-motion leave a pulse that a loading block or a loading flag key turns on alone", () => {
+  const rules = (src, file = "a.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rules('{loading && (\n  <div className="h-full w-full animate-pulse absolute">\n    <div className="bg-settings" />\n  </div>\n)}\n'), []);
+  assert.deepStrictEqual(rules('{isLoading && (\n  <div className="grid">\n    {items.map((i) => (\n      <div key={i} className="aspect-square bg-sep animate-pulse" />\n    ))}\n  </div>\n)}\n'), []);
+  assert.deepStrictEqual(rules('{!funnel && loading && (\n  <div className="flex gap-2 animate-pulse">x</div>\n)}\n'), []);
+  assert.deepStrictEqual(rules('{#if loading}\n  {#if compact}<p>a</p>{/if}\n  {#each rows as _}\n    <div class="flex animate-pulse gap-4"></div>\n  {/each}\n{/if}\n', "A.svelte"), []);
+  assert.deepStrictEqual(rules('<div v-if="isFetching" class="flex">\n  <img src="a.png" alt="">\n  <div v-for="n in 6" :key="n" class="flex animate-pulse bg-solid-2" />\n</div>\n', "A.vue"), []);
+  // a v-if after the class, single quotes, a fragment, and an {:else} of a nested {#each}
+  assert.deepStrictEqual(rules('<template>\n  <span class="animate-pulse bg-green-500" v-if="loading"></span>\n</template>\n', "A.vue"), []);
+  assert.deepStrictEqual(rules("<template>\n  <div v-if='loading'>\n    <span class=\"animate-pulse bg-green-500\"></span>\n  </div>\n</template>\n", "A.vue"), []);
+  assert.deepStrictEqual(rules('<div>{isLoading && (<>\n  <span className="animate-pulse bg-green-500" />\n</>)}</div>\n'), []);
+  assert.deepStrictEqual(rules('{#if loading}\n  {#each rows as r}\n    <p>{r}</p>\n  {:else}\n    <span class="animate-pulse bg-green-500"></span>\n  {/each}\n{/if}\n', "List.svelte"), []);
+  // a class object or directive keyed by the flag reads like isLoading && "animate-pulse"
+  assert.deepStrictEqual(rules('<div className={clsx("h-4 w-24 bg-green-500", { "animate-pulse": isLoading })} />\n'), []);
+  assert.deepStrictEqual(rules('<template>\n  <div :class="{ \'animate-pulse\': query.isFetching }" class="bg-green-500" />\n</template>\n', "A.vue"), []);
+  assert.deepStrictEqual(rules('<div [ngClass]="{ \'animate-pulse\': loading }" class="bg-green-500"></div>\n', "a.component.html"), []);
+  assert.deepStrictEqual(rules('<div [class.animate-pulse]="isLoading" class="bg-green-500"></div>\n', "a.component.html"), []);
+  assert.deepStrictEqual(rules('<span class:animate-pulse={loading} class="bg-green-500" />\n', "Dot.svelte"), []);
+  // the other branch, an element after the block, or a flag that is not loading still reports
+  const dot = ["decorative-pulse", "reduced-motion"];
+  assert.deepStrictEqual(rules('<div className={cn("size-2 bg-green-500", { "animate-pulse": online })} />\n'), dot);
+  assert.deepStrictEqual(rules('<template>\n  <span data-v-if="loading" class="animate-pulse bg-green-500"></span>\n</template>\n', "A.vue"), dot);
+  assert.deepStrictEqual(rules('<div>{isLoading && (<>\n  <p>x</p>\n</>)}\n<span className="animate-pulse bg-green-500" /></div>\n'), dot);
+  assert.deepStrictEqual(rules('<div className={cn("size-2 bg-green-500", { "animate-pulse": !loading })} />\n'), dot);
+  assert.deepStrictEqual(rules('<span className={online ? "animate-pulse bg-green-500" : loadingClass} />\n'), dot);
+  assert.deepStrictEqual(rules('<span class:animate-pulse={loadingDone} class="bg-green-500" />\n', "Dot.svelte"), dot);
+  assert.deepStrictEqual(rules('{loading ? (\n  <Spinner />\n) : (\n  <span className="animate-pulse bg-green-500" />\n)}\n'), dot);
+  assert.deepStrictEqual(rules('{loading && (\n  <div className="x">a</div>\n)}\n<span className="animate-pulse bg-green-500" />\n'), dot);
+  assert.deepStrictEqual(rules('<div v-if="loading" class="x"><img src="a.png" alt=""><br></div>\n<span class="animate-pulse bg-green-500"></span>\n', "A.vue"), dot);
+  assert.deepStrictEqual(rules('{#if loading}\n  <p>wait</p>\n{:else}\n  <span class="animate-pulse bg-green-500"></span>\n{/if}\n', "A.svelte"), dot);
+  for(const cond of ["!loading", "online", "loadingDone"]) {
+    assert.deepStrictEqual(rules(`{${cond} && (\n  <span className="animate-pulse bg-green-500" />\n)}\n`), dot, cond);
+  }
+
+  assert.deepStrictEqual(rules('{loading && (\n  <span className="animate-bounce bg-green-500" />\n)}\n'), dot);
+});
+
 test("slop-gradient catches SwiftUI's color .gradient property (issue #559)", () => {
   const lines = (src, file = "Card.swift") => scanSource(src, file).filter((f) => f.rule === "slop-gradient").map((f) => f.line);
   assert.deepStrictEqual(lines("RoundedRectangle(cornerRadius: 16)\n  .fill(Color.purple.gradient)\n"), [2]);

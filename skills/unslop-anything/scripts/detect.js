@@ -2328,6 +2328,111 @@ function motionLoops(code, file) {
   return hits;
 }
 
+// A pulse inside markup that only renders while something loads: {isLoading && (<div>...</div>)},
+// {#if loading} in Svelte or v-if="isFetching" in Vue. The flag reads like pulsesWhileLoading's,
+// and the block must still be open at the pulse, so an element after it does not count.
+function insideLoadingBlock(code, index) {
+  const refs = String.raw`(?:!?[A-Za-z_$][\w$.]*\s*&&\s*)*([A-Za-z_$][\w$.]*)`;
+  const vueIf = String.raw`(?<![\w-])v-if\s*=\s*["']\s*${refs}\s*["']`;
+  // a v-if after the class on the pulse's own element
+  const own = ownerTag(code, index);
+  const ownIf = own && new RegExp(vueIf).exec(own);
+  if(ownIf && isLoadingFlag(ownIf[1])) {
+    return true;
+  }
+
+  const from = Math.max(0, index - 1500);
+  const back = code.slice(from, index);
+  const guard = new RegExp(String.raw`\{\s*${refs}\s*(?:&&|\?)\s*\(?\s*(?=<[A-Za-z>])|\{#if\s+${refs}\s*\}|<[A-Za-z][\w.:-]*\s[^<>]*?${vueIf}`, "g");
+  for(const m of back.matchAll(guard)) {
+    if(!isLoadingFlag(m[1] ?? m[2] ?? m[3])) {
+      continue;
+    }
+
+    const start = from + m.index;
+    if(m[2] ? svelteBlockOpen(code, start + m[0].length, index) : tagOpenAt(code, m[1] ? start + m[0].length : start, index)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+// A pulse class switched on by a loading flag after it: { "animate-pulse": isLoading } in clsx, cn,
+// Vue's :class or Angular's [ngClass], Svelte's class:animate-pulse={loading} and Angular's
+// [class.animate-pulse]="loading". The same as isLoading && "animate-pulse", read by pulsesWhileLoading.
+// Only an object key after { or , takes a : value, so the else branch of cond ? "animate-pulse" : x does not.
+function keyedByLoadingFlag(code, start, end) {
+  const key = /[{,]\s*$/.test(code.slice(Math.max(0, start - 200), start));
+  const after = code.slice(end, end + 200);
+  const assign = (key ? /^\s*:/ : /^\]?\s*=\s*[{"]/).exec(after);
+  if(!assign) {
+    return false;
+  }
+
+  const flag = /^\s*(?:[A-Za-z_$][\w$.]*\s*&&\s*)*([A-Za-z_$][\w$.]*)\s*[,}"]/.exec(after.slice(assign[0].length));
+
+  return flag !== null && isLoadingFlag(flag[1]);
+}
+
+// Whether the element whose tag starts at `start` is still open at `index`.
+function tagOpenAt(code, start, index) {
+  // an empty name is a JSX fragment, <> or </>
+  const tag = /<(\/?)([A-Za-z][\w.:-]*|(?=>))/g;
+  tag.lastIndex = start;
+  let depth = 0;
+  let m;
+  while((m = tag.exec(code)) && m.index < index) {
+    if(m[1]) {
+      depth--;
+      if(depth <= 0) {
+        return false;
+      }
+
+      continue;
+    }
+
+    const end = tagEnd(code, m.index + 1);
+    if(end === -1 || end >= index) {
+      return true;
+    }
+
+    if(code[end - 1] !== "/" && !VOID_TAG.test(m[2])) {
+      depth++;
+    }
+
+    if(depth === 0) {
+      return false;
+    }
+
+    tag.lastIndex = end + 1;
+  }
+
+  return depth > 0;
+}
+
+// Whether a Svelte {#if} body that starts at `from` is still open at `index`: no {:else} or {/if} of its own in between.
+// Nested {#if}, {#each}, {#await} and {#key} blocks keep their own {:else}.
+function svelteBlockOpen(code, from, index) {
+  let depth = 0;
+  for(const m of code.slice(from, index).matchAll(/\{#(?:if|each|await|key)\b|\{\/(?:if|each|await|key)\s*\}|\{:else\b/g)) {
+    if(m[0][1] === "#") {
+      depth++;
+      continue;
+    }
+
+    if(depth === 0) {
+      return false;
+    }
+
+    if(m[0][1] === "/") {
+      depth--;
+    }
+  }
+
+  return true;
+}
+
 // A file that only draws a loading skeleton: skeleton.tsx, SkeletonLoader.vue, DataTableSkeleton.tsx.
 // The word opens or closes the name, so no-skeleton-here.tsx and Exoskeleton.tsx are not one.
 function isSkeletonFile(file) {
@@ -2408,6 +2513,10 @@ function isSkeletonPulse(code, m, file, call) {
     return true;
   }
 
+  if(insideLoadingBlock(code, m.index) || keyedByLoadingFlag(code, m.index, m.index + m[0].length)) {
+    return true;
+  }
+
   // Otherwise, the opening tag that owns the class string: the nearest "<Name" before it whose
   // tag, read by walkTag, is still open at the string. walkTag skips quoted values and {...}
   // expressions, so count > 0, () => x and a nested icon={<Icon />} do not end the tag early,
@@ -2453,7 +2562,12 @@ function pulsesWhileLoading(code, index) {
     return false;
   }
 
-  const name = flag[1].split(".").pop();
+  return isLoadingFlag(flag[1]);
+}
+
+// isLoading or query.isFetching, but not notLoading, loadingDone or hasFinishedLoading
+function isLoadingFlag(ref) {
+  const name = ref.split(".").pop();
 
   return /loading|fetching/i.test(name) && !/not|done|complete|finish|succe|error|fail|^has/i.test(name);
 }
