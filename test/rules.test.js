@@ -133,6 +133,15 @@ test("unvirtualized-list matches nested ScrollViews by depth and skips nested ho
   assert.deepStrictEqual(rule("<ScrollView><ScrollView>{a.map(c => <Row/>)}</ScrollView></ScrollView>"), [1]);
 });
 
+test("glass-everywhere reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "panels.component.html", { kind: "web" }).filter((f) => f.rule === "glass-everywhere").map((f) => f.line);
+  const three = (cls) => [1, 2, 3].map((n) => `<div class="${cls}">${n}</div>`).join("\n") + "\n";
+  assert.deepStrictEqual(lines(three("tw-backdrop-blur-xl tw-bg-white/10")), [1]);
+  // backdrop-blur-none removes the blur, prefixed or not
+  assert.deepStrictEqual(lines(three("tw-backdrop-blur-none")), []);
+  assert.deepStrictEqual(lines(three("x-tw-backdrop-blur-xl")), []);
+});
+
 test("glass-everywhere counts a prefixed and standard pair once inside an inline style and ignores support queries", () => {
   const rule = (src, file = "a.tsx") => linesFor("glass-everywhere", src, file);
   const pair = '<div style="-webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px)"></div>\n';
