@@ -1313,6 +1313,19 @@ test("emoji-icon ignores native logs while still reporting UI copy (issue #636)"
   ].join("\n"), "Store.swift"), [5]);
 });
 
+test("oops-error and emoji-icon leave Swift and Dart assert messages alone", () => {
+  const rules = (src, file) => scanSource(src, file).map((f) => f.rule);
+  assert.deepStrictEqual(rules('assert(user != nil, "Something went wrong loading the user")\n', "Store.swift"), []);
+  assert.deepStrictEqual(rules('precondition(index >= 0, "\u{1F680} index must not be negative")\n', "Store.swift"), []);
+  assert.deepStrictEqual(rules('Swift.assert(ok, "Something went wrong")\n', "Store.swift"), []);
+  assert.deepStrictEqual(rules('alerts.Swift.assert(ok, "Something went wrong")\n', "Store.swift"), ["oops-error"]);
+  assert.deepStrictEqual(rules("assert(items.isNotEmpty, 'Something went wrong');\n", "store.dart"), []);
+  assert.deepStrictEqual(rules("const Header({super.key}) : assert(title != null, 'An error occurred');\n", "header.dart"), []);
+  // a function that only ends in assert, and shown text, still count
+  assert.deepStrictEqual(rules('showAssert("Something went wrong")\n', "Store.swift"), ["oops-error"]);
+  assert.deepStrictEqual(rules("Text('Something went wrong');\n", "store.dart"), ["oops-error"]);
+});
+
 test("an emoji beside a number or an interpolated value and a word is still an icon stand-in", () => {
   const rules = (src, file) => scanSource(src, file).map((f) => f.rule);
   assert.deepStrictEqual(rules("<span>🔥 0-day streak</span>", "a.html"), ["emoji-icon"]);
