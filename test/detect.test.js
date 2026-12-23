@@ -13771,6 +13771,15 @@ test("back-gesture catches Kotlin onKeyDown and onKeyUp that swallow KEYCODE_BAC
   assert.deepStrictEqual(lines(volumeThenBack), []);
 });
 
+test("decorative-blob reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "hero.component.html", { kind: "web" }).filter((f) => f.rule === "decorative-blob").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div class="tw-absolute tw-size-72 tw-rounded-full tw-bg-purple-500 tw-blur-3xl"></div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div class="tw-absolute tw-rounded-full tw-bg-gradient-to-r tw-from-pink-500 tw-to-purple-500 tw-blur-[80px]"></div>\n'), [1]);
+  // a gray blob and a light blur stay quiet
+  assert.deepStrictEqual(lines('<div class="tw-absolute tw-rounded-full tw-bg-gray-500 tw-blur-3xl"></div>\n'), []);
+  assert.deepStrictEqual(lines('<div class="tw-absolute tw-rounded-full tw-bg-purple-500 tw-blur-sm"></div>\n'), []);
+});
+
 test("decorative-blob reads the native blurred circle (issue #982, #983, #984)", () => {
   const rulesFor = (src, file) => scanSource(src, file, { kind: "mobile" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("Circle().fill(Color.indigo.opacity(0.4)).frame(width: 320, height: 320).blur(radius: 80)\n", "Hero.swift"), ["decorative-blob"]);
