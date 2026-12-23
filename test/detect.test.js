@@ -7996,6 +7996,14 @@ test("glass-everywhere leaves materials under #if os(visionOS) alone", () => {
   assert.deepStrictEqual(lines("#if os(visionOS) || os(iOS)\nlet a = Material.thick\nlet b = Material.thin\nlet c = Material.regular\n#endif\n"), [2]);
 });
 
+test("heavy-weight reads the tw- class prefix", () => {
+  const lines = (src, file = "page.component.html") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "heavy-weight").map((f) => f.line);
+  assert.deepStrictEqual(lines('<h1 class="tw-text-5xl tw-font-black">404</h1>\n'), [1]);
+  assert.deepStrictEqual(lines('<h1 class="md:tw-font-black">404</h1>\n'), [1]);
+  assert.deepStrictEqual(lines('<h1 class="tw-font-bold">404</h1>\n'), []);
+  assert.deepStrictEqual(lines('console.log("tw-font-black");\n', "a.ts"), []);
+});
+
 test("heavy-weight leaves a font class named in a log call alone", () => {
   const rules = (src) => scanSource(src, "A.tsx", { kind: "web" }).map((f) => f.rule);
   // console.log("font-black") is text, not a class the page uses.
