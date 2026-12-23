@@ -8057,6 +8057,13 @@ test("tracked-caps-label does not read a percent sign after a tracking step", ()
   assert.deepStrictEqual(rulesFor('<span className="uppercase tracking-wide">New</span>\n'), ["tracked-caps-label"]);
 });
 
+test("tracked-caps-label leaves a class named in a log call alone", () => {
+  const rules = (src) => scanSource(src, "A.tsx", { kind: "web" }).map((f) => f.rule);
+  // console.log("uppercase tracking-widest") is text, not a class the page uses.
+  assert.deepStrictEqual(rules('console.log("uppercase tracking-widest")\n'), []);
+  assert.deepStrictEqual(rules('<span className="uppercase tracking-widest">a</span>\n'), ["tracked-caps-label"]);
+});
+
 test("tracked-caps-label does not read a percent sign after the uppercase token", () => {
   const rulesFor = (src) => scanSource(src, "A.tsx", { kind: "web" }).map((f) => f.rule);
   // uppercase% is not the uppercase class; the token ends after the word.

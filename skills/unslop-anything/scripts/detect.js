@@ -7237,6 +7237,7 @@ const rules = [
       // Whether a call holds a tracking class, read once per call, also when it does not.
       const callTracking = new Map();
       for (const m of matches(/["'`][^"'`\n]*(?<![\w-])(?:tw-)?uppercase(?![\w%-])[^"'`\n]*["'`]/, code)) {
+        if (insideLogCall(code, m.index, stack)) continue;
         let tracked = trackingClass.test(m[0]);
         const call = callHolding(callScopes, m.index, upperState);
         if (call) {
@@ -7266,6 +7267,7 @@ const rules = [
       if (stack === "js" || stack === "web") {
         const trackState = { next: 0 };
         for (const m of matches(/["'`][^"'`\n]*(?<![\w-])(?:tw-)?tracking-(?:(?:wide|wider|widest)(?![\w%-])|\[(?:0?\.(?:0[5-9]|[1-9])|[1-9])[^\]]*\])[^"'`\n]*["'`]/, code)) {
+        if (insideLogCall(code, m.index, stack)) continue;
           if (/(?<![\w-])(?:tw-)?uppercase(?![\w%-])/.test(m[0]) || /(?<![\w-])(?:tw-)?text-(?:xl|[2-9]xl)(?![\w-])/.test(m[0])) continue;
           // The call was reported above with its uppercase string.
           const call = callHolding(callScopes, m.index, trackState);
