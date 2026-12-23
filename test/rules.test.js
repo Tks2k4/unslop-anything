@@ -587,6 +587,12 @@ test("transition-all does not read a Svelte transition directive as transition: 
   assert.deepStrictEqual(rule("<style>\n.a { transition: color .3s,\n    all .3s }\n</style>"), [2]);
 });
 
+test("nested-cards reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "settings.component.html", { kind: "web" }).filter((f) => f.rule === "nested-cards").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div class="tw-rounded-xl tw-border tw-p-6 tw-shadow">\n  <div class="tw-rounded-xl tw-border tw-p-6 tw-shadow">x</div>\n</div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div class="tw-rounded-xl tw-border tw-p-6 tw-shadow-none">\n  <div class="tw-rounded-xl tw-border tw-shadow-none">x</div>\n</div>\n'), []);
+});
+
 test("nested-cards does not read card names inside strings as cards", () => {
   const rule = (src, file) => linesFor("nested-cards", src, file);
   assert.deepStrictEqual(rule("<Card>{'<Card>'}</Card>", "a.tsx"), []);
