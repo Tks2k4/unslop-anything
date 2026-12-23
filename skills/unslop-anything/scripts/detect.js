@@ -5592,10 +5592,10 @@ const rules = [
         return twCssAccent.test(value.replace(/!important/i, "").trim());
       };
       const twAccent = (text) => {
-        const tw = /(?<![\w-])(?:[\w-]+:){0,8}bg-(?:(?:indigo|violet|purple)-[5-7]00|\[(#[\da-fA-F]{3,8}|(?:rgba?|hsla?|oklch)\([^\]\s]+\))\])(?![\w-])/.exec(text);
+        const tw = /(?<![\w-])(?:[\w-]+:){0,8}(?:tw-)?bg-(?:(?:indigo|violet|purple)-[5-7]00|\[(#[\da-fA-F]{3,8}|(?:rgba?|hsla?|oklch)\([^\]\s]+\))\])(?![\w-])/.exec(text);
         if(!tw || (tw[1] && !accent(tw[1].replace(/_/g, " ")))) return null;
 
-        if(/(?<![\w-])(?:bg-(?:gradient|linear|radial|conic)|from|via|to)-|(?<![\w-])blur-/.test(text)) return null;
+        if(/(?<![\w-])(?:tw-)?(?:bg-(?:gradient|linear|radial|conic)|from|via|to)-|(?<![\w-])(?:tw-)?blur-/.test(text)) return null;
 
         return tw;
       };
