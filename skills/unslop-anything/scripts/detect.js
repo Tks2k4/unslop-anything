@@ -2952,6 +2952,21 @@ function cachedLineStart(code, index, prev) {
   return code.lastIndexOf("\n", index) + 1;
 }
 
+// Kotlin's check(), require(), checkNotNull() and requireNotNull() take their message as a trailing
+// lambda, check(ok) { "..." }, and it only ever reaches the exception they throw
+function trackKotlinLambda(code, start, i, open) {
+  if(code[i] === "}") {
+    open.pop();
+    return;
+  }
+
+  const from = Math.max(start, i - 200);
+  const call = /(?:check|require|checkNotNull|requireNotNull)\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*$/.exec(code.slice(from, i));
+  const at = call ? from + call.index : -1;
+  // the name is read in the whole source, and fun check(...) { is a declaration, not a message
+  open.push(at !== -1 && !/[\w$.]/.test(code[at - 1] ?? "") && !/\bfun\s+$/.test(code.slice(Math.max(0, at - 40), at)));
+}
+
 function insideLogCall(code, index, stack, reach = 20) {
   const prev = logCallScan;
   const lineStart = cachedLineStart(code, index, prev);
@@ -2991,6 +3006,10 @@ function insideLogCall(code, index, stack, reach = 20) {
       open.push(calls.test(before) || Boolean(STACK_LOG_CALLS[stack]?.test(before)));
     }
     else if (c === ")") open.pop();
+
+    if(!quote && stack === "kotlin" && (c === "{" || c === "}")) {
+      trackKotlinLambda(code, start, i, open);
+    }
   }
 
   const scan = { code, stack, start, pos: i, open, quote, escapes, index, lineStart, lastTick };
