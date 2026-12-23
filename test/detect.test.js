@@ -14598,6 +14598,18 @@ test("invented-stat skips percentages in <option> and <button> (issue #667)", ()
   assert.deepStrictEqual(lines('<div className="stat">98%</div>\n<span>10k+</span>\n<p>$2.5M</p>\n<dd>99.9%</dd>\n<button-stat>98%</button-stat>\n<Button.Stat>98%</Button.Stat>\n', "Stats.tsx"), [1, 2, 3, 4, 5, 6]);
 });
 
+test("invented-stat skips a select option whose label repeats its value", () => {
+  const lines = (src) => scanSource(src, "constants.js").filter((f) => f.rule === "invented-stat").map((f) => f.line);
+  const sizes = 'export const COMPANY_SIZE_OPTIONS = [\n  { value: "500+", label: "500+" },\n  { value: "10k+", label: "10k +" },\n  { label: "10k+", value: "10k+" },\n  { "value": "1M+", "label": "1M+" },\n  { value: "50%", meta: {}, label: "50%" },\n];\n';
+  assert.deepStrictEqual(lines(sizes), []);
+  // a stat tile's label names what was counted, so it is still read
+  assert.deepStrictEqual(lines('const stats = [\n  { label: "Reviews", value: "1.2k" },\n  { value: "98%", label: "Uptime" },\n];\n'), [2, 3]);
+  assert.deepStrictEqual(lines('const stats = [\n  { value: "98%", label: "98% uptime" },\n  { value: "500+" },\n];\n'), [2, 3]);
+  // only the object's own label counts, and only when the whole label is that string
+  assert.deepStrictEqual(lines('const stats = [\n  { value: "500+", meta: { label: "500+" }, label: "Teams" },\n  { value: "500+", label: "500+" + " teams" },\n];\n'), [2, 3]);
+});
+
+
 test("clickable-div reads Livewire's wire:click on a div (issue #781)", () => {
   const rulesFor = (src, file = "resources/views/livewire/plans.blade.php") => scanSource(src, file).map((f) => `${f.rule}:${f.line}`);
   // The issue's repro: the handler on a card and on a row, with a modifier.

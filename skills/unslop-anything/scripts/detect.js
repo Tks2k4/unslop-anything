@@ -1296,6 +1296,34 @@ function isEmptyBackdrop(code, name, end, own) {
   return closing.test(code.slice(end + 1));
 }
 
+// A select option, { value: "500+", label: "500+" }: its own label repeats the value, where a stat
+// tile's label names what was counted. Only the object's top-level label counts, and only when the
+// whole label is one string.
+function isOptionValue(code, at, text) {
+  const from = Math.max(0, at - 2000);
+  const rel = unmatchedOpen(code.slice(from, at));
+  if(rel === -1) {
+    return false;
+  }
+
+  const open = from + rel;
+  const close = closeIndex(code, open);
+  if(close === -1) {
+    return false;
+  }
+
+  let own = code.slice(open + 1, close - 1);
+  for(let prev = ""; prev !== own;) {
+    prev = own;
+    own = own.replace(/\{[^{}]*\}|\[[^[\]]*\]/g, "");
+  }
+
+  const label = /(?<![\w$-])(["']?)label\1\s*:\s*(["'`])([^"'`\n]*)\2\s*(?:,|$)/.exec(own);
+  const flat = (str) => str.replace(/\s+/g, "");
+
+  return label !== null && flat(label[3]) === flat(text);
+}
+
 const STACCATO_SLOGAN = /^(?:\p{Lu}[\p{Ll}'’-]+[.!]\s+){2,4}\p{Lu}[\p{Ll}'’-]+[.!]$/u;
 const STACCATO_CAPS = /^(?:\p{Lu}[\p{Lu}'’-]+[.!]\s+){2,4}\p{Lu}[\p{Lu}'’-]+[.!]$/u;
 
@@ -9889,6 +9917,10 @@ const rules = [
             continue;
           }
         }
+        if(m[2] && /^["']?value/.test(m[0]) && isOptionValue(code, m.index, m[0].slice(m[0].lastIndexOf(m[2], m[0].length - 2) + 1, -1))) {
+          continue;
+        }
+
         // Text("100%").hidden() is never shown: it only reserves the width of the widest value
         if(stack === "swift" && /^Text\(/.test(m[0])) {
           hiddenView.lastIndex = m.index + m[0].length;
