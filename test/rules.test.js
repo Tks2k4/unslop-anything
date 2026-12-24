@@ -924,6 +924,17 @@ test("narrated-ui reads a control placed on the left or right", () => {
   }
 });
 
+test("reassurance-note reads an escaped apostrophe or one written as an HTML entity", () => {
+  const lines = (src, file = "signup.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "reassurance-note").map((f) => f.line);
+  assert.deepStrictEqual(lines('<small className="form-text text-muted">We&apos;ll never share your email with anyone else.</small>\n'), [1]);
+  assert.deepStrictEqual(lines("<small>We&#39;ll never share your email with anyone else.</small>\n", "signup.html"), [1]);
+  assert.deepStrictEqual(lines("<small>We&rsquo;ll never share your email with anyone else.</small>\n", "signup.html"), [1]);
+  // Android string resources and single-quoted Dart or JS strings escape the apostrophe
+  assert.deepStrictEqual(lines('<resources>\n  <string name="email_note">We\\\'ll never share your email with anyone else.</string>\n</resources>\n', "res/values/strings.xml"), [2]);
+  assert.deepStrictEqual(lines("Text('We\\'ll never share your email with anyone else.')\n", "signup.dart"), [1]);
+  assert.deepStrictEqual(lines("<small>We&APOS;ll never share your email with anyone else.</small>\n", "signup.html"), []);
+});
+
 test("reassurance-note flags a line made only of boilerplate reassurance", () => {
   assert.deepStrictEqual(linesFor("reassurance-note", '<button>Start trial</button>\n<p className="text-xs">No credit card required.</p>\n', "Hero.tsx"), [2]);
   for (const src of [
