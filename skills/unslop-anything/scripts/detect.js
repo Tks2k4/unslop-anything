@@ -1768,6 +1768,31 @@ function ownTagAttributeScanner(text, from) {
   };
 }
 
+// Whether `text` ends inside the class or className value of a tag that is still open. The tag is
+// found from its opener, so a `<` inside a value or a comparison is not one, and the class has to be
+// the tag's own attribute, not text in another value or in a {...} expression.
+function endsInOwnClassValue(text) {
+  const opener = [...matches(/<[A-Za-z_$][\w$.:-]*(?=[\s/>])/, text)].pop();
+  if(!opener) {
+    return false;
+  }
+
+  const attrs = text.slice(opener.index);
+  const cls = /\sclass(?:Name)?\s*=\s*\{?\s*(?:"[^"]*|'[^']*|`[^`]*)$/.exec(attrs);
+  if(!cls) {
+    return false;
+  }
+
+  let owned = false;
+  const end = walkTag(attrs, opener[0].length, (i, quote) => {
+    if(i === cls.index) {
+      owned = quote === null;
+    }
+  });
+
+  return end === -1 && owned;
+}
+
 // The first match of `re` in a tag's attribute text that is the tag's own attribute, not text inside
 // another attribute's quoted value or a `{...}` expression, or null.
 function ownTagAttribute(attrs, re) {
@@ -10115,8 +10140,12 @@ const rules = [
         // A phrase inside a class value is an identifier, not copy (#1270 review), and it can
         // carry a space, which the check above does not cover.
         // Only a JSX/HTML attribute counts: `const className = "revolutionary platform"` is a
-        // variable, and the phrase it holds is still copy (#1270 review).
-        if (/<[^<>]*\sclass(?:Name)?\s*=\s*\{?\s*(?:"[^"]*|'[^']*|`[^`]*)$/.test(before)) continue;
+        // variable, and the phrase it holds is still copy (#1270 review). The tag can open on an
+        // earlier line when Prettier puts each attribute on its own.
+        if(endsInOwnClassValue(back)) {
+          continue;
+        }
+
         hits.push(m.index);
       }
       return hits;
