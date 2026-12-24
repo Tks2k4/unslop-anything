@@ -2877,7 +2877,7 @@ const SKELETON_TOKEN = /(?<![^\s"'`])bg-emphasis(?![^\s"'`])/;
 function hasSkeletonBg(text) {
   return SKELETON_BG.test(text) || SKELETON_TOKEN.test(text);
 }
-const PULSE_OWN_BG = /(?<![\w-])bg-(?!(?:fixed|local|scroll|clip|origin|repeat|no-repeat|auto|cover|contain|center|top|bottom|left|right|none|gradient|linear|radial|conic|blend|opacity|size|position|attachment)(?!\w)|\[url\()[\w[]/;
+const PULSE_OWN_BG = /(?<![\w-])(?:tw-)?bg-(?!(?:fixed|local|scroll|clip|origin|repeat|no-repeat|auto|cover|contain|center|top|bottom|left|right|none|gradient|linear|radial|conic|blend|opacity|size|position|attachment)(?!\w)|\[url\()[\w[]/;
 // A class string literal and nothing else: quotes of another kind inside it are fine
 // ("before:content-['']"), and a template literal with ${...} is not plain.
 const PLAIN_STRING = /^\s*(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\$]|\\.|\$(?!\{))*`)\s*$/;
@@ -2910,13 +2910,13 @@ function skeletonCallArgs(code, call) {
 function isSkeletonPulse(code, m, file, call) {
   // An arbitrary value that starts with the pulse keyframe (animate-[pulse_2s_infinite]) is the
   // same pulse as animate-pulse (#1202).
-  if (!/(?<![\w/-])animate-(?:pulse\b|\[pulse[_\]])/.test(m[0])) return false;
+  if (!/(?<![\w/-])(?:tw-)?animate-(?:pulse\b|\[pulse[_\]])/.test(m[0])) return false;
   // Only the pulse is a loading state: another animation in the same string (hover:animate-ping)
   // still counts. animate-spin and animate-none are not flagged by either rule anyway.
-  if (/(?<![\w/-])animate-(?:\[(?!(?:pulse|spin)[_\]])|(?!(?:pulse|spin|none)\b)[\w-]+(?![\w./-]))/.test(m[0])) return false;
+  if (/(?<![\w/-])(?:tw-)?animate-(?:\[(?!(?:pulse|spin)[_\]])|(?!(?:pulse|spin|none)\b)[\w-]+(?![\w./-]))/.test(m[0])) return false;
   // A comma outside parentheses starts a second animation (animate-[pulse_2s_infinite,bounce_1s_infinite]):
   // only a pulse-only value is a skeleton. Commas inside cubic-bezier(...) do not count.
-  if (/(?<![\w/-])animate-\[[^\]\s"'`]*,/.test(m[0].replace(/\([^)]*\)/g, "()"))) return false;
+  if (/(?<![\w/-])(?:tw-)?animate-\[[^\]\s"'`]*,/.test(m[0].replace(/\([^)]*\)/g, "()"))) return false;
   if (hasSkeletonBg(m[0]) || /skeleton/i.test(m[0])) return true;
   // The neutral color may sit in another string of the same call: cn("h-4 animate-pulse", "bg-muted").
   // Only when the pulse string has no background color of its own: in cn("bg-gray-300", "animate-pulse
@@ -8762,9 +8762,10 @@ const rules = [
       // Guard token boundaries so hyphenated names, CSS custom properties, URL paths and
       // filenames (`react-animate-height`, `--animate-duration`, `/docs/animate-on-scroll`,
       // `animate-hero.svg`) stay quiet while real `animate-*` classes and variants still match.
+      // A tw- prefix counts too (tw-animate-bounce), but tw-animate-css is the package, not a class.
       const calls = tailwindCallScopes(code);
       const callState = { next: 0 };
-      for (const m of matches(new RegExp(String.raw`["'\`][^"'\`\n]*(?<![\w/-])animate-(?:${STILL_ANIMATE}[\w-]+(?![\w./-])|\[[^\s"'\`\]]+\])[^"'\`\n]*["'\`]`), code)) {
+      for (const m of matches(new RegExp(String.raw`["'\`][^"'\`\n]*(?<![\w/-])(?:tw-(?!animate-css(?![\w-])))?animate-(?:${STILL_ANIMATE}[\w-]+(?![\w./-])|\[[^\s"'\`\]]+\])[^"'\`\n]*["'\`]`), code)) {
         const call = callHolding(calls, m.index, callState);
         if (call && call[2] === undefined) call[2] = /(?<![\w/-])motion-(?:safe|reduce):/.test(code.slice(call[0], call[1]));
         if (call ? call[2] : /(?<![\w/-])motion-(?:safe|reduce):/.test(m[0])) continue;
@@ -8775,7 +8776,7 @@ const rules = [
       // A Tailwind v3 sheet applies the animation from a class: @apply animate-bounce
       // has no motion-safe: or motion-reduce: variant on its line, and reads like the
       // same class in a className. A spinner and a skeleton keep their exemption.
-      const applyAnim = new RegExp(String.raw`(?<![\w/-])animate-(?:${STILL_ANIMATE}[\w-]+(?![\w./-])|\[[^\s\]"'\`]+\])`);
+      const applyAnim = new RegExp(String.raw`(?<![\w/-])(?:tw-(?!animate-css(?![\w-])))?animate-(?:${STILL_ANIMATE}[\w-]+(?![\w./-])|\[[^\s\]"'\`]+\])`);
       for (const m of applyDirectives(code, stack)) {
         if (!applyAnim.test(m[0])) continue;
         if (/(?<![\w/-])motion-(?:safe|reduce):/.test(m[0])) continue;
@@ -8785,7 +8786,7 @@ const rules = [
       }
 
       if(stack !== "css") {
-        for(const m of matches(new RegExp(String.raw`(?<=[\s<])(?:class:|\[class\.)animate-(?:${STILL_ANIMATE}[\w-]+|\[[^\s"'\`\]]+\])`), code)) {
+        for(const m of matches(new RegExp(String.raw`(?<=[\s<])(?:class:|\[class\.)(?:tw-)?animate-(?:${STILL_ANIMATE}[\w-]+|\[[^\s"'\`\]]+\])`), code)) {
           if(isSkeletonPulse(code, m, file)) continue;
 
           hits.push(m.index);
