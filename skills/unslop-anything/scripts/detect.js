@@ -5929,7 +5929,8 @@ const rules = [
         }
 
         const inActionTag = (at) => {
-          const winStart = Math.max(0, at - 300);
+          // as far back as ownerTag reads, so a long onClick handler before the class still has its button
+          const winStart = Math.max(0, at - 1000);
           const before = inline.slice(winStart, at);
           const owner = [...matches(/<(button|Button|a|Link|NuxtLink|RouterLink|router-link|nuxt-link)(?=[\s/>])/, before)].pop();
           if(!owner) return false;

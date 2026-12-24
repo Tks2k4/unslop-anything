@@ -1772,6 +1772,14 @@ test("default-accent flags Tailwind's indigo or violet as the accent, once per f
   assert.deepStrictEqual(linesFor("default-accent", page, "index.html"), [1]);
 });
 
+test("default-accent reads a button whose long onClick handler comes before its class", () => {
+  const handler = "onClick={() => {\n" + "  const value = parseInt(customValue, 10);\n  if (value > 0) {\n    handleSelectDelay(value);\n    setCustomValue('');\n    setOpen(false);\n    track('delay_custom', { value });\n  }\n".split("\n").map((l) => " ".repeat(18) + l).join("\n") + "}}";
+  const src = `<button\n  ${handler}\n  className="h-8 rounded bg-[#612BD3] text-white"\n>\n  Set\n</button>\n`;
+  assert.deepStrictEqual(linesFor("default-accent", src, "Delay.tsx"), [src.split("\n").findIndex((l) => l.includes("className")) + 1]);
+  // the class of a tag after a closed button is not the button's
+  assert.deepStrictEqual(linesFor("default-accent", `<button\n  ${handler}\n>\n  Set\n</button>\n<div className="h-8 bg-[#612BD3]" />\n`, "Delay.tsx"), []);
+});
+
 test("default-accent reads a button in a js file's style block (issue #621)", () => {
   // The same rule in a .css file reports; a <style> block in a .tsx file did not.
   assert.ok(flags("default-accent", "<style>.btn { background: #6366f1; }</style>", "A.tsx"));
