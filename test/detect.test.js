@@ -8138,6 +8138,20 @@ test("tracked-caps-label does not read a percent sign after the uppercase token"
   assert.deepStrictEqual(rulesFor('<span className="uppercase tracking-widest">New</span>\n'), ["tracked-caps-label"]);
 });
 
+test("tracked-caps-label leaves an uppercase heading at text-xl and up alone, as for typed capitals", () => {
+  const lines = (src) => scanSource(src, "Header.tsx", { kind: "web" }).filter((f) => f.rule === "tracked-caps-label").map((f) => f.line);
+  assert.deepStrictEqual(lines('<h1 className="font-heading text-3xl tracking-wide uppercase lg:text-4xl">Media library</h1>\n'), []);
+  assert.deepStrictEqual(lines('<h2 className="text-[48px] tracking-widest uppercase">Launch</h2>\n'), []);
+  assert.deepStrictEqual(lines('<h2 className="sm:text-[14px] text-[length:48px] tracking-widest uppercase">Launch</h2>\n'), []);
+  assert.deepStrictEqual(lines('<h1 className={cn("text-4xl uppercase", "tracking-wide")}>Launch</h1>\n'), []);
+  // a small label still reports
+  assert.deepStrictEqual(lines('<span className="text-xs tracking-wider uppercase">New</span>\n'), [1]);
+  assert.deepStrictEqual(lines('<span className="text-[12px] tracking-wider uppercase">New</span>\n'), [1]);
+  assert.deepStrictEqual(lines('<p className="text-lg tracking-wide uppercase">New</p>\n'), [1]);
+  // a size behind an interaction variant is not the size at rest
+  assert.deepStrictEqual(lines('<span className="text-xs uppercase tracking-wide hover:text-3xl">New</span>\n'), [1]);
+});
+
 test("tracked-caps-label reads a prop string spacing", () => {
   const rulesFor = (src) => scanSource(src, "a.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('<Text textTransform="uppercase" letterSpacing="0.1em">Features</Text>\n'), ["tracked-caps-label"]);

@@ -962,6 +962,20 @@ function loadingDot(code, index, classes) {
   return Boolean(next) && delay.test(next[0]) && bare(next[0]) === bare(classes);
 }
 
+// Text at text-xl and up, or over 16px, is a heading, not a small label.
+// A size behind hover: or focus: only shows on interaction, so the label is small at rest.
+function largeTextClass(classes) {
+  classes = restingClasses(classes);
+  if(/(?<![\w-])(?:tw-)?text-(?:xl|[2-9]xl)(?![\w-])/.test(classes)) {
+    return true;
+  }
+
+  // any size counts, so a smaller sm: size listed first doesn't hide the base one; text-[length:48px] too
+  const sizes = [...classes.matchAll(/(?<![\w-])(?:tw-)?text-\[(?:length:)?(\d+(?:\.\d+)?)px\](?![\w-])/g)];
+
+  return sizes.some((px) => +px[1] > 16);
+}
+
 function lineStarts(text) {
   const starts = [0];
   for (let i = 0; i < text.length; i++) if (text[i] === "\n") starts.push(i + 1);
@@ -7630,6 +7644,11 @@ const rules = [
           }
           if (tracked) splitCalls.add(call[0]);
         }
+        // a heading at text-xl and up is not a small label, as for capitals typed with tracking below
+        if(tracked && largeTextClass(call ? code.slice(call[0], call[1]) : m[0])) {
+          continue;
+        }
+
         if (tracked) {
           // Small tracked capitals are the standard style for table column
           // headers, not a section eyebrow (#500). The opening tag that owns
@@ -7650,12 +7669,10 @@ const rules = [
         const trackState = { next: 0 };
         for (const m of matches(/["'`][^"'`\n]*(?<![\w-])(?:tw-)?tracking-(?:(?:wide|wider|widest)(?![\w%-])|\[(?:0?\.(?:0[5-9]|[1-9])|[1-9])[^\]]*\])[^"'`\n]*["'`]/, code)) {
         if (insideLogCall(code, m.index, stack)) continue;
-          if (/(?<![\w-])(?:tw-)?uppercase(?![\w%-])/.test(m[0]) || /(?<![\w-])(?:tw-)?text-(?:xl|[2-9]xl)(?![\w-])/.test(m[0])) continue;
+          if (/(?<![\w-])(?:tw-)?uppercase(?![\w%-])/.test(m[0]) || largeTextClass(m[0])) continue;
           // The call was reported above with its uppercase string.
           const call = callHolding(callScopes, m.index, trackState);
           if (call && splitCalls.has(call[0])) continue;
-          const px = /(?<![\w-])(?:tw-)?text-\[(\d+(?:\.\d+)?)px\](?![\w-])/.exec(m[0]);
-          if (px && +px[1] > 16) continue;
           const owner = ownerTag(code, m.index);
           const name = owner ? /^<([A-Za-z][\w:.-]*)/.exec(owner)?.[1] : null;
           if (!name || /^(?:th|TableHead)$/.test(name) || /\/>$/.test(owner)) continue;
