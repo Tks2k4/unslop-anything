@@ -3270,6 +3270,19 @@ test("clickable-div leaves a file of unclosed tags in linear time (issue #1562 f
   assert.ok(!found('<button onClick={go}>x</button>\n').includes("clickable-div"));
 });
 
+test("decorative-pulse and reduced-motion read a loading ellipsis written as an HTML entity", () => {
+  const rules = (src) => scanSource(src, "summary.tsx", { kind: "web" }).map((f) => f.rule).filter((r) => r === "decorative-pulse" || r === "reduced-motion");
+  assert.deepStrictEqual(rules('<p className="animate-pulse text-sm">Generating your summary&hellip;</p>\n'), []);
+  assert.deepStrictEqual(rules('<p className="animate-pulse text-sm">Generating your summary&#8230;</p>\n'), []);
+  // entity names are case-sensitive, so this is not an ellipsis
+  assert.deepStrictEqual(rules('<p className="animate-pulse text-sm">Generating your summary&HELLIP;</p>\n').includes("decorative-pulse"), true);
+  assert.deepStrictEqual(rules('<p className="animate-pulse text-sm">Generating your summary&HELLIP;…</p>\n'), []);
+  // the blanked spelling keeps its length, so the ellipsis stays outside the window
+  assert.deepStrictEqual(rules(`<p className="animate-pulse text-sm">Loading ${"x".repeat(36)} &HELLIP;…</p>\n`).includes("decorative-pulse"), true);
+  // no loading text, still a decorative pulse
+  assert.deepStrictEqual(rules('<p className="animate-pulse text-sm">Your summary</p>\n').includes("decorative-pulse"), true);
+});
+
 test("decorative-pulse reads a long stylesheet line with no braces in linear time (issue #609)", () => {
   const pulse = rules.find((r) => r.id === "decorative-pulse");
   const find = (code) => pulse.find({ code: blankComments(code, "css"), stack: "css", file: "a.css" });
