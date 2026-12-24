@@ -1253,6 +1253,38 @@ test("the copy rules read a string literal written as a child", () => {
   }
 });
 
+test("the copy rules read toast and dialog messages", () => {
+  for (const [rule, src, file] of [
+    ["em-dash", 'toast.success("Saved \u2014 you can close this tab");', "Settings.tsx"],
+    ["reassurance-note", 'toast("No credit card required");', "Pricing.tsx"],
+    ["staccato-slogan", 'this.$toast.info("Plan. Track. Ship.");', "Hero.vue"],
+    ["narrated-ui", 'message.warning("Fill in the form below to continue");', "Signup.tsx"],
+    ["em-dash", 'Alert.alert("Saved", "Your notes are synced \u2014 even offline");', "Notes.tsx"],
+    ["reassurance-note", 'window.alert("Cancel anytime");', "Billing.js"],
+    ["em-dash", '.alert("Sync failed \u2014 try again", isPresented: $failed) {}', "NotesView.swift"],
+    ["reassurance-note", '.confirmationDialog("Cancel anytime", isPresented: $show) {}', "BillingView.swift"],
+    ["narrated-ui", 'Alert.alert(title, "Tap the button below to retry");', "Notes.tsx"],
+    ["reassurance-note", 'Alert.alert(t("billing.title"), "No credit card required");', "Billing.tsx"],
+    ["reassurance-note", 'Alert.alert(isError ? "Error" : "Done", "No credit card required");', "Billing.tsx"],
+    ["reassurance-note", 'Alert.alert(getTitle(user()), "No credit card required");', "Billing.tsx"],
+    ["em-dash", "toast(`Use \\${name} here \u2014 then retry`);", "Notes.tsx"],
+    ["em-dash", 'toast.success("Use ${name} here \u2014 then retry");', "Notes.tsx"],
+  ]) {
+    assert.ok(flags(rule, src, file), src);
+  }
+
+  for (const [rule, src] of [
+    ["em-dash", "toast.success(`Saved ${count} notes \u2014 nice`);"],
+    ["em-dash", "toast.error(t(\"saved\"));"],
+    ["reassurance-note", "Alert.alert(title, message);"],
+    ["reassurance-note", 'showAlert("No credit card required");'],
+    ["reassurance-note", 'toast("No credit card required".replace("No", "Some"));'],
+    ["em-dash", 'toast(status === "Saved \u2014 done" ? "Saved" : "Failed");'],
+  ]) {
+    assert.ok(!flags(rule, src, "Notes.tsx"), src);
+  }
+});
+
 test("heavy-weight reads a 900 weight in a styled-components, emotion or styled-jsx template", () => {
   for(const src of [
     "const Title = styled.h1`\n  font-size: 48px;\n  font-weight: 900;\n`;\n",

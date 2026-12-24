@@ -5404,8 +5404,29 @@ function readUiTextRuns(code, stack) {
       runs.push({ start: m.index + m[0].lastIndexOf(text), text, tag: null, kind: re === UI_TEXT_KEY ? "key" : "literal", escapes });
     }
   }
+
+  for(const m of matches(UI_TEXT_MESSAGE, code)) {
+    // the first string opens the call's arguments and the second closes the match
+    const first = m.index + m[0].indexOf(m[1]) + 1;
+    const second = m.index + m[0].length - (m[4] ?? "").length - 1;
+    for(const [quote, text, start] of [[m[1], m[2], first], [m[3], m[4], second]]) {
+      // only a template literal substitutes ${...}, and \${ is shown as written
+      if(text === undefined || (quote === "`" && /(?<!\\)\$\{/.test(text)) || !/\p{L}/u.test(text)) {
+        continue;
+      }
+
+      runs.push({ start, text, tag: null, kind: "literal", escapes: true });
+    }
+  }
+
   return runs.sort((a, b) => a.start - b.start);
 }
+
+// a toast or a dialog shows its first string and its second: toast.success("..."), Alert.alert("Title", "Message"),
+// this.$confirm("...", "..."), message.error("...") and SwiftUI's .alert("...") or .confirmationDialog("...")
+// Each string must be the whole argument. A title that is any other expression (a variable, t("..."), a ternary)
+// is stepped over to its comma, so the message after it is still read.
+const UI_TEXT_MESSAGE = /(?<![\w$])\$?(?:(?:toast|message|ElMessage)\.(?:success|error|info|warning|loading)|toast|alert|confirm|confirmationDialog)\s*\(\s*(?:(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1(?=\s*[,)])|(?:[^,()"'`]|\((?:[^()]|\([^()]{0,200}\)){0,200}\)|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'){1,300}(?=\s*,))(?:\s*,\s*(["'`])((?:(?!\3)[^\\\n]|\\.)*)\3(?=\s*[,)]))?/g;
 
 // #1352: a layout's android:text is shown text; @string/... and @{...} bindings are not copy
 function androidTextRuns(code) {
