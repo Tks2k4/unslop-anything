@@ -2753,6 +2753,15 @@ test("slop-gradient reads oklch() and oklab() stops", () => {
   assert.deepStrictEqual(lines('<div className="bg-linear-to-r from-[oklch(0.7_0.15_180)] to-white" />\n'), []);
 });
 
+test("slop-gradient reads the classes before a template literal's wrapped ${", () => {
+  const lines = (src) => scanSource(src, "Hero.tsx").filter((f) => f.rule === "slop-gradient").map((f) => f.line);
+  // Prettier's output for a long className with a conditional part
+  assert.deepStrictEqual(lines('<div\n  className={`bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 p-8 ${\n    compact ? "py-4" : "py-12"\n  }`}\n/>\n'), [2]);
+  // a neutral gradient stays quiet, also when an expression on the same line names a purple stop
+  assert.deepStrictEqual(lines('<div\n  className={`bg-gradient-to-r from-slate-100 to-slate-200 ${/from-indigo-500/.test(previous)} ${\n    compact ? "py-4" : "py-12"\n  }`}\n/>\n'), []);
+  assert.deepStrictEqual(lines('<div\n  className={`bg-gradient-to-r from-slate-100 to-slate-200 p-8 ${\n    compact ? "py-4" : "py-12"\n  }`}\n/>\n'), []);
+});
+
 test("slop-gradient reads Tailwind v4 bare bg-radial and bg-conic (issue #401)", () => {
   const lines = (src) => scanSource(src, "Hero.tsx").filter((f) => f.rule === "slop-gradient").map((f) => f.line);
   const src = [
