@@ -6587,6 +6587,16 @@ test("glow-shadow flags a React Native boxShadow array of objects with a glow co
   }
 });
 
+test("hover-scale reads the tw- class prefix", () => {
+  const lines = (src, file = "report-card.component.html") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "hover-scale").map((f) => f.line);
+  assert.deepStrictEqual(lines('<a class="tw-block tw-rounded-xl tw-transition-all hover:tw-scale-105"></a>\n'), [1]);
+  // Tailwind puts the minus before the prefix
+  assert.deepStrictEqual(lines('<div class="hover:-tw-translate-y-1"></div>\n'), [1]);
+  assert.deepStrictEqual(lines(".card:hover { @apply tw-scale-105; }\n", "a.css"), [1]);
+  assert.deepStrictEqual(lines('<div class="hover:tw-scale-100"></div>\n'), []);
+  assert.deepStrictEqual(lines('<div class="hover:tw-translate-y-1"></div>\n'), []);
+});
+
 test("hover-scale leaves a class named in a log call alone", () => {
   const rules = (src) => scanSource(src, "A.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rules('console.log("hover:scale-105")\n'), []);
