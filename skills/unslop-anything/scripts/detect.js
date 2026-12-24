@@ -9174,7 +9174,7 @@ const rules = [
           (name === "@click" || name === "x-on:click") && /\.(?:outside|away)(?![\w-])/.test(modifiers);
         if (handlers.every(clickedElsewhere)) continue;
         // A pointer cursor or a button role says it is a click target all the same, such as a dialog's trigger.
-        const clickTarget = /(?<![\w-])cursor-pointer(?![\w-])|(?<![\w-])cursor\s*:\s*["']?pointer|(?<![\w-])role\s*=\s*\{?\s*["']button/.test(tag);
+        const clickTarget = /(?<![\w-])(?:tw-)?cursor-pointer(?![\w-])|(?<![\w-])cursor\s*:\s*["']?pointer|(?<![\w-])role\s*=\s*\{?\s*["']button/.test(tag);
         if(!clickTarget && onlyStopsEvent(tag, m[0].length, handlers.length, code, m.index, end)) {
           continue;
         }
