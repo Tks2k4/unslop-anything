@@ -7617,13 +7617,20 @@ const rules = [
         // Issue #1205: the brace form {"uppercase"} too, and Chakra's named
         // spacing steps wide, wider and widest, as Tailwind's tracking-wide* count.
         for (const m of matches(/(?<![\w$-])textTransform\s*=\s*(?:["']uppercase["']|\{\s*(["'`])uppercase\1\s*\})/g, code)) {
-          const around = code.slice(Math.max(0, m.index - 200), m.index + 200);
-          if (/(?<![\w$-])letterSpacing\s*=\s*(?:(["'])(?:(?:0?\.(?:0[5-9]|[1-9])\d*|[1-9][\d.]*)r?em|[1-9][\d.]*px|wide|wider|widest)\1|\{\s*(["'`])(?:(?:0?\.(?:0[5-9]|[1-9])\d*|[1-9][\d.]*)r?em|[1-9][\d.]*px|wide|wider|widest)\2\s*\})/.test(around)) hits.push(m.index);
+          // the props of the same element only, however many sit between them
+          const tag = ownerTag(code, m.index, true) || "";
+          // a prop of this tag, not text in another prop's string or a nested element
+          if(ownTagAttribute(tag, /(?<![\w$-])letterSpacing\s*=\s*(?:(["'])(?:(?:0?\.(?:0[5-9]|[1-9])\d*|[1-9][\d.]*)r?em|[1-9][\d.]*px|wide|wider|widest)\1|\{\s*(["'`])(?:(?:0?\.(?:0[5-9]|[1-9])\d*|[1-9][\d.]*)r?em|[1-9][\d.]*px|wide|wider|widest)\2\s*\})/)) {
+            hits.push(m.index);
+          }
         }
         // Mantine's style props abbreviate the same pair: tt="uppercase" lts="0.1em".
         for (const m of matches(/(?<![\w-])tt\s*=\s*(?:["']uppercase["']|\{\s*(["'`])uppercase\1\s*\})/g, code)) {
-          const around = code.slice(Math.max(0, m.index - 200), m.index + 200);
-          if (/(?<![\w-])lts\s*=\s*(?:(["'])(?:(?:0?\.(?:0[5-9]|[1-9])\d*|[1-9][\d.]*)r?em|[1-9][\d.]*px)\1|\{\s*(["'`])(?:(?:0?\.(?:0[5-9]|[1-9])\d*|[1-9][\d.]*)r?em|[1-9][\d.]*px)\2\s*\})/.test(around)) hits.push(m.index);
+          const tag = ownerTag(code, m.index, true) || "";
+          // a prop of this tag, not text in another prop's string or a nested element
+          if(ownTagAttribute(tag, /(?<![\w-])lts\s*=\s*(?:(["'])(?:(?:0?\.(?:0[5-9]|[1-9])\d*|[1-9][\d.]*)r?em|[1-9][\d.]*px)\1|\{\s*(["'`])(?:(?:0?\.(?:0[5-9]|[1-9])\d*|[1-9][\d.]*)r?em|[1-9][\d.]*px)\2\s*\})/)) {
+            hits.push(m.index);
+          }
         }
         // The kebab-case spelling of the same two properties in a CSS-in-JS
         // template. Reading only the one declaration block keeps the spacing of

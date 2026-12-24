@@ -8158,6 +8158,22 @@ test("tracked-caps-label reads Mantine tt and lts style props", () => {
   assert.deepStrictEqual(rules('<Text lts="0.1em">Overview</Text>\n'), []);
 });
 
+test("tracked-caps-label reads Chakra and Mantine spacing props from the same element only", () => {
+  const rules = (s) => scanSource(s, "Section.tsx", { kind: "web" }).filter((f) => f.rule === "tracked-caps-label").map((f) => f.line);
+  const pad = " ".repeat(24);
+  const props = ['as="h2"', 'color="gray.500"', 'fontSize="xs"', 'fontWeight="semibold"', "mb={2}", 'textTransform="uppercase"', "onClick={() => setSection(section.id)}", 'cursor="pointer"', '_hover={{ color: "gray.700" }}', 'letterSpacing="wider"'];
+  assert.deepStrictEqual(rules(`${pad}<Text\n${props.map((p) => `${pad}  ${p}`).join("\n")}\n${pad}>\n${pad}  Settings\n${pad}</Text>\n`), [7]);
+  assert.deepStrictEqual(rules(`${pad}<Text\n${props.map((p) => `${pad}  ${p.replace("textTransform", "tt").replace('letterSpacing="wider"', 'lts="0.1em"')}`).join("\n")}\n${pad}>\n${pad}  Settings\n${pad}</Text>\n`), [7]);
+  // the spacing of a sibling element is not this element's
+  assert.deepStrictEqual(rules('<Box>\n  <Text textTransform="uppercase">Plans</Text>\n  <Heading letterSpacing="wider">Pick one</Heading>\n</Box>\n'), []);
+  assert.deepStrictEqual(rules('<Box>\n  <Text tt="uppercase">Plans</Text>\n  <Title lts="0.1em">Pick one</Title>\n</Box>\n'), []);
+  // nor is spacing written inside another prop's string or a nested element
+  assert.deepStrictEqual(rules(`<Text textTransform="uppercase" title='${"x".repeat(220)} letterSpacing="wider"'>Plans</Text>\n`), []);
+  assert.deepStrictEqual(rules('<Text textTransform="uppercase" accessory={<Heading letterSpacing="wider">New</Heading>}>Plans</Text>\n'), []);
+  assert.deepStrictEqual(rules('<Text tt="uppercase" rightSection={<Title lts="0.1em">New</Title>}>Plans</Text>\n'), []);
+  assert.deepStrictEqual(rules('<Text textTransform={"uppercase"} letterSpacing={"wide"}>Plans</Text>\n'), [1]);
+});
+
 test("tracked-caps-label reads uppercase and tracking split across strings of one cn() call (issue #1143)", () => {
   const lines = (src, file = "Section.tsx") =>
     scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "tracked-caps-label").map((f) => f.line);
