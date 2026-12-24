@@ -1544,6 +1544,16 @@ test("em-dash leaves the dash Cyrillic grammar needs alone", () => {
   assert.deepStrictEqual(scanSource("<p>\n  Время — деньги,\n  fast deploys — no config\n</p>\n", "Hero.tsx").filter((f) => f.rule === "em-dash").map((f) => f.line), [3]);
 });
 
+test("em-dash reads the \\u2014 escape in Android string resources", () => {
+  const lines = (src, file = "res/values/strings.xml") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "em-dash").map((f) => f.line);
+  assert.deepStrictEqual(lines('<resources>\n  <string name="tagline">Fast \\u2014 and free</string>\n</resources>\n'), [2]);
+  assert.deepStrictEqual(lines('<resources>\n  <string-array name="steps">\n    <item>Sync \\u2014 then share</item>\n  </string-array>\n</resources>\n'), [3]);
+  assert.deepStrictEqual(lines('<TextView xmlns:android="http://schemas.android.com/apk/res/android" android:text="Fast \\u2014 and free" />\n', "res/layout/main.xml"), [1]);
+  // Cyrillic grammar and other XML files stay quiet
+  assert.deepStrictEqual(lines('<resources>\n  <string name="sale">Скидка 50% \\u2014 только</string>\n</resources>\n'), []);
+  assert.deepStrictEqual(lines("<config><note>Fast \\u2014 and free</note></config>\n", "res/xml/config.xml"), []);
+});
+
 test("em-dash leaves the dash Chinese and Japanese punctuation uses alone", () => {
   for (const [src, file] of [
     ['"report-subject" = "問題報告 — 捐款提醒";', "zh-hant.lproj/Localizable.strings"],

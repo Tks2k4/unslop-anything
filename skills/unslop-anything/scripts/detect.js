@@ -5376,7 +5376,10 @@ function readUiTextRuns(code, stack) {
     runs.push({ start: m.index + 1, text, tag, kind: "markup" });
   }
   if (stack === "xml") {
-    return [...runs, ...androidTextRuns(code)].sort((a, b) => a.start - b.start);
+    // Android's resource compiler reads \u2014 in a <string> or <item> as the character itself
+    const resources = runs.map((run) => (run.tag && /^(?:string|item)$/.test(run.tag) ? { ...run, escapes: true } : run));
+
+    return [...resources, ...androidTextRuns(code)].sort((a, b) => a.start - b.start);
   }
 
   // a string literal written as a child: <p>{"..."}</p>, or {{ "..." }} in Vue and Angular
@@ -5410,7 +5413,7 @@ function androidTextRuns(code) {
       continue;
     }
 
-    ret.push({ start: m.index + m[0].indexOf(text), text, tag: null, kind: "literal" });
+    ret.push({ start: m.index + m[0].indexOf(text), text, tag: null, kind: "literal", escapes: true });
   }
 
   return ret;
