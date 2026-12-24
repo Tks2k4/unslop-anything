@@ -4801,6 +4801,27 @@ function inWordList(before, after) {
   return Boolean(next) && !(prev[1] && (next[1] || next[2]));
 }
 
+// True when the word at `index` is a whole item of a long list of single lowercase words, like a
+// passphrase word list: inWordList on each side and 12 word items at least in the same list around it.
+// The nearest bracket before it has to open a list, so call arguments do not count.
+function inLongWordList(code, index, length) {
+  const before = code.slice(Math.max(0, index - 300), index);
+  if(!inWordList(before, code.slice(index + length, index + length + 200))) {
+    return false;
+  }
+
+  const open = Math.max(...["[", "]", "(", ")"].map((c) => before.lastIndexOf(c)));
+  if(open !== -1 && before[open] !== "[") {
+    return false;
+  }
+
+  const ahead = code.slice(index, index + 300);
+  const close = ahead.search(/[[\]()]/);
+  const list = before.slice(open + 1) + (close === -1 ? ahead : ahead.slice(0, close + 1));
+
+  return [...matches(/(["'])[a-z]+(?:-[a-z]+)*\1\s*(?=[,\]])/, list)].length >= 12;
+}
+
 function ownerTagName(code, index) {
   const from = Math.max(0, index - 2000);
   return containingTagName(code.slice(from, index + 4000), index - from);
@@ -10052,6 +10073,11 @@ const rules = [
           const after = code.slice(m.index + m[0].length, m.index + m[0].length + 2);
           if (/[/.-]/.test(code[m.index - 1] ?? "") || /^[/-]|^\.[a-z]/.test(after)) continue;
         }
+        // a word in a long list of lowercase words is data, like a passphrase word list: [..., "oops", "opal", ...]
+        if(/^(?:wh)?oops$/.test(m[0]) && inLongWordList(code, m.index, m[0].length)) {
+          continue;
+        }
+
         let start = m.index;
         while (start > 0 && m.index - start < 300 && !edge(start - 1)) start--;
         let end = m.index + m[0].length;
@@ -10108,8 +10134,7 @@ const rules = [
         // A lowercase word that is a whole string in a list of such words is data, like a
         // passphrase word list: [..., "unleash", "unless", ...]. A capitalized item, a phrase or
         // a string among call arguments is still copy.
-        if(/^[a-z]+$/.test(m[0]) && inWordList(back, code.slice(m.index + m[0].length, m.index + m[0].length + 200))
-          && [...matches(/(["'])[a-z]+(?:-[a-z]+)*\1\s*(?=[,\]])/, code.slice(Math.max(0, m.index - 300), m.index + 300))].length >= 12) {
+        if(/^[a-z]+$/.test(m[0]) && inLongWordList(code, m.index, m[0].length)) {
           continue;
         }
 

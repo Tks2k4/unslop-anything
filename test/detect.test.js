@@ -14759,6 +14759,20 @@ test("buzzword-copy leaves a lowercase word in a word list alone", () => {
   assert.deepStrictEqual(lines("const t = `Tags, \"unleash\", \"flags\"`;\n"), [1]);
 });
 
+test("oops-error leaves a lowercase word in a word list alone", () => {
+  const lines = (src) => scanSource(src, "wordlist.ts").filter((f) => f.rule === "oops-error").map((f) => f.line);
+  const more = Array(12).fill('"opal"').join(", ");
+  // EFF's long word list, as password generators ship it
+  assert.deepStrictEqual(lines('export const EFFLongWordList = [\n  "oops",\n  "opal",\n' + more + ',\n  "whoops",\n  "whoopee",\n];\n'), []);
+  // a capitalized item, a short list or a lone string is still copy
+  assert.deepStrictEqual(lines('const words = ["oops", "opal", "open"];\n'), [1]);
+  assert.deepStrictEqual(lines('const words = [' + more + ', "Oops", "opal"];\n'), [1]);
+  assert.deepStrictEqual(lines('const title = "oops";\n'), [1]);
+  // call arguments, or a short list beside a long one, are not a word list
+  assert.deepStrictEqual(lines('render("one", "oops", ' + more + ');\n'), [1]);
+  assert.deepStrictEqual(lines('const a = ["oops", "opal", "open"];\nconst b = [' + more + '];\n'), [1]);
+});
+
 test("sparkle-icon catches Phosphor Vue PhSparkle and web font ph-sparkle (issue #664)", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "web" })
     .filter((f) => f.rule === "sparkle-icon").map((f) => f.line);
