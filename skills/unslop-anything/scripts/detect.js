@@ -5333,6 +5333,10 @@ const UI_TEXT_SETTER = /\b(?:setTitle\s*\(|setText\s*\(|showSnackbar\s*\(|(?:Toa
 const UI_TEXT_ATTRIBUTE = /(?<![\w-])(?<!\b(?:const|let|var|this\.)\s*)(?:title|label|description|subtitle|caption|helperText|helper-text|hint|message|tagline|heading|subheading|eyebrow|footnote|cta|text|aria-label)\s*=\s*(?:"([^"\n]*)"|'([^'\n]*)'|\{\s*(["'`])((?:(?!\3)[^\\\n]|\\.)*)\3\s*\})/g;
 const UI_TEXT_KEY = /(?<![\w$.-])(?:title|label|description|subtitle|caption|message|tagline|heading|subheading|eyebrow|footnote|cta|text|body|note|helperText|labelText|errorText)\s*:\s*(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1/g;
 const UI_TEXT_CALL = /\b(?:Text|Label|Button|navigationTitle|Tooltip|Section|Toggle|NavigationLink|Link|Menu|Picker)\s*\(\s*(?:text\s*=\s*)?(["'])((?:(?!\1)[^\\\n]|\\.)*)\1/g;
+// textContent and innerText put the string on the page as it is: status.textContent = "Saved". The literal has
+// to be the whole value, so an operator, call or index after it (on its line or the next) skips it, while a
+// comment or a closing </script> does not.
+const UI_TEXT_DOM = /\.\s*(?:textContent|innerText)\s*=\s*(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1(?![ \t]*!|\s*(?:[-+*%.?:&|^[(>=]|<(?!\/)|\/(?![/*])))/g;
 
 // The copy a person reads, as { start, text, tag, kind }: text between markup tags (with the
 // name of the tag that opens the run), and string literals the code hands to the screen (a
@@ -5394,7 +5398,7 @@ function readUiTextRuns(code, stack) {
   }
 
   const setters = stack === "swift" || stack === "kotlin" ? [UI_TEXT_SETTER] : [];
-  for (const re of [UI_TEXT_ATTRIBUTE, UI_TEXT_KEY, UI_TEXT_CALL, ...setters]) {
+  for (const re of [UI_TEXT_ATTRIBUTE, UI_TEXT_KEY, UI_TEXT_CALL, UI_TEXT_DOM, ...setters]) {
     for (const m of matches(re, code)) {
       const text = re === UI_TEXT_ATTRIBUTE ? m[1] ?? m[2] ?? m[4] : m[2];
       if (text === undefined || !/\p{L}/u.test(text)) continue;
