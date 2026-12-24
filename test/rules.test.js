@@ -148,6 +148,14 @@ test("glass-everywhere counts a prefixed and standard pair once inside an inline
   assert.deepStrictEqual(rule(rules, "a.css"), [1]);
 });
 
+test("glow-shadow reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "card.component.html", { kind: "web" }).filter((f) => f.rule === "glow-shadow").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div class="tw-shadow-lg tw-shadow-purple-500/50"></div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div class="tw-shadow-[0_0_20px_#8b5cf6]"></div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div class="tw-shadow-gray-500/50"></div>\n'), []);
+  assert.deepStrictEqual(lines('<div class="x-tw-shadow-purple-500"></div>\n'), []);
+});
+
 test("glow-shadow does not read a percent sign after an arbitrary shadow", () => {
   const lines = (src) => linesFor("glow-shadow", src, "A.tsx");
   // shadow-[…]% is not the arbitrary shadow; the value ends at the bracket.
