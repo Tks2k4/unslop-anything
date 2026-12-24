@@ -5747,7 +5747,9 @@ const rules = [
       };
       const hits = [];
       // The accent tokens: --primary, --accent, --brand, --main, --color-primary, --primary-600 ...
-      const token = /(?<![\w-])--(?:color-|clr-|theme-)?(?:primary|accent|brand|main)(?:-color|-[5-7]00)?\s*:\s*([^;{}\n]+)/i;
+      // Sass and Less spell them $primary and @primary, as Bootstrap's theme variables do; Sass reads
+      // _ and - in a name as the same, so $brand_color is $brand-color
+      const token = /(?<![\w-])(?:--|\$|@)(?:color[-_]|clr[-_]|theme[-_])?(?:primary|accent|brand|main)(?:[-_]color|[-_][5-7]00)?\s*:\s*([^;{}\n]+)/i;
       // A <style> block is a stylesheet in any file: stylesheets() returns nothing for the js stack,
       // and the whole file as text never reaches the button test (issue #621).
       const sheets = stack === "js"
@@ -5775,7 +5777,11 @@ const rules = [
       for (const sheet of sheets) {
         const hitAt = (index) => sheet.offset + Math.max(0, index - (sheet.prefix || 0));
         const props = cssCustomProperties(sheet.text);
-        const found = [...matches(token, sheet.text)].find((m) => accent(resolveCssVars(m[1], props)));
+        // Sass and Less live in stylesheets and Vue or Svelte style blocks, never in a js file;
+        // a Sass flag like !default is not part of the color
+        const cssOnly = stack === "js";
+        const tokenValue = (m) => (m[0].startsWith("$") ? m[1].replace(/!(?:default|global)\b/gi, "") : m[1]);
+        const found = [...matches(token, sheet.text)].find((m) => (!cssOnly || m[0].startsWith("--")) && accent(resolveCssVars(tokenValue(m), props)));
         if (found) hits.push(hitAt(found.index));
         // The whole-file-as-CSS pseudo sheet only provides accent tokens, not button selectors.
         if (stack === "js" && sheet.offset === 0) continue;
