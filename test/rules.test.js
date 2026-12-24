@@ -1376,6 +1376,29 @@ test("heavy-weight flags the first black weight in a file, on every stack", () =
   ]) assert.ok(!flags("heavy-weight", src, file), src);
 });
 
+test("a JSX {\" \"} space before a wrapped child does not end the label", () => {
+  for (const [rule, src] of [
+    ["vague-button", '<Button>\n  Submit{" "}\n  <ArrowRight />\n</Button>'],
+    ["vague-button", '<Button>\n  <SendIcon />{" "}\n  Submit\n</Button>'],
+    ["staccato-slogan", '<h1>\n  Plan. Track.{" "}\n  <span className="text-primary">Ship.</span>\n</h1>'],
+    ["staccato-slogan", "<h1>\n  Plan. Track.{' '}\n  <em>Ship.</em>\n</h1>"],
+    ["template-punctuation", '<Link href="/docs">\n  Read the docs{" "}\n  <ArrowRight className="ml-2 h-4 w-4" />\n</Link>'],
+    ["template-punctuation", '<a href="/docs">\n  Read the docs{" "}&rarr;\n</a>'],
+    ["template-punctuation", '<p>\n  {author}{" "}·{" "}{readTime}{" "}·{" "}{date}\n</p>'],
+  ]) {
+    assert.ok(flags(rule, src, "Hero.tsx"), src);
+  }
+
+  for (const [rule, src] of [
+    ["vague-button", '<Button>\n  Submit order{" "}\n  <ArrowRight />\n</Button>'],
+    ["staccato-slogan", '<p>\n  Ready? Set.{" "}\n  <b>Go.</b>\n</p>'],
+    ["template-punctuation", '<Link href="/docs">\n  Next{" "}\n  <ArrowRight className="ml-2 h-4 w-4" />\n</Link>'],
+    ["template-punctuation", '<p>\n  {count}{" "}\n  <span>items</span>\n</p>'],
+  ]) {
+    assert.ok(!flags(rule, src, "Hero.tsx"), src);
+  }
+});
+
 test("heavy-weight reads a 900 weight in the font shorthand", () => {
   for(const [src, file] of [
     ["h1 { font: 900 48px/1.1 system-ui; }\n", "hero.css"],
