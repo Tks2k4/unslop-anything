@@ -1472,6 +1472,15 @@ test("em-dash flags a dash right before an inline tag or expression (issue #1315
   ]) assert.ok(!flags("em-dash", src, file), src);
 });
 
+test("default-accent reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "button.component.html", { kind: "web" }).filter((f) => f.rule === "default-accent").map((f) => f.line);
+  assert.deepStrictEqual(lines('<button class="tw-bg-indigo-600 tw-text-white">Save</button>\n'), [1]);
+  assert.deepStrictEqual(lines('<button class="hover:tw-bg-indigo-600">Save</button>\n'), [1]);
+  // a prefixed gradient keeps its exemption, and another hue stays quiet
+  assert.deepStrictEqual(lines('<button class="tw-bg-indigo-600 tw-bg-gradient-to-r tw-from-indigo-500">Save</button>\n'), []);
+  assert.deepStrictEqual(lines('<button class="tw-bg-blue-600">Save</button>\n'), []);
+});
+
 test("default-accent flags Tailwind's indigo or violet as the accent, once per file", () => {
   const yes = [
     [":root {\n  --primary: #4f46e5;\n}\n", "theme.css", 2],
