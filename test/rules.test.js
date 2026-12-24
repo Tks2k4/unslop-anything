@@ -1147,6 +1147,32 @@ test("heavy-weight reads a 900 weight in a styled-components, emotion or styled-
   assert.ok(!flags("heavy-weight", "const Mark = styled.h1`font-weight: 900;`;\n", "Logo.tsx"));
 });
 
+test("the copy rules read a string set as textContent or innerText", () => {
+  for (const [rule, src, file] of [
+    ["em-dash", 'status.textContent = "Saved \u2014 you can close this tab";', "settings.js"],
+    ["reassurance-note", "note.innerText = 'No credit card required';", "pricing.ts"],
+    ["staccato-slogan", "hero.textContent = `Plan. Track. Ship.`;", "hero.js"],
+    ["narrated-ui", '<script>\n  hint.textContent = "Tap the button below to retry";\n</script>', "index.html"],
+    ["reassurance-note", 'note.innerText = "No credit card required"\n// plans load later\nloadPlans()', "pricing.js"],
+    ["reassurance-note", '<script>note.innerText = "No credit card required"</script>', "index.html"],
+    ["reassurance-note", 'note.innerText = "No credit card required" // under the price', "pricing.js"],
+  ]) {
+    assert.ok(flags(rule, src, file), src);
+  }
+
+  for (const [rule, src] of [
+    ["em-dash", 'if (status.textContent === "Saved \u2014 you can close this tab") done();'],
+    ["em-dash", "status.textContent = `${saved} \u2014 ${total}`;"],
+    ["reassurance-note", "note.innerText = copy.noCard;"],
+    ["reassurance-note", 'const innerText = "No credit card required";'],
+    ["reassurance-note", 'note.innerText = "No credit card required".replace(/.+/, "");'],
+    ["reassurance-note", 'note.innerText = "No credit card required"\n  + suffix;'],
+    ["reassurance-note", 'note.innerText = "No credit card required"\n[0]'],
+  ]) {
+    assert.ok(!flags(rule, src, "settings.js"), src);
+  }
+});
+
 test("heavy-weight flags the first black weight in a file, on every stack", () => {
   assert.deepStrictEqual(linesFor("heavy-weight", '<h1 className="font-black">A</h1>\n<h2 className="font-black">B</h2>\n', "Orders.tsx"), [1]);
   for (const [src, file] of [
