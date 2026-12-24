@@ -11830,6 +11830,22 @@ test("default-font reads a Sass variable and a preloaded gstatic file", () => {
   assert.deepStrictEqual(rulesFor("@import url(https://fonts.googleapis.com/css2?family=Inter&family=Roboto);\n", "a.css"), []);
 });
 
+test("default-font reads the family a Sass or Less variable in font-family is set to", () => {
+  const lines = (src, file = "theme.scss") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "default-font").map((f) => f.line);
+  assert.deepStrictEqual(lines("$font-family-base: Inter, sans-serif;\nbody { font-family: $font-family-base; }\n"), [1]);
+  assert.deepStrictEqual(lines("$base: Inter, sans-serif;\nbody { font-family: $base; }\n"), [2]);
+  assert.deepStrictEqual(lines("@base: Inter, sans-serif;\nbody { font-family: @base; }\n", "theme.less"), [2]);
+  // a real second family still makes it a pairing, also behind a variable, and a variable
+  // set in another file may be one
+  assert.deepStrictEqual(lines("$font-body: Inter, sans-serif;\nh1 { font-family: Georgia, serif; }\nbody { font-family: $font-body; }\n"), []);
+  assert.deepStrictEqual(lines("$heading: Georgia, serif;\nh1 { font-family: $heading; }\nbody { font-family: Inter, sans-serif; }\n"), []);
+  assert.deepStrictEqual(lines("@use \"tokens\";\nh1 { font-family: $heading; }\nbody { font-family: Inter, sans-serif; }\n"), []);
+  // a name wrapped over two lines, or a variable set twice, is not read as Inter alone
+  assert.deepStrictEqual(lines("$heading: Inter\n  Tight, sans-serif;\nh1 { font-family: $heading; }\nbody { font-family: Inter; }\n"), []);
+  assert.deepStrictEqual(lines("$heading: Inter;\n$heading: Georgia;\nh1 { font-family: $heading; }\nbody { font-family: Inter; }\n"), []);
+  assert.deepStrictEqual(lines("$base: Inter !default;\nbody { font-family: $base; }\n"), [2]);
+});
+
 test("default-font reads Inter set in Nuxt's font modules and Astro's fonts API", () => {
   const rulesFor = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "default-font").length;
   for(const [src, file] of [
