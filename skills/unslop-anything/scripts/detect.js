@@ -2669,7 +2669,7 @@ function motionLoops(code, file) {
       continue;
     }
 
-    const skeleton = /skeleton|(?<![\w-])bg-(?:gray|slate|zinc|neutral|stone|muted|accent)\b|(?<![\w-])role\s*=\s*["']status["']|(?<![\w-])aria-busy\s*=\s*(?:["']true["']|\{\s*true\s*\})/i.test(tag);
+    const skeleton = /skeleton|(?<![\w-])(?:tw-)?bg-(?:gray|slate|zinc|neutral|stone|muted|accent)\b|(?<![\w-])role\s*=\s*["']status["']|(?<![\w-])aria-busy\s*=\s*(?:["']true["']|\{\s*true\s*\})/i.test(tag);
     if(skeleton || /(?:^|[\\/])skeleton\.[\w.]+$/i.test(file || "")) {
       continue;
     }
