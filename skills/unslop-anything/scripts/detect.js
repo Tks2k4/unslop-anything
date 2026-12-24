@@ -8527,7 +8527,9 @@ const rules = [
     stacks: ["js", "web", "css"],
     message: "Transition on every property (first use in this file).",
     fix: "Name the properties: transition-colors, or transition-[transform,opacity]. Never animate width, height, top, or left.",
-    find({ code }) {
+    find({ code: source }) {
+      // !important doesn't change what a shorthand animates, so blank it (same length) and `.3s ease !important` still ends a timing-only value
+      const code = source.replace(/!\s*important\b/gi, (imp) => imp.replace(/[^\n]/g, " "));
       // Reported once per file: it is usually a habit, not a one-off.
       // `all` may sit anywhere in the list, not just first:
       // `transition: color .2s, all .3s` counts, but a property name that

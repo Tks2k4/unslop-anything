@@ -595,6 +595,16 @@ test("drawer-nav ignores form fields and slots named menu", () => {
   assert.deepStrictEqual(rule('<button icon="menu"></button>'), []);
 });
 
+test("transition-all reads a timing-only shorthand marked !important", () => {
+  const lines = (src) => scanSource(src, "overrides.css", { kind: "web" }).filter((f) => f.rule === "transition-all").map((f) => f.line);
+  assert.deepStrictEqual(lines(".a { transition: .3s ease !important; }\n"), [1]);
+  assert.deepStrictEqual(lines(".a { transition: 300ms ease-in-out!important; }\n"), [1]);
+  assert.deepStrictEqual(lines(".a {\n  transition: .3s ease !\n    important;\n}\n"), [2]);
+  // a named property still keeps it quiet
+  assert.deepStrictEqual(lines(".a { transition: opacity .3s !important; }\n"), []);
+  assert.deepStrictEqual(lines(".a { transition: .2s opacity !important; }\n"), []);
+});
+
 test("transition-all does not read a Svelte transition directive as transition: all", () => {
   const rule = (src) => linesFor("transition-all", src, "a.svelte");
   assert.deepStrictEqual(rule("<div transition:fade>\n  <p>Show all items</p>\n</div>"), []);
