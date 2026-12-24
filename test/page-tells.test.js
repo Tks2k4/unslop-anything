@@ -468,6 +468,19 @@ test("template-punctuation reads an arrow in its own span at the end of a label 
   }
 });
 
+test("template-punctuation reads an arrow span in a Lit or Angular inline template", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "template-punctuation").map((f) => f.line);
+  const link = '<a href="/blog">Read more <span aria-hidden="true">&rarr;</span></a>';
+  assert.deepStrictEqual(lines(`import { html } from "lit";\nexport const tpl = () => html\`\n  ${link}\n\`;\n`, "post-card.ts"), [3]);
+  assert.deepStrictEqual(lines(`@Component({\n  selector: "app-post",\n  template: \`\n    ${link}\n  \`,\n})\nexport class PostComponent {}\n`, "post.component.ts"), [4]);
+  // a nested template in an interpolation does not end the outer one
+  assert.deepStrictEqual(lines(`export const tpl = (on) => html\`\${on ? \`on\` : \`off\`} ${link}\`;\n`, "post-card.ts"), [1]);
+  assert.deepStrictEqual(lines(`export const tpl = (on) => html\`\${on ? html\`${link}\` : ""}\`;\n`, "post-card.ts"), [1]);
+  assert.deepStrictEqual(lines(`@Component({\n  styles: [".card-class a { color: red; }"],\n  template: \`${link}\`,\n})\nexport class PostComponent {}\n`, "post.component.ts"), [3]);
+  // a plain template string, or a template: key outside @Component, is not markup
+  assert.deepStrictEqual(lines(`const sample = \`${link}\`;\nconst docs = { template: \`${link}\` };\n`, "sample.ts"), []);
+});
+
 test("template-punctuation reads a middle dot in its own span between meta pieces (issue #1195)", () => {
   const flagged = [
     '<p>Design <span aria-hidden="true">&middot;</span> 5 min read <span aria-hidden="true">&middot;</span> Mar 16</p>\n',
