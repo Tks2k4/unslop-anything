@@ -951,6 +951,15 @@ test("reassurance-note flags a line made only of boilerplate reassurance", () =>
   ]) assert.ok(!flags("reassurance-note", src, "Pricing.tsx"), src);
 });
 
+test("reassurance-note reads a non-breaking space entity between its words", () => {
+  const lines = (src, file = "pricing.html") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "reassurance-note").map((f) => f.line);
+  assert.deepStrictEqual(lines("<p>No credit card&nbsp;required.</p>\n"), [1]);
+  assert.deepStrictEqual(lines("<p>No credit&#160;card&nbsp;required</p>\n"), [1]);
+  assert.deepStrictEqual(lines("<p>Cancel&nbsp;anytime</p>\n", "pricing.tsx"), [1]);
+  // the entity is not a word, but the other words still count
+  assert.deepStrictEqual(lines("<p>No credit card required for the&nbsp;trial.</p>\n"), []);
+});
+
 test("staccato-slogan flags one-word sentences in a row and leaves real sentences alone", () => {
   for (const [src, file] of [
     ["<h1>Plan. Track. Ship.</h1>", "Hero.tsx"],
