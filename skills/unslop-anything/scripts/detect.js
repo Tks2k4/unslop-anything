@@ -1555,8 +1555,10 @@ function isOptionValue(code, at, text) {
   return label !== null && flat(label[3]) === flat(text);
 }
 
-const STACCATO_SLOGAN = /^(?:\p{Lu}[\p{Ll}'’-]+[.!]\s+){2,4}\p{Lu}[\p{Ll}'’-]+[.!]$/u;
-const STACCATO_CAPS = /^(?:\p{Lu}[\p{Lu}'’-]+[.!]\s+){2,4}\p{Lu}[\p{Lu}'’-]+[.!]$/u;
+// an apostrophe may be escaped (Don\'t in Android and single-quoted strings) or an entity (Don&apos;t in JSX)
+const STACCATO_APOSTROPHE = String.raw`\\?(?:['’]|&(?:apos|rsquo|#0{0,3}39|#0{0,3}8217|#[xX]0{0,3}27|#[xX]0{0,3}2019);)`;
+const STACCATO_SLOGAN = new RegExp(String.raw`^(?:\p{Lu}(?:[\p{Ll}-]|${STACCATO_APOSTROPHE})+[.!]\s+){2,4}\p{Lu}(?:[\p{Ll}-]|${STACCATO_APOSTROPHE})+[.!]$`, "u");
+const STACCATO_CAPS = new RegExp(String.raw`^(?:\p{Lu}(?:[\p{Lu}-]|${STACCATO_APOSTROPHE})+[.!]\s+){2,4}\p{Lu}(?:[\p{Lu}-]|${STACCATO_APOSTROPHE})+[.!]$`, "u");
 
 // "Plan. Track. Ship.", or the same in capitals unless every word is a short acronym (issue #1350)
 function isStaccatoSlogan(text) {

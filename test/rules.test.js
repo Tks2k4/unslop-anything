@@ -983,6 +983,16 @@ test("staccato-slogan catches a slogan split by inline tags (issue #1314)", () =
   }
 });
 
+test("staccato-slogan reads an escaped apostrophe or one written as an HTML entity", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "staccato-slogan").map((f) => f.line);
+  assert.deepStrictEqual(lines("<h1>Don&apos;t. Stop. Building.</h1>\n", "Hero.tsx"), [1]);
+  assert.deepStrictEqual(lines("<h1>Don&#39;t. Stop. Shipping.</h1>\n", "index.html"), [1]);
+  assert.deepStrictEqual(lines('<resources>\n  <string name="tagline">Don\\\'t. Stop. Building.</string>\n</resources>\n', "res/values/strings.xml"), [2]);
+  assert.deepStrictEqual(lines("Text('Don\\'t. Stop. Building.')\n", "hero.dart"), [1]);
+  // &amp; is not an apostrophe
+  assert.deepStrictEqual(lines("<h1>Don&amp;t. Stop. Now.</h1>\n", "index.html"), []);
+});
+
 test("static-badge flags a New, Beta or Hot badge that renders whatever the state", () => {
   for (const [src, file] of [
     ['<a href="/changelog">Changelog <Badge>New</Badge></a>', "Nav.tsx"],
