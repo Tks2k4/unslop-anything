@@ -2248,6 +2248,14 @@ test("ownerTag recognizes tags starting with Angular bindings, events, directive
   assert.deepStrictEqual(linesFor("tracked-caps-label", '<table><thead><tr><th #hdr class="uppercase tracking-widest">Name</th></tr></thead></table>', "a.html"), []);
 });
 
+test("clickable-div reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "row.tsx", { kind: "web" }).filter((f) => f.rule === "clickable-div").map((f) => f.line);
+  // a handler that only stops the event is not a click target, unless the pointer cursor says it is
+  assert.deepStrictEqual(lines('<span className="tw-cursor-pointer" onClick={(e) => e.stopPropagation()}>x</span>\n'), [1]);
+  assert.deepStrictEqual(lines('<span className="tw-text-sm" onClick={(e) => e.stopPropagation()}>x</span>\n'), []);
+  assert.deepStrictEqual(lines('<span className="x-tw-cursor-pointer" onClick={(e) => e.stopPropagation()}>x</span>\n'), []);
+});
+
 test("clickable-div accepts Angular [tabindex] and [attr.tabindex] bindings", () => {
   const lines = (src) => linesFor("clickable-div", src, "a.html");
   assert.deepStrictEqual(lines('<div (click)="open()" role="button" [tabindex]="0">Open</div>'), []);
