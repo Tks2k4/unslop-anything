@@ -2086,6 +2086,13 @@ export function Badge() {
   assert.deepStrictEqual(linesFor("sparkle-icon", pos, "Badge.tsx"), [2, 4]);
 });
 
+test("tracked-caps-label reads an arbitrary letter-spacing with the tw- prefix", () => {
+  const lines = (src) => scanSource(src, "section.tsx", { kind: "web" }).filter((f) => f.rule === "tracked-caps-label").map((f) => f.line);
+  assert.deepStrictEqual(lines('<p className="tw-uppercase tw-[letter-spacing:0.2em]">Features</p>\n'), [1]);
+  assert.deepStrictEqual(lines('<p className="tw-uppercase md:tw-[letter-spacing:.2em]">Features</p>\n'), [1]);
+  assert.deepStrictEqual(lines('<p className="tw-uppercase">Features</p>\n'), []);
+});
+
 test("tracked-caps-label checks text-xl and text-[...px] size exemptions at token boundaries", () => {
   assert.deepStrictEqual(
     linesFor("tracked-caps-label", '<span className="tracking-widest no-text-xl">STATUS</span>', "Card.tsx"),
