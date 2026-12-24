@@ -11703,6 +11703,26 @@ test("default-font reads Inter set in Nuxt's font modules and Astro's fonts API"
   }
 });
 
+test("default-font reads a Less variable like a Sass one", () => {
+  const lines = (src, file = "variables.less") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "default-font").map((f) => f.line);
+  // Bootstrap 3 and Ant Design keep the family in a Less variable
+  assert.deepStrictEqual(lines('@font-size-base: 14px;\n@font-family-sans-serif: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;\n'), [2]);
+  assert.deepStrictEqual(lines("@font-body: Inter, sans-serif;\n@font-heading: @font-body;\n"), [1]);
+  assert.deepStrictEqual(lines("@font-family-base: Poppins, sans-serif;\n"), []);
+  // a size keyword, an icon font and its path are not a second family, and !default is not part of the name
+  assert.deepStrictEqual(lines("@font-size-large: larger;\n@font-family-base: Inter;\n"), [2]);
+  assert.deepStrictEqual(lines('@icon-font-path: "../fonts/";\n@icon-font-name: "glyphicons-halflings-regular";\nbody { font-family: Inter; }\n'), [3]);
+  assert.deepStrictEqual(lines("$font-family-base: Inter !default;\n", "_variables.scss"), [1]);
+  // feature settings are not a family, and a Less escaped string ~"Inter" is read like a quoted one
+  assert.deepStrictEqual(lines('@font-feature-settings: "tnum";\nbody { font-family: Inter; }\n'), [2]);
+  assert.deepStrictEqual(lines('@font-family-base: ~"Inter";\n'), [1]);
+  assert.deepStrictEqual(lines('@font-family-base: ~"Inter, sans-serif";\n'), [1]);
+  // a font file is an asset, not a second family
+  assert.deepStrictEqual(lines('@font-file: URL("/fonts/inter.woff2");\n@font-file-path: "../fonts/inter.woff2";\n@font-color: #333;\nbody { font-family: Inter, sans-serif; }\n'), [4]);
+  assert.deepStrictEqual(lines('@font-family: ~"Inter, sans-serif";\n'), [1]);
+  assert.deepStrictEqual(lines('@base: Lato;\n@font-heading: ~"@{base}";\nbody { font-family: Inter; }\n'), [3]);
+});
+
 test("default-font counts a --font-* custom property as a second family (issue #477)", () => {
   const rulesFor = (src, file) => scanSource(src, file).map((f) => f.rule).filter((r) => r === "default-font");
   // A display face in a --font-* variable is a pairing with Inter.
