@@ -1967,6 +1967,17 @@ test("default-accent does not treat custom element selectors like button-group a
   );
 });
 
+test("default-accent reads Sass and Less accent variables", () => {
+  assert.deepStrictEqual(linesFor("default-accent", "$primary: #6366f1 !default;\n@import \"bootstrap/scss/bootstrap\";\n", "custom.scss"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", "$font-size-base: 1rem;\n$brand-color: #7c3aed;\n", "_variables.scss"), [2]);
+  assert.deepStrictEqual(linesFor("default-accent", "@primary: #4f46e5;\n", "theme.less"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", "$brand_color: #7c3aed;\n", "_variables.scss"), [1]);
+  // Bootstrap's own blue, a variable pointing elsewhere, Sass text in a js string and a custom property with a Sass flag stay quiet
+  assert.deepStrictEqual(linesFor("default-accent", "$primary: #0d6efd;\n$accent: $indigo;\n", "custom.scss"), []);
+  assert.deepStrictEqual(linesFor("default-accent", 'const help = "Set $primary: #4f46e5; in your theme";\n', "help.ts"), []);
+  assert.deepStrictEqual(linesFor("default-accent", ":root { --primary: #4f46e5 !default; }\n", "app.css"), []);
+});
+
 test("sparkle-icon checks MDI name/icon attributes at attribute boundaries", () => {
   assert.deepStrictEqual(
     linesFor("sparkle-icon", '<Icon data-name="creation" custom-icon="creation" />', "Card.tsx"),
