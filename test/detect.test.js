@@ -964,6 +964,21 @@ test("buzzword-copy flags class and superlative filler", () => {
   assert.deepStrictEqual(rulesFor("<code>state-of-the-art.md</code>\n"), []);
 });
 
+test("buzzword-copy leaves a class value alone when the tag puts each attribute on its own line", () => {
+  const lines = (src) => scanSource(src, "a.tsx").filter((f) => f.rule === "buzzword-copy").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div\n  className="revolutionary platform"\n>\n  x\n</div>\n'), []);
+  assert.deepStrictEqual(lines('<div\n  onClick={() => setOpen(true)}\n  class="flex seamless"\n>\n  x\n</div>\n'), []);
+  // the text inside the element is still copy
+  assert.deepStrictEqual(lines('<div\n  className="hero"\n>\n  A seamless way to plan.\n</div>\n'), [4]);
+  // the tag is found from its opener, past a `<` in a value or a comparison, and named like any JSX tag
+  assert.deepStrictEqual(lines(`<div className="before:content-['<'] revolutionary platform">x</div>\n`), []);
+  assert.deepStrictEqual(lines('<div data-small={n < 3} className="revolutionary platform" />\n'), []);
+  assert.deepStrictEqual(lines('<_Card\n  className="revolutionary platform"\n/>\n'), []);
+  // class text inside another value or in a callback is not the tag's class
+  assert.deepStrictEqual(lines('<div\n  title="A class=\'revolutionary platform\'"\n/>\n'), [2]);
+  assert.deepStrictEqual(lines('<div\n  onClick={() => {\n    const className = "revolutionary platform";\n  }}\n>\n  x\n</div>\n'), [3]);
+});
+
 test("buzzword-copy flags common filler from issue #405", () => {
   // Issue #405: the eight repro lines from Hero.tsx each report buzzword-copy.
   const buzz = (src, file) => scanSource(src, file).filter((f) => f.rule === "buzzword-copy").map((f) => f.line);
