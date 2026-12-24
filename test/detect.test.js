@@ -10566,6 +10566,15 @@ test("icon-tile reads a web tile written with arbitrary Tailwind values", () => 
   assert.deepStrictEqual(boundLines("Feature.vue", `<template>\n  <div :class="['flex h-12 w-12 rounded-lg bg-indigo-100', size]">\n    <ZapIcon />\n  </div>\n</template>\n`), []);
 });
 
+test("icon-tile reads bg-primary at half opacity and up as the brand color, not a tint", () => {
+  const tile = (cls) => scanSource(`<div className="${cls}"><span>1</span></div>\n`, "Steps.tsx", { kind: "web" }).filter((f) => f.rule === "icon-tile").map((f) => f.line);
+  assert.deepStrictEqual(tile("flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/90"), []);
+  assert.deepStrictEqual(tile("flex size-12 items-center justify-center rounded-lg bg-primary/50"), []);
+  assert.deepStrictEqual(tile("flex size-10 items-center justify-center rounded-lg bg-primary/10"), [1]);
+  assert.deepStrictEqual(tile("flex size-10 items-center justify-center rounded-lg bg-primary/25"), [1]);
+  assert.deepStrictEqual(tile("flex size-10 items-center justify-center rounded-lg bg-primary/45"), [1]);
+});
+
 test("icon-tile leaves a tinted button with side padding and no fixed width alone", () => {
   const flags = (classes) => scanSource(`<button className="${classes}">Save</button>\n`, "a.tsx", { kind: "web" }).filter((f) => f.rule === "icon-tile").length;
   const look = "flex items-center justify-center rounded-md bg-primary/10";

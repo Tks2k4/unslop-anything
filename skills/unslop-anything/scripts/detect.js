@@ -8163,7 +8163,8 @@ const rules = [
         // a tint behind hover: or focus: only shows on interaction: hover:bg-foreground/5
         const atRest = restingClasses(c);
         const tinted =
-          /(?<![\w-])(?:tw-)?bg-(?:[a-z]+-(?:50|100)|[a-z]+(?:-\d{3})?\/(?:5|10|15|20)|primary\/\d+|accent)(?![\w-])/.test(atRest) ||
+          // primary is a wash below half opacity; bg-primary/90 is the brand color itself, like bg-blue-500/50
+          /(?<![\w-])(?:tw-)?bg-(?:[a-z]+-(?:50|100)|[a-z]+(?:-\d{3})?\/(?:5|10|15|20)|primary\/(?:[1-9]|[1-4]\d)|accent)(?![\w-])/.test(atRest) ||
           /(?<![\w-])bg-\[[^\]\s"'`]+\]\/(?:5|10|15|20)(?![\w-])/.test(atRest);
         if (!tinted) return false;
         // 32-56px is the size-8..size-14 band, as the native branches read 28-56.
