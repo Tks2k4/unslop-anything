@@ -2544,3 +2544,14 @@ test("em-dash flags a multi-line dash before an inline tag and uppercase hex ent
   assert.deepStrictEqual(linesFor("em-dash", "<p>Ship faster &#X2014; no config</p>", "Hero.tsx"), [1]);
   assert.deepStrictEqual(linesFor("em-dash", "<p>\n  Ship faster &mdash;\n</p>", "Hero.tsx"), []);
 });
+
+test("em-dash measures wrapped copy as shown, not with its indentation", () => {
+  const pad = " ".repeat(14);
+  const copy = ["Groups are for organizing your team. They work best when centered", "around a function or a responsibility — Support or Engineering, for", "example."];
+  assert.deepStrictEqual(linesFor("em-dash", `<Trans>\n${copy.map((l) => pad + l).join("\n")}\n</Trans>`, "GroupDialogs.tsx"), [3]);
+  // long prose stays long however it wraps
+  const prose = ["Long article prose that runs on and on, ".repeat(3), "Long article prose that runs on and on, ".repeat(2), "and then — at last — it ends."];
+  assert.deepStrictEqual(linesFor("em-dash", `<p>\n${prose.map((l) => "  " + l).join("\n")}\n</p>`, "Post.tsx"), []);
+  // literal non-breaking spaces are shown one by one, so they still count
+  assert.deepStrictEqual(linesFor("em-dash", `<p>${"words\u00a0\u00a0".repeat(23)}and — then</p>`, "Post.tsx"), []);
+});

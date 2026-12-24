@@ -12274,7 +12274,9 @@ const rules = [
         // An object key (description: "...") is as often page metadata or a server message as copy.
         if (run.kind === "key") continue;
         if (run.tag && /^(?:title|code|pre|kbd|samp|blockquote|q|cite|script|style)$/i.test(run.tag)) continue;
-        const text = run.text.trim();
+        // measured as shown: the indentation of a wrapped line is one space on the page, while
+        // non-breaking spaces are kept as typed
+        const text = run.text.trim().replace(/[ \t\r\n]+/g, " ");
         if (text.length > 160 || /[;=]/.test(text.replace(/&#?\w+;/g, ""))) continue;
         let m = styleDash(run.escapes ? escapedDash : dash, run.text);
         if (!m && run.kind === "markup") {
