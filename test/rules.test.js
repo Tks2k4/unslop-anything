@@ -1571,6 +1571,16 @@ test("em-dash leaves the dash Chinese and Japanese punctuation uses alone", () =
   ]) assert.ok(flags("em-dash", src, file), src);
 });
 
+test("em-dash reads the \\u2014 escape in Flutter, Xcode and iOS string resources", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "em-dash").map((f) => f.line);
+  assert.deepStrictEqual(lines('{\n  "tagline": "Fast \\u2014 and free"\n}\n', "lib/l10n/app_en.arb"), [2]);
+  assert.deepStrictEqual(lines('"tagline" = "Fast \\u2014 and free";\n', "en.lproj/Localizable.strings"), [1]);
+  assert.deepStrictEqual(lines('{\n  "strings": {\n    "tagline": { "localizations": { "en": { "stringUnit": { "value": "Fast \\u2014 and free" } } } }\n  }\n}\n', "Localizable.xcstrings"), [3]);
+  // Cyrillic grammar and an en dash range stay quiet
+  assert.deepStrictEqual(lines('{\n  "sale": "\\u0421\\u043a\\u0438\\u0434\\u043a\\u0430 50% \\u2014 \\u0442\\u043e\\u043b\\u044c\\u043a\\u043e"\n}\n', "lib/l10n/app_ru.arb"), []);
+  assert.deepStrictEqual(lines('{\n  "sale": "Скидка 50% \\u2014 только",\n  "pages": "Pages 1\\u20132"\n}\n', "lib/l10n/app_ru.arb"), []);
+});
+
 test("em-dash flags a dash right before an inline tag or expression (issue #1315)", () => {
   for (const [src, file] of [
     ['<p>Ship faster &mdash; <span className="text-primary">without the chaos</span></p>', "Hero.tsx"],
