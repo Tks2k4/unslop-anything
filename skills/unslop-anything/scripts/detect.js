@@ -5969,9 +5969,21 @@ const rules = [
       // style="font-family: Inter" stops at its own closing quote. An unquoted
       // name can span lines (Inter\n Tight is Inter Tight), so its whitespace
       // is collapsed. --font-family is a custom property, not a declaration.
-      for (const m of matches(/(?<![\w-])font-family\s*:\s*("[^"\n]*"|'[^'\n]*'|[^,;{}"'<>]*)/, code)) add(m[1].replace(/!\s*important\s*$/i, "").replace(/\s+/g, " "), m.index);
+      // a Less @font-family variable is read by the variable scan below, ~"..." escapes and all
+      for (const m of matches(/(?<![\w@-])font-family\s*:\s*("[^"\n]*"|'[^'\n]*'|[^,;{}"'<>]*)/, code)) add(m[1].replace(/!\s*important\s*$/i, "").replace(/\s+/g, " "), m.index);
       // A Sass or Less variable keeps the family in one place: $font-body: Inter, sans-serif.
-      for (const m of matches(/(?<![\w$-])\$[\w-]*font(?![\w-]*?\b(?:size|weight|style|leading|line|height|spacing|scale|variant|stretch)\b[\w-]*\s*:)[\w-]*\s*:\s*(?![\s\d.$])("[^"\n]*"|'[^'\n]*'|[^,;{}"'<>]*)/, code)) add(m[1].replace(/!\s*important\s*$/i, "").replace(/\s+/g, " "), m.index);
+      // an icon font's settings (Bootstrap 3's @icon-font-path and @icon-font-name) and asset paths
+      // are not a text family, and Bootstrap's own variables end in !default
+      for (const m of matches(/(?<![\w$@-])[$@](?![\w-]*?\bicons?\b)[\w-]*font(?![\w-]*?\b(?:size|weight|style|leading|line|height|spacing|scale|variant|stretch|feature|variation|path|url|src|dir|file|colou?r)\b[\w-]*\s*:)[\w-]*\s*:\s*(?![\s\d.$@#]|[uU][rR][lL]\()(~)?("[^"\n]*"|'[^'\n]*'|[^,;{}"'<>]*)/, code)) {
+        // a Less escaped string ~"Inter, sans-serif" is emitted as written, so its first entry is the family
+        const value = m[1] && /^["']/.test(m[2]) ? m[2].slice(1, -1).split(",")[0] : m[2];
+        // ~"@{base}" interpolates another variable, which isn't a family of its own
+        if(value.includes("@{")) {
+          continue;
+        }
+
+        add(value.replace(/!\s*(?:important|default|global)\s*$/i, "").replace(/\s+/g, " "), m.index);
+      }
       // Nuxt's google-fonts module lists families as keys: googleFonts: { families: { Inter: true } }
       let familiesEnd = -1;
       for (const m of matches(/\bgoogleFonts\s*:\s*\{[^{}]*?\bfamilies\s*:\s*\{/, code)) {
