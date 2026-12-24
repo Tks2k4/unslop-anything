@@ -13867,6 +13867,15 @@ test("decorative-blob reads a blob split across the strings of one cn() call", (
   assert.deepStrictEqual(blobLines('cn("h-96 w-96 rounded-full blur-3xl", "bg-primary/20")'), []);
 });
 
+test("decorative-blob reads the classes before a template literal's wrapped ${", () => {
+  const lines = (src) => scanSource(src, "Hero.tsx").filter((f) => f.rule === "decorative-blob").map((f) => f.line);
+  // Prettier's output for a long className with a conditional part
+  assert.deepStrictEqual(lines('<div\n  className={`absolute -top-24 h-72 w-72 rounded-full bg-purple-500 blur-3xl ${\n    dark ? "opacity-30" : "opacity-50"\n  }`}\n/>\n'), [2]);
+  // a gray blob stays quiet, also when an expression on the same line compares a purple class
+  assert.deepStrictEqual(lines('<div\n  className={`absolute -top-24 h-72 w-72 rounded-full bg-gray-200 blur-3xl ${tone === "bg-purple-500" ? "opacity-30" : ""} ${\n    dark ? "opacity-30" : "opacity-50"\n  }`}\n/>\n'), []);
+  assert.deepStrictEqual(lines('<div\n  className={`absolute -top-24 h-72 w-72 rounded-full bg-gray-200 blur-3xl ${\n    dark ? "opacity-30" : "opacity-50"\n  }`}\n/>\n'), []);
+});
+
 test("decorative-blob reads an arbitrary Tailwind background color", () => {
   const rulesFor = (src) => scanSource(src, "a.tsx").map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('<div className="absolute h-72 w-72 rounded-full bg-[#8b5cf6] blur-3xl" />\n'), ["decorative-blob"]);
