@@ -708,6 +708,14 @@ test("nested-cards reads a GroupBox inside a GroupBox in SwiftUI (#1159)", () =>
   assert.deepStrictEqual(rule('GroupBox(content: { Text("x") })\n'), []);
 });
 
+test("entrance-everywhere reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "landing.component.html", { kind: "web" }).filter((f) => f.rule === "entrance-everywhere").map((f) => f.line);
+  const four = (cls) => [1, 2, 3, 4].map((n) => `<section class="${cls}">${n}</section>`).join("\n") + "\n";
+  assert.deepStrictEqual(lines(four("tw-animate-in tw-fade-in tw-slide-in-from-bottom-4")).length > 0, true);
+  // a variant still keeps dialog and menu parts quiet
+  assert.deepStrictEqual(lines(four("data-[state=open]:tw-animate-in tw-fade-in tw-slide-in-from-bottom-4")), []);
+});
+
 test("entrance-everywhere reads Moti's from and translateY (#1160)", () => {
   const three = (t) => [1, 2, 3].map((n) => t.replace("N", n)).join("\n") + "\n";
   const rule = (src) => linesFor("entrance-everywhere", src, "HomeScreen.tsx");
