@@ -7163,6 +7163,18 @@ test("sparkle-icon leaves a sparkle emoji in a log call alone, as emoji-icon doe
   assert.strictEqual(sparkles('console.log("Sparkles");\n<Sparkles />\n', "a.tsx"), 2);
 });
 
+test("sparkle-icon reads the sparkle as an HTML entity or a string escape", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "sparkle-icon").map((f) => f.line);
+  assert.deepStrictEqual(lines("<button>&#x2728; Generate</button>\n", "index.html"), [1]);
+  assert.deepStrictEqual(lines("<button>&#10024; Generate</button>\n", "index.html"), [1]);
+  assert.deepStrictEqual(lines('const label = "\\u2728 Generate";\n', "labels.ts"), [1]);
+  assert.deepStrictEqual(lines('Text("\\u{2728} Generate")\n', "GenerateButton.swift"), [1]);
+  assert.deepStrictEqual(lines('const label = "\\u2728\\uFE0F Éditer";\n', "labels.ts"), [1]);
+  // a regex range that lists the code point and a log line stay quiet
+  assert.deepStrictEqual(lines("const emoji = /[\\u2614\\u2728\\u2733]/;\n", "emoji.ts"), []);
+  assert.deepStrictEqual(lines('console.log("\\u2728 done");\nconst hint = "\\\\u2728 Generate";\n', "build.ts"), []);
+});
+
 test("sparkle-icon skips auto_fix_* used as a key or a variable name (issue #476)", () => {
   const lines = (src, file = "config.tsx") => scanSource(src, file).filter((f) => f.rule === "sparkle-icon").map((f) => f.line);
   const src = [
