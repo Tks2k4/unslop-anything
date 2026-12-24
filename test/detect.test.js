@@ -732,6 +732,18 @@ test("emoji-icon reads Flutter .arb, iOS .strings and .xcstrings", () => {
   );
 });
 
+test("emoji-icon reads an emoji written as an HTML entity or a \\u{} escape", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "emoji-icon").map((f) => f.line);
+  assert.deepStrictEqual(lines("<button>&#x1F680; Launch</button>\n", "index.html"), [1]);
+  assert.deepStrictEqual(lines("<button>Launch &#128640;</button>\n", "index.html"), [1]);
+  assert.deepStrictEqual(lines('Text("\\u{1F680} Launch")\n', "LaunchButton.swift"), [1]);
+  // a copyright or trademark sign is not an emoji, the sparkle is sparkle-icon's, and a log line stays quiet
+  assert.deepStrictEqual(lines("<p>&#169; Acme Inc</p>\n<p>Acme&#8482; Cloud</p>\n<button>&#x2728; Generate</button>\n", "index.html"), []);
+  assert.deepStrictEqual(lines('console.log("\\u{1F680} Launch");\nnew Response("\\u{1F680} Upload started");\n', "deploy.ts"), []);
+  // an escaped backslash shows the escape as typed
+  assert.deepStrictEqual(lines('Text("\\\\u{1F680} Launch")\n', "LaunchButton.swift"), []);
+});
+
 test("oops-error ignores Kotlin throw and Timber logs (issue #457)", () => {
   assert.deepStrictEqual(scanSource('throw IllegalStateException("Something went wrong")\n', "Main.kt"), []);
   assert.deepStrictEqual(scanSource('Timber.e("Something went wrong")\n', "Main.kt"), []);
