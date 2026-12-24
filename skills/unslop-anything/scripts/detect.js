@@ -5327,8 +5327,9 @@ function pseudoStripe(decls) {
   });
 }
 
-// #1416: UIKit's setTitle("...", for:) and Android's setText("...") hand the string to the screen too
-const UI_TEXT_SETTER = /\b(?:setTitle|setText)\s*\(\s*(["'])((?:(?!\1)[^\\\n]|\\.)*)\1/g;
+// #1416: UIKit's setTitle("...", for:) and Android's setText("...") hand the string to the screen too,
+// and so do Toast.makeText(context, "...", ...), Snackbar.make(view, "...", ...) and Compose's showSnackbar("...")
+const UI_TEXT_SETTER = /\b(?:setTitle\s*\(|setText\s*\(|showSnackbar\s*\(|(?:Toast\.makeText|Snackbar\.make)\s*\([^,()"']{0,200}(?:\((?:[^()]|\([^()]{0,200}\)){0,200}\)[^,()"']{0,200}){0,4},)\s*(["'])((?:(?!\1)[^\\\n]|\\.)*)\1/g;
 const UI_TEXT_ATTRIBUTE = /(?<![\w-])(?<!\b(?:const|let|var|this\.)\s*)(?:title|label|description|subtitle|caption|helperText|helper-text|hint|message|tagline|heading|subheading|eyebrow|footnote|cta|text|aria-label)\s*=\s*(?:"([^"\n]*)"|'([^'\n]*)'|\{\s*(["'`])((?:(?!\3)[^\\\n]|\\.)*)\3\s*\})/g;
 const UI_TEXT_KEY = /(?<![\w$.-])(?:title|label|description|subtitle|caption|message|tagline|heading|subheading|eyebrow|footnote|cta|text|body|note)\s*:\s*(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1/g;
 const UI_TEXT_CALL = /\b(?:Text|Label|Button|navigationTitle|Tooltip|Section|Toggle|NavigationLink|Link|Menu|Picker)\s*\(\s*(?:text\s*=\s*)?(["'])((?:(?!\1)[^\\\n]|\\.)*)\1/g;
@@ -5399,7 +5400,8 @@ function readUiTextRuns(code, stack) {
       if (text === undefined || !/\p{L}/u.test(text)) continue;
       // a plain attribute value shows a backslash as typed, a string literal reads it as an escape
       const escapes = re !== UI_TEXT_ATTRIBUTE || m[4] !== undefined;
-      runs.push({ start: m.index + m[0].indexOf(text), text, tag: null, kind: re === UI_TEXT_KEY ? "key" : "literal", escapes });
+      // the text is the last thing each pattern captures, so a repeat of it earlier in the call is not it
+      runs.push({ start: m.index + m[0].lastIndexOf(text), text, tag: null, kind: re === UI_TEXT_KEY ? "key" : "literal", escapes });
     }
   }
   return runs.sort((a, b) => a.start - b.start);

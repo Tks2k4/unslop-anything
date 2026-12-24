@@ -1193,6 +1193,27 @@ test("android:text in a layout reaches the copy rules (issue #1352)", () => {
   assert.deepStrictEqual(linesFor("reassurance-note", views, "PlanActivity.kt"), [1, 2]);
 });
 
+test("the copy rules read Android toast and snackbar messages", () => {
+  const src = [
+    'Toast.makeText(requireContext(), "No credit card required", Toast.LENGTH_SHORT).show()',
+    'Snackbar.make(binding.root, "Plan. Track. Ship.", Snackbar.LENGTH_LONG).show()',
+    'scope.launch { snackbarHostState.showSnackbar("Saved \u2014 you can close this screen") }',
+    'Toast.makeText(context, "Tap the button below to retry", Toast.LENGTH_LONG).show()',
+    'Toast.makeText(this@MainActivity, R.string.saved, Toast.LENGTH_SHORT).show()',
+    'Toast.makeText(ContextThemeWrapper(requireContext(), R.style.AppTheme), "Cancel anytime", Toast.LENGTH_SHORT).show()',
+    'Snackbar.make(view, message, Snackbar.LENGTH_SHORT).show()',
+    'Snackbar.make(',
+    '    findViewWithTag("No spam, ever."),',
+    '    "No spam, ever.",',
+    '    Snackbar.LENGTH_SHORT,',
+    ').show()',
+    'scope.launch { snackbarHostState.showSnackbar(getString(R.string.saved)) }',
+    "",
+  ].join("\n");
+  const found = scanSource(src, "PlanActivity.kt").map((f) => `${f.rule}:${f.line}`).sort();
+  assert.deepStrictEqual(found, ["em-dash:3", "narrated-ui:4", "reassurance-note:1", "reassurance-note:10", "reassurance-note:6", "staccato-slogan:2"]);
+});
+
 test("the copy rules read a string literal written as a child", () => {
   for (const [rule, src, file] of [
     ["reassurance-note", '<p>{"No credit card required"}</p>', "Pricing.tsx"],
