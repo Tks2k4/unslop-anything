@@ -8398,27 +8398,27 @@ const rules = [
           readCalls.add(call[0]);
         }
         const c = call ? code.slice(call[0], call[1]) : m[0];
-        if (!/(?<![\w-])(?:absolute|fixed)(?![\w-])/.test(c)) continue;
-        if (!/(?<![\w-])rounded-full(?![\w-])/.test(c)) continue;
-        const arbitrary = /(?<![\w-])blur-\[(\d+(?:\.\d+)?)(px|rem|em)\](?![\w-])/.exec(c);
+        if (!/(?<![\w-])(?:tw-)?(?:absolute|fixed)(?![\w-])/.test(c)) continue;
+        if (!/(?<![\w-])(?:tw-)?rounded-full(?![\w-])/.test(c)) continue;
+        const arbitrary = /(?<![\w-])(?:tw-)?blur-\[(\d+(?:\.\d+)?)(px|rem|em)\](?![\w-])/.exec(c);
         const blurPx = arbitrary ? +arbitrary[1] * (arbitrary[2] === "px" ? 1 : 16) : 0;
-        const largeBlur = /(?<![\w-])blur-(?:2xl|3xl)(?![\w-])/.test(c) || blurPx >= 40;
+        const largeBlur = /(?<![\w-])(?:tw-)?blur-(?:2xl|3xl)(?![\w-])/.test(c) || blurPx >= 40;
         if (!largeBlur) continue;
         // shadcn/ui colors a blob with a theme token, bg-primary/20 (#712). The surface tokens
         // (background, muted, card, secondary...) are neutral and stay quiet.
         // Gradient blobs carry their color in from-/via-/to- stops behind bg-gradient-to-*,
         // bg-linear-to-* or bg-radial (#852). An arbitrary color is the same paint:
         // bg-[#8b5cf6]/30 is purple, and a gray or near-white hex stays quiet the way bg-gray-500 does.
-        const solidColor = /(?<![\w-])bg-(?:(?!(?:gray|slate|zinc|neutral|stone|opacity)-)[a-z]+-\d{2,3}|primary|destructive)(?:\/\d+)?(?![\w-])/.test(c);
+        const solidColor = /(?<![\w-])(?:tw-)?bg-(?:(?!(?:gray|slate|zinc|neutral|stone|opacity)-)[a-z]+-\d{2,3}|primary|destructive)(?:\/\d+)?(?![\w-])/.test(c);
         // Stops can be arbitrary too (#1093): from-[#ff80b5], via-[rgb(124,58,237)], to-[#9089fc]/40.
         const gradientColor =
-          /(?<![\w-])bg-(?:(?:gradient|linear)-to-[a-z]+|radial(?:-\[[^\]]+\])?)(?![\w-])/.test(c) &&
-          (/(?<![\w-])(?:from|via|to)-(?:(?!(?:gray|slate|zinc|neutral|stone|opacity)-)[a-z]+-\d{2,3}|primary|destructive)(?:\/\d+)?(?![\w-])/.test(c) ||
-            [...matches(/(?<![\w-])(?:from|via|to)-\[([^\]\s"'`]+)\](?:\/\d+)?(?![\w-])/g, c)].some((s) => {
+          /(?<![\w-])(?:tw-)?bg-(?:(?:gradient|linear)-to-[a-z]+|radial(?:-\[[^\]]+\])?)(?![\w-])/.test(c) &&
+          (/(?<![\w-])(?:tw-)?(?:from|via|to)-(?:(?!(?:gray|slate|zinc|neutral|stone|opacity)-)[a-z]+-\d{2,3}|primary|destructive)(?:\/\d+)?(?![\w-])/.test(c) ||
+            [...matches(/(?<![\w-])(?:tw-)?(?:from|via|to)-\[([^\]\s"'`]+)\](?:\/\d+)?(?![\w-])/g, c)].some((s) => {
               const stop = s[1].replace(/_/g, " ");
               return [...hexColors(stop, "css"), ...cssFunctionColors(stop)].some(isSaturated);
             }));
-        const arbitraryColor = [...matches(/(?<![\w-])bg-\[([^\]\s"'`]+)\](?:\/\d+)?(?![\w-])/g, c)]
+        const arbitraryColor = [...matches(/(?<![\w-])(?:tw-)?bg-\[([^\]\s"'`]+)\](?:\/\d+)?(?![\w-])/g, c)]
           .some((m) => {
             const bg = m[1].replace(/_/g, " ");
 
