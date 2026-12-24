@@ -13016,6 +13016,13 @@ test("unvirtualized-list reads every SwiftUI ScrollView head on a line the same 
   assert.deepStrictEqual(lines(`ScrollView(showsIndicators: settings.ScrollView) {\n  ${row}}\n`), [1]);
 });
 
+test("decorative-pulse leaves a Motion skeleton with a tw- prefixed neutral color alone", () => {
+  const lines = (src) => scanSource(src, "card-skeleton-row.tsx", { kind: "web" }).filter((f) => f.rule === "decorative-pulse").map((f) => f.line);
+  assert.deepStrictEqual(lines('<motion.div className="tw-h-4 tw-rounded tw-bg-gray-200" animate={{ opacity: [0.5, 1, 0.5] }} transition={{ repeat: Infinity }} />\n'), []);
+  // a colored loop is still decorative
+  assert.deepStrictEqual(lines('<motion.div className="tw-size-3 tw-rounded-full tw-bg-purple-500" animate={{ scale: [1, 1.4, 1] }} transition={{ repeat: Infinity }} />\n'), [1]);
+});
+
 test("decorative-pulse and reduced-motion leave a role=status or aria-busy skeleton wrapper alone (issue #1095)", () => {
   const rules = (src) => scanSource(src, "Card.tsx", { kind: "web" }).map((f) => f.rule);
   // Flowbite: animate-pulse on a wrapper without a background, announced as loading.
