@@ -7062,12 +7062,18 @@ const rules = [
         "u",
       );
       const hits = [];
+      // a Response body on the same line is a server message, not copy; the window keeps one long line linear
+      const inResponse = (at) => {
+        const head = code.slice(Math.max(0, at - 2000), at);
+
+        return /new Response\s*\(/.test(head.slice(head.lastIndexOf("\n") + 1));
+      };
       for (const m of matches(re, code)) {
         if ((m[1] || m[2] || m[3] || m[4]) === "✨") continue; // reported by sparkle-icon
         // Native and multiline log messages are not visible copy (issue #636).
         if (insideLogCall(code, m.index, stack)) continue;
         const lineStart = code.lastIndexOf("\n", m.index) + 1;
-        if (/new Response\s*\(/.test(code.slice(lineStart, m.index))) continue;
+        if (inResponse(m.index)) continue;
         if (m[4] && /Welcome to (?:SvelteKit|Astro|Remix|SolidStart|Solid|Qwik|Analog)$/.test(code.slice(lineStart, m.index + 2))) continue;
         hits.push(m.index);
       }
@@ -7084,6 +7090,27 @@ const rules = [
         if (insideLogCall(code, m.index, stack)) continue;
         hits.push(m.index);
       }
+      // the same emoji written as an HTML entity (&#x1F680;) or a \u{1F680} escape, next to a word;
+      // only a code point that shows as an emoji by default, so &#169; and &#8482; stay quiet
+      // Swift pads the escape up to eight digits; \\u{...} is a literal backslash, not an escape
+      const ref = String.raw`&#(?:[xX]0*[\da-fA-F]{4,6}|0*\d{4,7});|(?<!\\)\\u\{[\da-fA-F]{4,8}\}`;
+      // anchored on the reference, with bounded looks either side, so a long run of letters stays linear
+      const escaped = new RegExp(String.raw`(?:(?<!\p{L})(?=(?:${ref})\s?\p{L}{2})|(?<=\p{L}{2}\s?))(?:${ref})`, "u");
+      const shownAsEmoji = (text) => {
+        const num = /&#(?:[xX]0*([\da-fA-F]+)|0*(\d+));|\\u\{([\da-fA-F]+)\}/.exec(text);
+        const point = num[2] ? Number(num[2]) : parseInt(num[1] ?? num[3], 16);
+        if(point > 0x10ffff || point === 0x2728) {
+          return false;
+        }
+
+        return /\p{Emoji_Presentation}/u.test(String.fromCodePoint(point));
+      };
+      for (const m of matches(escaped, code)) {
+        if(shownAsEmoji(m[0]) && !insideLogCall(code, m.index, stack) && !inResponse(m.index)) {
+          hits.push(m.index);
+        }
+      }
+
       hits.sort((a, b) => a - b);
       return hits;
     },
