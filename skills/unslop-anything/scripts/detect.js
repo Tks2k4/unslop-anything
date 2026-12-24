@@ -1154,6 +1154,33 @@ const ARROW_LABEL_TAGS = ["a", "Link", "NuxtLink", "RouterLink", "router-link", 
 function trailingArrowSpans(code, stack, file, arrow) {
   const jsx = !/\.[cm]?ts$/i.test(file);
   const astro = /\.astro$/i.test(file);
+  // a Lit html`...` template or an Angular template: `...` in a .ts file is markup, not a string
+  const litTemplate = /(?<![\p{L}\p{N}_$.])html\s*$/u;
+  const angularTemplate = /(?<![\p{L}\p{N}_$])template\s*:\s*$/u;
+  // template: only inside @Component({ ... }), so the nearest @Component or class declaration before it
+  // has to be the decorator; the marks are found once, so many template: keys stay linear
+  let marks = null;
+  const inComponent = (at) => {
+    marks ??= [...code.matchAll(/@Component\b|^[ \t]*(?:export\s+(?:default\s+)?)?(?:abstract\s+)?class\s+[\w$]/gm)];
+    let lo = 0;
+    let hi = marks.length;
+    while(lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if(marks[mid].index < at) {
+        lo = mid + 1;
+        continue;
+      }
+
+      hi = mid;
+    }
+
+    return lo > 0 && marks[lo - 1][0] === "@Component";
+  };
+  const markupTemplate = (at) => {
+    const before = code.slice(Math.max(0, at - 200), at);
+
+    return litTemplate.test(before) || (angularTemplate.test(before) && inComponent(at));
+  };
   const afterSpan = new RegExp(`\\s*${arrow}\\s*</span\\s*>\\s*</(${ARROW_LABEL_TAGS.join("|")})\\s*>`, "uy");
   const tagName = /<(\/?)([A-Za-z][\w:.-]*)(?=[\s/>])/y;
   const fragment = /<(\/?)>/y;
@@ -1220,10 +1247,9 @@ function trailingArrowSpans(code, stack, file, arrow) {
     if (nesting < 200) {
       // An attribute expression has its own links; they must not replace or close the
       // openers around this tag.
-      const outer = new Map(openers);
-      for (const [open, close] of expressions) walk(open, close, { code: true, braces: 0 }, nesting + 1);
-      openers.clear();
-      for (const [key, value] of outer) openers.set(key, value);
+      isolated(() => {
+        for (const [open, close] of expressions) walk(open, close, { code: true, braces: 0 }, nesting + 1);
+      });
     }
     if (/\/\s*$/.test(code.slice(attributesFrom, end))) return end + 1;
     if (/^(?:script|style)$/i.test(name)) {
@@ -1252,12 +1278,35 @@ function trailingArrowSpans(code, stack, file, arrow) {
     return end + 1;
   }
 
+  function isolated(fn) {
+    const outer = new Map(openers);
+    openers.clear();
+    fn();
+    openers.clear();
+    for (const [key, value] of outer) openers.set(key, value);
+  }
+
   function walk(from, to, first, nesting) {
     const frames = [first];
     let i = from;
     while (i < to && budget.spent <= SCAN_BUDGET) {
       const top = frames[frames.length - 1];
       if (top.code) {
+        // the template's own links, read past any `...` nested in a ${...}
+        const marked = code[i] === "`" && markupTemplate(i);
+        const tpl = marked ? readCssTemplate(code, i + 1, to) : null;
+        // an unclosed one was read to the end, so it is charged that much
+        if(marked && !tpl) {
+          budget.spent += to - i;
+        }
+
+        if(tpl) {
+          isolated(() => walk(i + 1, tpl.end - 1, { code: false, jsx: false, interpolates: true }, nesting + 1));
+          budget.spent += tpl.end - i;
+          i = tpl.end;
+          continue;
+        }
+
         const skipped = skipExpressionLiteral(code, i, to);
         if (skipped !== i) {
           budget.spent += skipped - i;
@@ -1299,7 +1348,8 @@ function trailingArrowSpans(code, stack, file, arrow) {
         // template braces ({{ x }}, {#if a}, {/if}) hold none, so the walk goes on after
         // their "}", or after the "{" alone when it never closes.
         const close = top.jsx ? 0 : closes(i);
-        if (top.jsx || (astro && close !== -1)) {
+        // a ${...} in a Lit or Angular template is code too, and may hold another html`...`
+        if (top.jsx || (astro && close !== -1) || (top.interpolates && code[i - 1] === "$")) {
           frames.push({ code: true, braces: 0 });
           i++;
         } else {
