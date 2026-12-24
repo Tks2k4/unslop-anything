@@ -5754,7 +5754,33 @@ const rules = [
       // family is loaded too: a display face plus Inter for UI is a pairing.
       const inter = [];
       const others = new Set();
+      let variables = null;
+      // a variable set twice to different families is ambiguous, so it maps to null
+      const collectVariables = () => {
+        const found = new Map();
+        for (const m of matches(/(?<![\w$@-])([$@][\w-]+)\s*:\s*("[^"\n]*"|'[^'\n]*'|[^,;{}"'<>]*)/, code)) {
+          const value = m[2].replace(/!\s*(?:default|global|important)\s*$/i, "").replace(/\s+/g, " ").trim();
+          found.set(m[1], found.has(m[1]) && found.get(m[1]) !== value ? null : value);
+        }
+
+        return found;
+      };
+      // the family a Sass or Less variable is set to in this file, or null
+      const variableFamily = (varName) => {
+        variables = variables ?? collectVariables();
+        const value = variables.get(varName);
+
+        return !value || /^[$@]/.test(value) ? null : value;
+      };
       const add = (name, index) => {
+        // font-family: $heading reads the family $heading is set to in this file;
+        // a variable set in another file stays an unknown second family
+        const ref = /^\s*([$@][\w-]+)\s*$/.exec(name);
+        if(ref && variableFamily(ref[1]) !== null) {
+          add(variableFamily(ref[1]), index);
+          return;
+        }
+
         const family = name.trim().replace(/^(["'])(.*)\1$/, "$2").trim().toLowerCase();
         if (!family || /^var\(|^(?:-apple-system|blinkmacsystemfont|system-ui|ui-[a-z-]+|serif|sans-serif|monospace|cursive|fantasy|math|emoji|inherit|initial|unset|revert|revert-layer)$/.test(family)) return;
         // Inter var, Inter Variable (@fontsource-variable/inter) and
