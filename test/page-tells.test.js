@@ -551,6 +551,8 @@ test("placeholder-content leaves a service host in a CSP or image host allowlist
   assert.deepStrictEqual(lines('const avatar = "https://i.pravatar.cc/150?img=3";\n'), [1]);
   assert.deepStrictEqual(lines('const image = { $hostname: "https://picsum.photos/200" };\n'), [1]);
   assert.deepStrictEqual(lines('const page = `img-src x; <img src="https://picsum.photos/200" alt="">`;\n'), [1]);
+  assert.deepStrictEqual(lines('<meta http-equiv="Content-Security-Policy" content="img-src https:"><img src="https://picsum.photos/200" alt="">\n', "index.html"), [1]);
+  assert.deepStrictEqual(lines('const site = { domains: [{ avatar: "https://picsum.photos/200" }] };\n'), [1]);
 });
 
 test("placeholder-content reads Tailwind UI's sample logos (issue #1191)", () => {

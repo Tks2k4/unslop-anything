@@ -603,6 +603,8 @@ test("transition-all reads a timing-only shorthand marked !important", () => {
   // a named property still keeps it quiet
   assert.deepStrictEqual(lines(".a { transition: opacity .3s !important; }\n"), []);
   assert.deepStrictEqual(lines(".a { transition: .2s opacity !important; }\n"), []);
+  // a zero duration switches transitions off
+  assert.deepStrictEqual(lines(".a { transition: 0s !important; }\n.b { transition: 0s; }\n.c { transition: 0ms ease; }\n"), []);
 });
 
 test("transition-all does not read a Svelte transition directive as transition: all", () => {
@@ -2562,4 +2564,20 @@ test("em-dash measures wrapped copy as shown, not with its indentation", () => {
   assert.deepStrictEqual(linesFor("em-dash", `<p>\n${prose.map((l) => "  " + l).join("\n")}\n</p>`, "Post.tsx"), []);
   // literal non-breaking spaces are shown one by one, so they still count
   assert.deepStrictEqual(linesFor("em-dash", `<p>${"words\u00a0\u00a0".repeat(23)}and — then</p>`, "Post.tsx"), []);
+});
+
+test("long lists, class strings, comments and nested templates stay fast", () => {
+  const inputs = [
+    [".panel {\n  transition:\n    opacity 0.2s,\n" + " ".repeat(40000) + "\n}\n", "panel.css"],
+    ['export const A = () => (\n  <div className="card">\n    <div className={cn("' + '\\"'.repeat(20000) + ')}>x</div>\n  </div>\n);\n', "plans.tsx"],
+    ["const tpl = " + "html`${".repeat(3000) + "x" + "}`".repeat(3000) + ";\n", "tpl.ts"],
+    ["toast(/* " + "a ".repeat(750) + "*/ message);\n", "save.ts"],
+    ["toast(" + " ".repeat(40000) + "message);\n", "save.ts"],
+  ];
+  for (const [src, file] of inputs) {
+    const from = performance.now();
+    scanSource(src, file, { kind: "web" });
+    const took = performance.now() - from;
+    assert.ok(took < 3000, `${file}: ${Math.round(took)} ms`);
+  }
 });

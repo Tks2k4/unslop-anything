@@ -8291,6 +8291,7 @@ test("tracked-caps-label leaves an uppercase heading at text-xl and up alone, as
   assert.deepStrictEqual(lines('<p className="text-lg tracking-wide uppercase">New</p>\n'), [1]);
   // a size behind an interaction variant is not the size at rest
   assert.deepStrictEqual(lines('<span className="text-xs uppercase tracking-wide hover:text-3xl">New</span>\n'), [1]);
+  assert.deepStrictEqual(lines('<span className={cn("text-xs uppercase tracking-widest", big && "text-2xl")}>New</span>\n'), [1]);
 });
 
 test("tracked-caps-label reads a prop string spacing", () => {
@@ -15065,6 +15066,7 @@ test("buzzword-copy leaves a word in a list of attribute names alone", () => {
   assert.deepStrictEqual(lines('const title = "Sync seamless across your iPhone devices today";\n'), [1]);
   assert.deepStrictEqual(lines('const title = "Enjoy seamless syncing between iPhone devices";\n'), [1]);
   assert.deepStrictEqual(lines('const title = "The seamless way to share files on macOS";\n'), [1]);
+  assert.deepStrictEqual(lines("const text = `\n  seamless syncing on iOS devices everywhere\n`;\n"), [2]);
 });
 
 test("buzzword-copy leaves a lowercase word in a word list alone", () => {

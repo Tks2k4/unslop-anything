@@ -1014,7 +1014,7 @@ function inNameList(code, index) {
   }
 
   // a sentence with a brand like iPhone still has words no attribute is named after
-  return !/(?:^|\s)(?:the|a|an|and|or|of|your|our|you|we|with|across|that|this|are|it|its)(?=\s|$)/i.test(line);
+  return !/(?:^|\s)(?:the|a|an|and|or|of|your|our|you|we|with|across|that|this|are|it|its|on|at|all|every|between)(?=\s|$)/i.test(line);
 }
 
 function proseApostrophe(text, i) {
@@ -1296,7 +1296,7 @@ function trailingArrowSpans(code, stack, file, arrow) {
       const top = frames[frames.length - 1];
       if (top.code) {
         // the template's own links, read past any `...` nested in a ${...}
-        const marked = code[i] === "`" && markupTemplate(i);
+        const marked = nesting < 200 && code[i] === "`" && markupTemplate(i);
         const tpl = marked ? readCssTemplate(code, i + 1, to) : null;
         // an unclosed one was read to the end, so it is charged that much
         if(marked && !tpl) {
@@ -1390,7 +1390,8 @@ function classLiterals(text) {
 
   // only classes that always apply count: a whole argument or array item, not an object key,
   // a && or ternary branch, a parenthesized operand or one side of a comparison
-  for (const lit of flat.matchAll(/(["'])((?:\\.|(?!\1)[^\\\n])*)\1|`((?:\\.|[^`\\])*)`/g)) {
+  for (const lit of flat.matchAll(/(["'])((?:\\.|(?!\1)[^\\\n])*)(\1)?|`((?:\\.|[^`\\])*)(`)?/g)) {
+    if(!lit[3] && !lit[5]) continue;
     const end = lit.index + lit[0].length;
     const before = flat.slice(Math.max(0, lit.index - 200), lit.index).trimEnd();
     const after = flat.slice(end, end + 200).trimStart();
@@ -1399,7 +1400,7 @@ function classLiterals(text) {
     // a computed key, { ["card"]: on }, is not a class either
     const closes = end === last || /^[),}]/.test(after) || /^\](?!\s*:)/.test(after);
     if(opens && closes) {
-      ret.push(lit[2] ?? lit[3]);
+      ret.push(lit[2] ?? lit[4]);
     }
   }
 
@@ -5458,7 +5459,7 @@ function readUiTextRuns(code, stack) {
 // this.$confirm("...", "..."), message.error("...") and SwiftUI's .alert("...") or .confirmationDialog("...")
 // Each string must be the whole argument. A title that is any other expression (a variable, t("..."), a ternary)
 // is stepped over to its comma, so the message after it is still read.
-const UI_TEXT_MESSAGE = /(?<![\w$])\$?(?:(?:toast|message|ElMessage)\.(?:success|error|info|warning|loading)|toast|alert|confirm|confirmationDialog)\s*\(\s*(?:(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1(?=\s*[,)])|(?:[^,()"'`]|\((?:[^()]|\([^()]{0,200}\)){0,200}\)|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'){1,300}(?=\s*,))(?:\s*,\s*(["'`])((?:(?!\3)[^\\\n]|\\.)*)\3(?=\s*[,)]))?/g;
+const UI_TEXT_MESSAGE = /(?<![\w$])\$?(?:(?:toast|message|ElMessage)\.(?:success|error|info|warning|loading)|toast|alert|confirm|confirmationDialog)\s*\(\s*(?!\s)(?:(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1(?=\s*[,)])|(?:[^,()"'`]|\((?:[^()]|\([^()]{0,200}\)){0,200}\)|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'){1,300}(?=\s*,))(?:\s*,\s*(["'`])((?:(?!\3)[^\\\n]|\\.)*)\3(?=\s*[,)]))?/g;
 
 // #1352: a layout's android:text is shown text; @string/... and @{...} bindings are not copy
 function androidTextRuns(code) {
@@ -7912,7 +7913,7 @@ const rules = [
           if (tracked) splitCalls.add(call[0]);
         }
         // a heading at text-xl and up is not a small label, as for capitals typed with tracking below
-        if(tracked && largeTextClass(call ? code.slice(call[0], call[1]) : m[0])) {
+        if(tracked && largeTextClass(call && !/(?<![\w-])(?:tw-)?text-(?:xs|sm|base|lg)(?![\w-])/.test(m[0]) ? code.slice(call[0], call[1]) : m[0])) {
           continue;
         }
 
@@ -8798,7 +8799,7 @@ const rules = [
       // `_?` covers Tailwind's underscore-for-space escape, as in
       // `transition-[color,_all]`. Every step is bounded by the 500-character
       // value, so an unclosed `transition-[` cannot scan to the end of the file.
-      const first = matches(/(?<![\w-])(?:tw-)?transition-all(?![\w-])|(?<![\w-])(?:tw-)?transition-\[(?=[^\]\s"'`]{1,500}\])(?=[^\]\s"'`]{0,500}?(?<![^,\[])_?all_?(?=[,\]]))[^\]\s"'`]{1,500}\]|(?<![\w$-])(?:-(?:webkit|moz|ms|o)-)?(["']?)transition(?:-property|Property)?\1\s*(?:=\s*(?:\{\s*)?["'`]|:\s*["'`]?)[^;{}"'`<>]{0,1000}?(?<![\w-])all(?![\w-])|(?<![\w$-])(["']?)transition\2\s*:\s*["'`]?\s*(?:(?:ease(?:-in-out|-in|-out)?|linear(?:\([^)]*\))?|step-start|step-end|(?:cubic-bezier|steps)\([^)]*\)|allow-discrete|normal)\s+)*\d*\.?\d+m?s\b(?:\s+(?:(?:ease(?:-in-out|-in|-out)?|linear(?:\([^)]*\))?|step-start|step-end|(?:cubic-bezier|steps)\([^)]*\)|allow-discrete|normal)|\d*\.?\d+m?s\b))*\s*(?=[,;}"'`\n]|$)|\btransitions\s*\.\s*create\s*\(\s*(?:\)|(["'`])all\3(?=\s*[,)])|\[(?:[^\]]{0,500}?,)?\s*(["'`])all\4(?=\s*[,\]])[^\]]{0,500}?\](?=\s*[,)]))/, code).next();
+      const first = matches(/(?<![\w-])(?:tw-)?transition-all(?![\w-])|(?<![\w-])(?:tw-)?transition-\[(?=[^\]\s"'`]{1,500}\])(?=[^\]\s"'`]{0,500}?(?<![^,\[])_?all_?(?=[,\]]))[^\]\s"'`]{1,500}\]|(?<![\w$-])(?:-(?:webkit|moz|ms|o)-)?(["']?)transition(?:-property|Property)?\1\s*(?:=\s*(?:\{\s*)?["'`]|:\s*["'`]?)[^;{}"'`<>]{0,1000}?(?<![\w-])all(?![\w-])|(?<![\w$-])(["']?)transition\2\s*:\s*["'`]?\s*(?:(?:ease(?:-in-out|-in|-out)?|linear(?:\([^)]*\))?|step-start|step-end|(?:cubic-bezier|steps)\([^)]*\)|allow-discrete|normal)\s+)*(?!0*\.?0+m?s\b)\d*\.?\d+m?s\b(?:\s+(?:(?:ease(?:-in-out|-in|-out)?|linear(?:\([^)]*\))?|step-start|step-end|(?:cubic-bezier|steps)\([^)]*\)|allow-discrete|normal)|\d*\.?\d+m?s\b))*\s*(?=[,;}"'`\n]|$)|\btransitions\s*\.\s*create\s*\(\s*(?:\)|(["'`])all\3(?=\s*[,)])|\[(?:[^\]]{0,500}?,)?\s*(["'`])all\4(?=\s*[,\]])[^\]]{0,500}?\](?=\s*[,)]))/, code).next();
       return first.done ? [] : [first.value.index];
     },
   },
@@ -10476,7 +10477,7 @@ const rules = [
         if (/^all[- ]in[- ]one$/i.test(m[0]) && /^\s+(?:apps|tools|suites|platforms)\b/i.test(code.slice(m.index + m[0].length, m.index + m[0].length + 12))) continue;
         // a line of bare identifiers with a camelCase one among them is a list of names, like the HTML
         // attribute list React libraries copy from rc-util: "reversed role rowSpan rows sandbox seamless selected"
-        if(/^[a-z]+$/.test(m[0]) && inNameList(code, m.index)) {
+        if(m[0] === "seamless" && inNameList(code, m.index)) {
           continue;
         }
 
@@ -11292,7 +11293,7 @@ const rules = [
         const tail = code.slice(Math.max(0, index - 300), index);
         const before = tail.slice(tail.lastIndexOf("\n") + 1);
 
-        return /(?:^|[\s;"'`])(?:default|img|media|connect|script|style|font|frame|child|worker)-src\s[^;\n]*$/i.test(before) || /(?<![\w$])hostname\s*:\s*["'`][^"'`\n]*$/.test(before) || /(?<![\w$])domains\s*:\s*\[[^\]]*$/.test(tail);
+        return /(?:^|[\s;"'`])(?:default|img|media|connect|script|style|font|frame|child|worker)-src\s[^;<>\n]*$/i.test(before) || /(?<![\w$])hostname\s*:\s*["'`][^"'`\n]*$/.test(before) || /(?<![\w$])domains\s*:\s*\[[^\]{}]*$/.test(tail);
       };
       for (const re of sources) {
         for (const m of matches(re, code)) {
@@ -11443,7 +11444,7 @@ const rules = [
       // Prettier puts each item of a long transition list on its own line after a trailing comma.
       // The wrapped list has to end in a semicolon, so the next keys of a style object
       // (height: 40, or a bare shorthand height) are never read as part of it
-      for (const m of matches(/(?<![\w-])transition(?:-property)?\s*:\s*([^;{}"'`<>\r\n]*(?:(?:(?<=,[ \t]*)\r?\n(?![^\n:]*:)[^;{}"'`<>\r\n]*)+(?=\s*;))?)/i, code)) {
+      for (const m of matches(/(?<![\w-])transition(?:-property)?\s*:\s*([^;{}"'`<>\r\n]*(?:(?:\r?\n(?<=,[ \t]*\r?\n)(?![^\n:]*:)[^;{}"'`<>\r\n]*)+(?=;))?)/i, code)) {
         if (moves(m[1])) hits.push(m.index);
       }
       if (stack === "js" || stack === "web") {
