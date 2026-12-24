@@ -1069,6 +1069,24 @@ test("decorative-numbering flags 01 and 02 labels on feature cards, not real ste
   ]) assert.ok(!flags("decorative-numbering", src, file), src);
 });
 
+test("the copy rules read a form field's helperText, labelText and errorText", () => {
+  for (const [rule, src, file] of [
+    ["reassurance-note", "InputDecoration(labelText: 'Email', helperText: \"We'll never share your email.\")", "signup_page.dart"],
+    ["narrated-ui", "InputDecoration(errorText: 'Use the button below to try again')", "signup_page.dart"],
+    ["staccato-slogan", "InputDecoration(labelText: 'Plan. Track. Ship.')", "plan_page.dart"],
+    ["reassurance-note", 'const field = { name: "email", helperText: "No spam, ever." };', "fields.ts"],
+  ]) {
+    assert.ok(flags(rule, src, file), src);
+  }
+
+  for (const [rule, src] of [
+    ["reassurance-note", "InputDecoration(helperText: l10n.emailHelper)"],
+    ["reassurance-note", "const styles = { helperTextColor: 'No spam, ever.' };"],
+  ]) {
+    assert.ok(!flags(rule, src, "signup_page.dart"), src);
+  }
+});
+
 test("android:text in a layout reaches the copy rules (issue #1352)", () => {
   const layout = [
     '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"',
