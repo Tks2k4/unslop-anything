@@ -2164,6 +2164,31 @@ test("nested-cards reads braced className and class string literals", () => {
   assert.deepStrictEqual(rule('<div title={"<Card>"}><Card /></div>'), []);
 });
 
+test("nested-cards reads card classes from cn() calls and class bindings", () => {
+  const lines = (src, file = "plans.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "nested-cards").map((f) => f.line);
+  assert.deepStrictEqual(lines('export const A = () => (\n  <Card>\n    <div className={cn("rounded-xl border bg-card p-4 shadow-sm", active && "ring-2")}>Pro</div>\n  </Card>\n);\n'), [2]);
+  assert.deepStrictEqual(lines('export const A = () => (\n  <div className={cn("rounded-xl border p-6 shadow", className)}>\n    <div className="rounded-lg border p-4 shadow-sm">x</div>\n  </div>\n);\n'), [2]);
+  assert.deepStrictEqual(lines('export const A = () => (\n  <div className={`rounded-xl border p-6 shadow ${active ? "ring" : ""}`}>\n    <div className="rounded-lg border p-4 shadow-sm">x</div>\n  </div>\n);\n'), [2]);
+  assert.deepStrictEqual(lines("<template>\n  <div class=\"rounded-xl border p-6 shadow\">\n    <div :class=\"['rounded-lg border p-4 shadow-sm', active && 'ring']\">x</div>\n  </div>\n</template>\n", "Plans.vue"), [2]);
+  assert.deepStrictEqual(lines("<div class=\"rounded-xl border p-6 shadow\">\n  <div [ngClass]=\"'rounded-lg border p-4 shadow-sm'\">x</div>\n</div>\n", "plans.component.html"), [1]);
+  assert.deepStrictEqual(lines("export const A = () => (\n  <div className={cn({ 'flex': row }, 'rounded-xl border p-6 shadow')}>\n    <div className=\"rounded-lg border p-4 shadow-sm\">x</div>\n  </div>\n);\n"), [2]);
+  assert.deepStrictEqual(lines("export const A = () => (\n  <div className={`rounded-xl border\n    p-6 shadow`}>\n    <div className=\"rounded-lg border p-4 shadow-sm\">x</div>\n  </div>\n);\n"), [2]);
+  // a module class, a plain flex row or classes only added in an error state are not a card
+  assert.deepStrictEqual(lines('export const A = () => (\n  <div className={cn("rounded-xl border p-6 shadow")}>\n    <div className={cn("rounded-lg", open && "border", !open && "shadow")}>x</div>\n  </div>\n);\n'), []);
+  assert.deepStrictEqual(lines("<template>\n  <div class=\"card\">\n    <div :class=\"mode === 'card' && 'p-4'\">x</div>\n  </div>\n</template>\n", "Plans.vue"), []);
+  assert.deepStrictEqual(lines('export const A = () => (\n  <div className={cn("rounded-xl border p-6 shadow")}>\n    <div className={cn("rounded-lg", (open && "border"), (!open && "shadow"))}>x</div>\n  </div>\n);\n'), []);
+  assert.deepStrictEqual(lines("<template>\n  <div class=\"card\">\n    <div :class=\"`card${'-header'}`\">x</div>\n  </div>\n</template>\n", "Plans.vue"), []);
+  assert.deepStrictEqual(lines("<template>\n  <div class=\"card\">\n    <div :class=\"enabled && ['card']\">x</div>\n  </div>\n</template>\n", "Plans.vue"), []);
+  assert.deepStrictEqual(lines("<template>\n  <div class=\"card\">\n    <div :class=\"enabled &amp;&amp; ['card']\">x</div>\n  </div>\n</template>\n", "Plans.vue"), []);
+  // a module lookup, a computed key and a class built around a placeholder are not classes that apply
+  assert.deepStrictEqual(lines('export const A = () => (\n  <div className="card">\n    <div className={styles["card"]}>x</div>\n    <div className={cn({ ["card"]: false })}>y</div>\n  </div>\n);\n'), []);
+  assert.deepStrictEqual(lines("<template>\n  <div class=\"card\">\n    <div :class=\"`rounded-lg border shadow-${size}`\">x</div>\n  </div>\n</template>\n", "Plans.vue"), []);
+  // an escaped quote inside the literal does not end it
+  assert.deepStrictEqual(lines('export const A = () => (\n  <div className="card">\n    <div className={cn("rounded border shadow before:content-[\\"x\\"]")}>x</div>\n  </div>\n);\n'), [2]);
+  assert.deepStrictEqual(lines("export const A = () => (\n  <div className={cn('relative flex rounded-sm px-2', { 'border shadow-md': hasErrors })}>\n    <div className=\"rounded-md border p-2 shadow-sm\">x</div>\n  </div>\n);\n"), []);
+  assert.deepStrictEqual(lines('export const A = () => (\n  <div className={cn("rounded-xl border p-6 shadow")}>\n    <div className={styles.card}>x</div>\n    <div className={cn("flex gap-2")}>y</div>\n  </div>\n);\n'), []);
+});
+
 test("ownerTag recognizes tags starting with Angular bindings, events, directives and refs", () => {
   assert.deepStrictEqual(linesFor("vague-button", '<button [disabled]="busy" title="Submit">Save</button>', "a.html"), []);
   assert.deepStrictEqual(linesFor("vague-button", '<button (click)="save()" title="Submit">Save</button>', "a.html"), []);

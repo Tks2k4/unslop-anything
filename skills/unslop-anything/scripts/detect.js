@@ -1276,17 +1276,48 @@ const TAG_ATTRIBUTE = /([^\s=/>{}]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*(["'`]
 
 // An element whose class string makes it a card: Bootstrap's "card", or Tailwind's
 // rounded + border (or ring-1) + shadow (or bg-card). Variants such as hover: are ignored.
+function classLiterals(text) {
+  // a ${...} placeholder becomes a marker, not a space, so card${suffix} stays one token and is never "card"
+  const flat = text.replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g, "\u0001");
+  const first = flat.search(/\S/);
+  const last = flat.trimEnd().length;
+  const ret = [];
+
+  // only classes that always apply count: a whole argument or array item, not an object key,
+  // a && or ternary branch, a parenthesized operand or one side of a comparison
+  for (const lit of flat.matchAll(/(["'])((?:\\.|(?!\1)[^\\\n])*)\1|`((?:\\.|[^`\\])*)`/g)) {
+    const end = lit.index + lit[0].length;
+    const before = flat.slice(Math.max(0, lit.index - 200), lit.index).trimEnd();
+    const after = flat.slice(end, end + 200).trimStart();
+    // an array or object behind && or ? only applies sometimes too, and styles["card"] is a lookup
+    const opens = lit.index === first || /(?:[\w$]\s*\(|,|[[{])$/.test(before) && !/(?:&&|&amp;&amp;|\|\||[?:]|[\w$\])])\s*[[{]$/.test(before);
+    // a computed key, { ["card"]: on }, is not a class either
+    const closes = end === last || /^[),}]/.test(after) || /^\](?!\s*:)/.test(after);
+    if(opens && closes) {
+      ret.push(lit[2] ?? lit[3]);
+    }
+  }
+
+  // a class built around a placeholder, like shadow-${size}, is not known
+  return ret.join(" ").split(/\s+/).filter((c) => !c.includes("\u0001")).join(" ");
+}
+
 function isClassCard(name, attributes) {
   if (/^(?:input|button|select|textarea|img|picture|video|iframe|hr|label|option)$/i.test(name)) return false;
   // Walk the attributes one by one, so a class="card" inside another attribute's value or a
   // JSX expression is not read as this element's class.
+  // className={cn("...")}, Vue's :class="['...']" and Angular's [ngClass]="'...'" hold the classes in string literals
   let value;
   for (const m of attributes.matchAll(TAG_ATTRIBUTE)) {
     if (m[1] === "class" || m[1] === "className") {
-      value = m[2] ?? m[3] ?? m[5];
-      break;
+      value = [value, m[2] ?? m[3] ?? m[5] ?? classLiterals(m[0])].join(" ");
+    }
+
+    if(/^(?:(?::|v-bind:)class|\[(?:class|ngClass)\])$/.test(m[1])) {
+      value = [value, classLiterals(m[2] ?? m[3] ?? "")].join(" ");
     }
   }
+
   if (value === undefined) return false;
   const classes = value.split(/\s+/).filter((c) => c && !c.includes(":"));
   if (classes.includes("card")) return true;
