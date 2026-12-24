@@ -1149,6 +1149,13 @@ test("buzzword-copy skips space-less phrases inside identifiers, not copy (issue
   assert.deepStrictEqual(buzz("<p>Fast.Seamless, secure.</p>\n<p>Supercharged sync.</p>\n", "Hero.tsx"), [1, 2]);
 });
 
+test("template-theme reads the Vite welcome with an HTML entity apostrophe", () => {
+  const lines = (src) => scanSource(src, "HelloWorld.tsx", { kind: "web" }).filter((f) => f.rule === "template-theme").map((f) => f.line);
+  assert.deepStrictEqual(lines("<h3>\n  You&apos;ve successfully created a project with Vite + React.\n</h3>\n"), [2]);
+  assert.deepStrictEqual(lines("<h3>You&#39;ve successfully created a project with Vite + React.</h3>\n"), [1]);
+  assert.deepStrictEqual(lines("<h3>You&#x27;ve successfully created a project with Vite + React.</h3>\n"), [1]);
+});
+
 test("template-theme flags the current create-vite starter (issue #651)", () => {
   // Issue #651: create-vite replaced its starter templates in January 2026
   // (vitejs/vite#21432), so the old #646cff / #535bf2 link colors are gone and the
