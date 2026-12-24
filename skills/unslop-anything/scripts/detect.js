@@ -12206,6 +12206,8 @@ function clipSnippet(text) {
 }
 
 function scanSource(text, file, options = {}) {
+  // a BOM from a Windows editor would hide line-one imports from the checks that read them
+  text = stripBom(text);
   const stack = options.stack || stackForFile(file);
   if (!stack) return [];
   // Tailwind's build writes this banner: every utility it emits is a definition, not a use
