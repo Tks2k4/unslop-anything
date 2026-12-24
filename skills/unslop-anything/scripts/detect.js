@@ -7535,7 +7535,7 @@ const rules = [
       // `uppercase` and the tracking can sit in two strings of one cn() / clsx() call; the call
       // reports once, at its first uppercase string (issue #1143).
       // tracking-widest-x is a different class: the named step ends at a token boundary.
-      const trackingClass = /(?<![\w-])(?:tw-)?tracking-(?:(?:wide|wider|widest)(?![\w%-])|\[(?:\d|\.\d))|(?<![\w-])\[letter-spacing:\s*(?:\d|\.\d)/;
+      const trackingClass = /(?<![\w-])(?:tw-)?tracking-(?:(?:wide|wider|widest)(?![\w%-])|\[(?:\d|\.\d))|(?<![\w-])(?:tw-)?\[letter-spacing:\s*(?:\d|\.\d)/;
       const callScopes = tailwindCallScopes(code);
       const upperState = { next: 0 };
       const splitCalls = new Set();
