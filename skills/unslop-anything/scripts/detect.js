@@ -11865,11 +11865,14 @@ const rules = [
     find({ code, stack }) {
       const hits = [];
       const marks = "—|&mdash;|&#8212;|&#[xX]2014;";
-      const between = (extra) => new RegExp(String.raw`[\p{L}\p{N}%)]\s?(?:${marks}${extra})\s?(?=\p{L}|\p{N})`, "u");
+      // a non-breaking space next to the dash, as an entity, is the same spaced dash
+      const space = String.raw`(?:\s|&nbsp;|&#160;|&#[xX][aA]0;)`;
+      const gap = `${space}?`;
+      const between = (extra) => new RegExp(String.raw`[\p{L}\p{N}%)]${gap}(?:${marks}${extra})${gap}(?=\p{L}|\p{N})`, "u");
       const dash = between("");
       // the escaped dash of a Kotlin, Dart, JS or Swift string (issue #1349)
       const escapedDash = between(String.raw`|\\u(?:2014|\{2014\})`);
-      const endDash = new RegExp(String.raw`[\p{L}\p{N}%)]\s?(?:${marks})\s*$`, "u");
+      const endDash = new RegExp(String.raw`[\p{L}\p{N}%)]${gap}(?:${marks})${space}*$`, "u");
       // in Russian, Ukrainian and the other Cyrillic languages the dash is grammar, not style,
       // so a dash whose nearest letter before it is Cyrillic is skipped: "Скидка 50% — только".
       // Chinese and Japanese punctuation has its own dash too: "问题报告 — 捐款提醒"

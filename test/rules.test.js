@@ -1367,6 +1367,17 @@ test("template-punctuation reads an arrow icon component after a link or button 
   ]) assert.deepStrictEqual(linesFor("template-punctuation", src, "Hero.tsx"), [], src);
 });
 
+test("em-dash reads a non-breaking space entity next to the dash", () => {
+  const lines = (src) => scanSource(src, "tagline.html", { kind: "web" }).filter((f) => f.rule === "em-dash").map((f) => f.line);
+  assert.deepStrictEqual(lines("<p>Your week —&nbsp;sorted</p>\n"), [1]);
+  assert.deepStrictEqual(lines("<p>Your week&#160;&mdash;&#160;sorted</p>\n"), [1]);
+  assert.deepStrictEqual(lines("<p>Your week&#xA0;—&#xa0;sorted</p>\n"), [1]);
+  // the word after the dash in its own element
+  assert.deepStrictEqual(lines("<p>Ship faster —&nbsp;<strong>no config</strong></p>\n"), [1]);
+  // an en dash range stays quiet
+  assert.deepStrictEqual(lines("<p>Pages 10&nbsp;–&nbsp;20</p>\n"), []);
+});
+
 test("em-dash flags an em dash between words in short interface copy", () => {
   for (const [src, file] of [
     ["<p>Fast deploys — no config.</p>", "Hero.tsx"],
