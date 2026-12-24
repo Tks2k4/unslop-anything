@@ -869,6 +869,15 @@ test("edge-stripe stays quiet on quotes, cells, focus and active states, rails, 
   for (const [src, file] of no) assert.ok(!flags("edge-stripe", src, file), src);
 });
 
+test("narrated-ui reads an escaped apostrophe or one written as an HTML entity", () => {
+  const lines = (src, file = "pricing.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "narrated-ui").map((f) => f.line);
+  assert.deepStrictEqual(lines("<p>Below, you&apos;ll find our pricing.</p>\n"), [1]);
+  assert.deepStrictEqual(lines("<p>Above, you&#39;ll see the options.</p>\n", "pricing.html"), [1]);
+  // Android string resources and single-quoted Dart or JS strings escape the apostrophe
+  assert.deepStrictEqual(lines('<resources>\n  <string name="plans_intro">Below, you\\\'ll find our plans.</string>\n</resources>\n', "res/values/strings.xml"), [2]);
+  assert.deepStrictEqual(lines("Text('Below, you\\'ll find our plans.')\n", "pricing.dart"), [1]);
+});
+
 test("narrated-ui flags copy that describes the control next to it", () => {
   const yes = [
     ["<p>Click the button below to get started.</p>", "Hero.tsx"],
