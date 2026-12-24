@@ -565,6 +565,19 @@ test("an ignore comment above a multi-line opening tag silences all lines in tha
   assert.deepStrictEqual(scanSource(labelAttrRepro, "Hero.tsx").filter((f) => f.rule === "vague-button"), []);
 });
 
+test("oops-error reads an apostrophe written as an HTML entity", () => {
+  const lines = (src, file = "error-page.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "oops-error").map((f) => f.line);
+  assert.deepStrictEqual(lines("export const E = () => <p>Something&apos;s gone wrong.</p>;\n"), [1]);
+  assert.deepStrictEqual(lines("<p>Something&#39;s gone wrong.</p>\n", "error.html"), [1]);
+  assert.deepStrictEqual(lines("<p>There&rsquo;s been a problem</p>\n", "error.html"), [1]);
+  assert.deepStrictEqual(lines("<p>Quelque chose s&apos;est mal passé.</p>\n", "error.html"), [1]);
+  // a next step still answers it
+  assert.deepStrictEqual(lines("<p>Something&apos;s gone wrong. Check your connection and retry.</p>\n", "error.html"), []);
+  // entity names are case-sensitive, so this one is not an apostrophe
+  assert.deepStrictEqual(lines("<p>Something&APOS;s gone wrong.</p>\n", "error.html"), []);
+  assert.deepStrictEqual(lines("<p>Something&#0039;s gone wrong.</p>\n", "error.html"), [1]);
+});
+
 test("oops-error ignores log calls and thrown errors", () => {
   // Issue #70: none of these strings reach the user.
   assert.deepStrictEqual(scanSource('console.error("Something went wrong", err);\nthrow new Error("Oops");\n', "a.ts"), []);
