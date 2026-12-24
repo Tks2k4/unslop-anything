@@ -705,6 +705,15 @@ test("entrance-everywhere reads Moti's from and translateY (#1160)", () => {
   );
 });
 
+test("unverified-claim reads an apostrophe written as an HTML entity", () => {
+  const lines = (src) => scanSource(src, "hero.tsx", { kind: "web" }).filter((f) => f.rule === "unverified-claim").map((f) => f.line);
+  assert.deepStrictEqual(lines("export const Hero = () => <p>Trusted by the world&apos;s best teams</p>;\n"), [1]);
+  assert.deepStrictEqual(lines("export const Hero = () => <p>Trusted by the world&#39;s leading companies</p>;\n"), [1]);
+  assert.deepStrictEqual(lines("export const Hero = () => <p>Trusted by the world&amp;s best teams</p>;\n"), []);
+  // entity names are case-sensitive
+  assert.deepStrictEqual(lines("export const Hero = () => <p>Trusted by the world&aPoS;s best teams</p>;\n"), []);
+});
+
 test("unverified-claim reads each of many star runs in one file the same as on its own (#617)", () => {
   const src = [
     "<button onClick={() => setRating(5)}><span>★★★★★</span></button>",
