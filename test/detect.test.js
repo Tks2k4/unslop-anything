@@ -14730,6 +14730,22 @@ test("buzzword-copy leaves search keywords alone, they are never shown", () => {
   assert.deepStrictEqual(lines('const item = { keywords: "sync", label: "Seamless sync" };\n'), [1]);
 });
 
+test("buzzword-copy leaves a word in a list of attribute names alone", () => {
+  const lines = (src) => scanSource(src, "pickAttrs.ts").filter((f) => f.rule === "buzzword-copy").map((f) => f.line);
+  // the HTML attribute list React libraries copy from rc-util; seamless is an iframe attribute
+  assert.deepStrictEqual(lines("const attributes = `accept acceptCharset accessKey\n  reversed role rowSpan rows sandbox scope scoped scrolling seamless selected\n  shape size`;\n"), []);
+  assert.deepStrictEqual(lines('const attrs = "allowFullScreen sandbox seamless srcDoc width height";\n'), []);
+  assert.deepStrictEqual(lines('const attrs = "x1 y1 strokeWidth sandbox seamless srcDoc";\n'), []);
+  // copy, and a run of plain words with no camelCase name, still report
+  assert.deepStrictEqual(lines('const t = "seamless sync for every team member always";\n'), [1]);
+  assert.deepStrictEqual(lines('const t = "fast seamless secure private simple modern";\n'), [1]);
+  assert.deepStrictEqual(lines("const t = `Built for teams who want seamless syncing everywhere`;\n"), [1]);
+  // a sentence with a camelCase brand is still copy
+  assert.deepStrictEqual(lines('const title = "Sync seamless across your iPhone devices today";\n'), [1]);
+  assert.deepStrictEqual(lines('const title = "Enjoy seamless syncing between iPhone devices";\n'), [1]);
+  assert.deepStrictEqual(lines('const title = "The seamless way to share files on macOS";\n'), [1]);
+});
+
 test("buzzword-copy leaves a lowercase word in a word list alone", () => {
   const lines = (src) => scanSource(src, "wordlist.ts").filter((f) => f.rule === "buzzword-copy").map((f) => f.line);
   const more = Array(12).fill('"unlit"').join(", ");
