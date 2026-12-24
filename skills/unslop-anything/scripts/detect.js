@@ -5163,7 +5163,8 @@ function readUiTextRuns(code, stack) {
   const runs = [];
   if (stack === "css") return runs;
   if (stack === "localized") {
-    for (const lit of stringLiterals(code, "js")) runs.push({ start: lit.from, text: lit.contents, tag: null, kind: "resource" });
+    // .arb and .xcstrings are JSON and .strings reads backslash escapes too, so \u2014 is the dash itself
+    for (const lit of stringLiterals(code, "js")) runs.push({ start: lit.from, text: lit.contents, tag: null, kind: "resource", escapes: true });
     return runs;
   }
   let markup = code;
@@ -11877,7 +11878,9 @@ const rules = [
         for(const d of matches(re, text)) {
           // a whole code point, so a Han character outside the BMP like 𠮷 is not cut in half
           const head = text.slice(0, d.index + String.fromCodePoint(text.codePointAt(d.index)).length);
-          const letter = /\p{L}(?=\P{L}*$)/u.exec(head.replace(/&#?\w+;/g, " "));
+          // an ASCII-only JSON resource writes the Cyrillic itself as \u0421 escapes too
+          const shown = re === escapedDash ? head.replace(/\\u([\da-fA-F]{4})/g, (esc, hex) => String.fromCharCode(parseInt(hex, 16))) : head;
+          const letter = /\p{L}(?=\P{L}*$)/u.exec(shown.replace(/&#?\w+;/g, " "));
           // Script_Extensions, so the long vowel mark ー and the iteration mark 々 count as well
           if(!letter || !/[\p{Script=Cyrillic}\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}]/u.test(letter[0])) {
             return d;
