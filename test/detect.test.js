@@ -8354,6 +8354,14 @@ test("tracked-caps-label reads quoted JS letter spacing with CSS thresholds (iss
   );
 });
 
+test("tracked-caps-label reads letterSpacing anywhere in the same style object", () => {
+  const lines = (src) => scanSource(src, "codemirror.ts").filter((f) => f.rule === "tracked-caps-label").map((f) => f.line);
+  const keys = ['border: "1px solid var(--primary-color)",', 'padding: "0px 16px",', 'textTransform: "uppercase",', 'margin: "4px",', 'background: "none",', 'color: "var(--primary-color)",', 'fontFamily: "var(--ha-font-family-body)",', 'fontSize: "0.875rem",', 'height: "36px",', 'fontWeight: "500",', 'borderRadius: "4px",', 'letterSpacing: "0.0892857em",'];
+  assert.deepStrictEqual(lines(`export const theme = {\n  ".cm-button": {\n${keys.map((k) => `    ${k}\n`).join("")}  },\n};\n`), [5]);
+  // a nested hover style between the two keys does not cut the object short
+  assert.deepStrictEqual(lines('const s = {\n  label: {\n    textTransform: "uppercase",\n    "&:hover": { color: "red" },\n    letterSpacing: "0.1em",\n  },\n};\n'), [3]);
+});
+
 test("tracked-caps-label catches Jetpack Compose and Android XML tracked uppercase labels", () => {
   const composeFlagged = scanSource(
     `@Composable
