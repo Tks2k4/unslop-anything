@@ -1919,6 +1919,17 @@ test("accent-word checks sr-only and clip/italic exemption classes at token boun
   );
 });
 
+test("focus-removed reads the tw- class prefix", () => {
+  const lines = (src, file = "field.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  assert.deepStrictEqual(lines('<input className="focus:tw-outline-none" />\n'), [1]);
+  // a prefixed ring reset is still a removal, a prefixed ring is the replacement
+  assert.deepStrictEqual(lines('<input className="focus:tw-outline-none focus:tw-ring-0" />\n'), [1]);
+  assert.deepStrictEqual(lines('<input className="focus:tw-outline-none focus:tw-ring-2" />\n'), []);
+  assert.deepStrictEqual(lines('<input className="btn-tw-outline-none" />\n'), []);
+  assert.deepStrictEqual(lines(".btn {\n  @apply tw-rounded-md focus:tw-outline-none;\n}\n", "button.css"), [2]);
+  assert.deepStrictEqual(lines(".btn:focus {\n  @apply tw-outline-none tw-ring-2;\n}\n", "button.css"), []);
+});
+
 test("focus-removed does not treat custom properties like --outline or --outline-style as restoring the outline", () => {
   assert.deepStrictEqual(
     linesFor("focus-removed", "button:focus { outline: none; --outline: 2px solid blue; }\n", "app.css"),
