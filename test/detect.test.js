@@ -14220,6 +14220,13 @@ test("Android tools: preview text stays quiet for every text rule (issue #1041)"
   assert.deepStrictEqual(rulesFor('<TextView xmlns:android="http://schemas.android.com/apk/res/android" android:text="Welcome back, John Doe" />\n'), ["welcome-back", "placeholder-content"]);
 });
 
+test("invented-stat reports the line the stat is on, not the tag above it", () => {
+  const lines = (src) => scanSource(src, "SectionCards.tsx", { kind: "web" }).filter((f) => f.rule === "invented-stat").map((f) => f.line);
+  assert.deepStrictEqual(lines('<Badge variant="outline">\n  <IconTrendingUp />\n  +12.5%\n</Badge>\n'), [3]);
+  assert.deepStrictEqual(lines("<CardTitle>\n  98%\n</CardTitle>\n"), [2]);
+  assert.deepStrictEqual(lines("<span>98%</span>\n"), [1]);
+});
+
 test("invented-stat reads android:text in Android layout XML, not preview text or strings (issue #586)", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "invented-stat").map((f) => f.line);
   const layout = `<LinearLayout>
