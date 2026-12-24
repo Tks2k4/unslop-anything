@@ -793,6 +793,20 @@ test("animate-layout reads CSS transition property names in any case", () => {
   assert.deepStrictEqual(rulesFor(".a { Transition: opacity 200ms; }\n"), []);
 });
 
+test("animate-layout reads a transition list Prettier puts on several lines", () => {
+  const lines = (src, file = "panel.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "animate-layout").map((f) => f.line);
+  assert.deepStrictEqual(lines(".panel {\n  transition:\n    opacity 0.2s ease,\n    height 0.3s ease;\n}\n"), [2]);
+  // a Windows checkout ends each line with \r\n
+  assert.deepStrictEqual(lines(".panel {\r\n  transition:\r\n    opacity 0.2s ease,\r\n    height 0.3s ease;\r\n}\r\n"), [2]);
+  // a wrapped CRLF list that never reaches a semicolon is given up on without backtracking over every line
+  assert.deepStrictEqual(lines(".panel {\r\n  transition:\r\n    opacity 0.2s,\r\n" + "    transform 0.3s,\r\n".repeat(40) + "    height 0.3s\r\n}\r\n"), []);
+  assert.deepStrictEqual(lines(".panel {\n  transition-property:\n    opacity,\n    width;\n  transition-duration: 0.3s;\n}\n"), [2]);
+  // the value ends at its semicolon, so a later rule's height is not read
+  assert.deepStrictEqual(lines(".panel {\n  transition:\n    opacity 0.2s,\n    transform 0.2s;\n}\n.bar { height: 4px; }\n"), []);
+  assert.deepStrictEqual(lines("const style = {\n  transition: fast,\n  height: 40,\n};\n", "panel.ts"), []);
+  assert.deepStrictEqual(lines("const style = {\n  transition: fast,\n  height,\n};\n", "panel.ts"), []);
+});
+
 test("animate-layout reads a layout property in Motion's animation props", () => {
   const moves = (src) => scanSource(src, "Panel.tsx", { kind: "web" }).filter((f) => f.rule === "animate-layout").length;
   for(const src of [

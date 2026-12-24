@@ -11191,7 +11191,10 @@ const rules = [
       ].map((v) => v.trim());
       const accordion = rowValues.includes("0fr") && rowValues.every((v) => /^[01]fr(?:\s*!important)?$/i.test(v));
       const moves = (list) => layout.test(accordion ? list.replace(/(?<![\w-])grid-template-rows(?![\w-])/gi, "") : list);
-      for (const m of matches(/(?<![\w-])transition(?:-property)?\s*:\s*([^;{}"'`<>\n]*)/i, code)) {
+      // Prettier puts each item of a long transition list on its own line after a trailing comma.
+      // The wrapped list has to end in a semicolon, so the next keys of a style object
+      // (height: 40, or a bare shorthand height) are never read as part of it
+      for (const m of matches(/(?<![\w-])transition(?:-property)?\s*:\s*([^;{}"'`<>\r\n]*(?:(?:(?<=,[ \t]*)\r?\n(?![^\n:]*:)[^;{}"'`<>\r\n]*)+(?=\s*;))?)/i, code)) {
         if (moves(m[1])) hits.push(m.index);
       }
       if (stack === "js" || stack === "web") {
