@@ -11656,8 +11656,11 @@ const rules = [
       // Bootstrap's form helper "We'll never share your email with anyone else." is the same note
       const reassurance = /\bno (?:credit[- ])?card(?: (?:required|needed|necessary|details))?\b|\bno (?:sign[- ]?up|account) (?:required|needed|necessary)\b|\bcancel (?:any ?time|at any time)\b|\bno spam(?:,? ever)?\b|\bunsubscribe (?:any ?time|at any time)\b|\bno strings attached\b|\bno commitments?(?: required)?\b|\bno (?:long-term )?contracts?(?: required)?\b|\bno setup fees?\b|\bno hidden fees\b|\bwe(?:\\?(?:['\u2019]|&(?:apos|rsquo|#0{0,3}39|#0{0,3}8217|#[xX]0{0,3}27|#[xX]0{0,3}2019);)ll| will)? never (?:share|sell) your (?:e-?mail(?: address)?|data|information|info|details|personal (?:data|information))(?: with (?:anyone(?: else)?|anybody|third[- ]parties))?\b/gi;
       const hits = [];
+      // a non-breaking space entity keeps the last words together (No credit card&nbsp;required); every spelling is six characters
+      const nbsp = /&nbsp;|&#160;|&#[xX][aA]0;/g;
       for (const run of uiTextRuns(code, stack)) {
-        const text = run.text.trim();
+        const spaced = run.text.replace(nbsp, " ");
+        const text = spaced.trim();
         if (!text || text.length > 100) continue;
         const found = [...text.matchAll(reassurance)];
         if (!found.length) continue;
@@ -11668,7 +11671,9 @@ const rules = [
 
         const rest = text.replace(reassurance, " ").replace(/\band\b/gi, " ");
         if (/[\p{L}\p{N}]/u.test(rest)) continue;
-        const at = run.start + run.text.indexOf(found[0][0]);
+        const pos = spaced.indexOf(found[0][0]);
+        const before = [...run.text.matchAll(nbsp)].filter((ent, idx) => ent.index - idx * 5 < pos).length;
+        const at = run.start + pos + before * 5;
         if (shownRun(code, stack, at)) hits.push(at);
       }
       return hits;
