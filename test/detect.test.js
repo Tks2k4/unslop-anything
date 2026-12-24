@@ -11207,6 +11207,22 @@ test("status-dot reads JS style objects with quoted sizes and percent radii (iss
   assert.ok(dots('<View style={{ height: 40, flexDirection: "row" }}>\n  <View style={{ width: 8, height: "8px", borderRadius: "50%" }} />\n</View>\n', "StatusRow.tsx") === 1);
 });
 
+test("status-dot reads a style object's sorted keys on deeply indented lines", () => {
+  const lines = (src) => scanSource(src, "Bell.tsx").filter((f) => f.rule === "status-dot").map((f) => f.line);
+  const keys = ["background: cssVar.colorError,", "borderRadius: '50%',", "height: 8,", "position: 'absolute',", "right: 8,", "top: 8,", "width: 8,"];
+  const pad = " ".repeat(20);
+  const dot = `<div\n${pad}style={{\n${keys.map((k) => `${pad}  ${k}\n`).join("")}${pad}}}\n/>\n`;
+  assert.deepStrictEqual(lines(dot), [9]);
+  // a nested shadow object between the keys does not cut the object short
+  assert.deepStrictEqual(lines("const styles = {\n  dot: {\n    width: 8,\n    shadowOffset: { width: 0, height: 1 },\n    height: 8,\n    borderRadius: 4,\n  },\n};\n"), [3]);
+  // a small round spinner is a loading indicator, a pulsing dot is still a dot
+  assert.deepStrictEqual(lines("const styles = {\n  spinner: {\n    animationName: spin,\n    borderRadius: '50%',\n    height: 12,\n    width: 12,\n  },\n};\n"), []);
+  assert.deepStrictEqual(lines("const styles = {\n  spinner: {\n    animation: '1s steps(4, end) infinite spin',\n    borderRadius: '50%',\n    height: 12,\n    width: 12,\n  },\n};\n"), []);
+  for(const name of ["pulse 2s infinite", "spinach 2s infinite", "spinPulse 2s infinite"]) {
+    assert.deepStrictEqual(lines(`const styles = {\n  live: {\n    animation: '${name}',\n    borderRadius: '50%',\n    height: 8,\n    width: 8,\n  },\n};\n`), [6], name);
+  }
+});
+
 test("status-dot reads static dimensions in tagged CSS templates (issue #621)", () => {
   const lines = (src) => scanSource(src, "Dot.tsx").filter((f) => f.rule === "status-dot").map((f) => f.line);
   assert.deepStrictEqual(lines([

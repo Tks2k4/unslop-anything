@@ -6027,9 +6027,17 @@ const rules = [
         for (const m of matches(new RegExp(`(?<![\\w$-])(["']?)width\\1\\s*:\\s*${jsDimTok}`, "g"), code)) {
           const w = parseJsDim({ 1: m[2], 2: m[3], 3: m[4] });
           if (!small(w)) continue;
-          const around = code.slice(Math.max(0, m.index - 120), m.index + 200);
+          // the style object the width sits in is read too, so sorted keys on deeply indented lines count
+          const own = centeringScope(code, m.index, /[{}]/);
+          const around = code.slice(Math.max(0, m.index - 120), m.index + 200) + "\n" + own;
           const rad = radiusRe.exec(around);
           if (!jsRound(rad && { 1: rad[2], 2: rad[3], 3: rad[4] }, w)) continue;
+          // a spinner is small and round too, like animate-spin below
+          const anim = /(?<![\w$-])["']?animation(?:Name)?["']?\s*:\s*(?:(["'`])([^"'`\n]*)\1|([\w$.]+))/.exec(own);
+          if(anim && /(?<![\w-])spin(?![\w-])/.test(anim[2] ?? anim[3])) {
+            continue;
+          }
+
           const heights = [...around.matchAll(heightRe)];
           const square = heights.length
             ? heights.some((h) => parseJsDim({ 1: h[2], 2: h[3], 3: h[4] }) === w)
