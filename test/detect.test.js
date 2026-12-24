@@ -11032,6 +11032,9 @@ test("rules skip commented-out CSS and markup in template literals that hold the
   // a rule after a comment banner is reported at its selector, and a comment that says loading does not make it a loader
   assert.deepStrictEqual(found("const styles = css`\n  /* ===== */\n  /* ERROR */\n  .error .led {\n    animation: pulse 1s infinite;\n  }\n`;\n"), ["decorative-pulse:4", "reduced-motion:5"]);
   assert.deepStrictEqual(found("const styles = css`\n  /* loading spinner above */\n  .badge {\n    animation: pulse 1s infinite;\n  }\n`;\n"), ["decorative-pulse:3", "reduced-motion:4"]);
+  // a quoted or multi-argument styled() factory
+  assert.deepStrictEqual(found('const A = styled("div", { shouldForwardProp })`\n  /* transition: all 1s; */\n`;\n', "a.ts"), []);
+  assert.deepStrictEqual(found("const A = styled(Link\n)`\n  /* transition: all 1s; */\n`;\n", "a.ts"), []);
   // every entry of an Angular styles list
   assert.deepStrictEqual(found("@Component({\n  styles: [`\n    .a { color: red; }\n  `, `\n    /* .b { transition: all 1s; } */\n  `],\n})\nexport class X {}\n", "x.component.ts"), []);
   // markup in a lit html`` template or an Angular template: string
@@ -11042,6 +11045,9 @@ test("rules skip commented-out CSS and markup in template literals that hold the
   assert.deepStrictEqual(found("render() {\n  return html`\n    <p>${\"<!--\"}</p>\n    <img src=\"a.png\">\n  `;\n}\n", "x-card.ts"), ["img-no-alt:4"]);
   // live CSS still reports, and a /* in a ${...} value is code, not a comment
   assert.deepStrictEqual(found("const s = css`\n  .a::before { content: \"/*\"; }\n  .b { transition: all 1s; }\n`;\n", "styles.ts"), ["transition-all:3"]);
+  assert.deepStrictEqual(found("const s = css`\n  .a { background: url(/tiles/*/a.png); }\n  .b { transition: all 1s; }\n`;\n", "styles.ts"), ["transition-all:3"]);
+  assert.deepStrictEqual(found("const s = css`\n  .a { background: url(\"icons/)/*/a.svg\"); }\n  .b { transition: all 1s; }\n`;\n", "styles.ts"), ["transition-all:3"]);
+  assert.deepStrictEqual(found("const s = css`\n  .a { --asset: image-url(/* transition: all 1s; */ icon); }\n`;\n", "styles.ts"), []);
   assert.deepStrictEqual(found("render() {\n  return html`<!-- ${html`<img src=\"a.png\">`} -->`;\n}\n", "x-card.ts"), ["img-no-alt:2"]);
   assert.deepStrictEqual(found("const s = css`\n  .a { transition: all 1s; }\n`;\n"), ["transition-all:2"]);
   assert.deepStrictEqual(found("const s = css`\n  .a { content: ${\"/*\"}; }\n  .b { transition: all 1s; }\n`;\n"), ["transition-all:3"]);
