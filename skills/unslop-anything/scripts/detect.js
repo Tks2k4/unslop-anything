@@ -1084,6 +1084,9 @@ function applyDirectives(code, stack) {
   return out;
 }
 
+// Prettier writes the space before a JSX child it wraps to the next line as {" "} (or {' '}): Submit{" "}
+const JSX_SPACE = String.raw`\{\s*(?:" "|' ')\s*\}`;
+
 // Vuetify, Element Plus, Ionic, Quasar and Nuxt UI buttons render a button or a link (issue #1435).
 const ARROW_LABEL_TAGS = ["a", "Link", "NuxtLink", "RouterLink", "router-link", "button", "Button", "v-btn", "VBtn", "el-button", "ElButton", "ion-button", "IonButton", "q-btn", "QBtn", "UButton"];
 
@@ -10295,7 +10298,7 @@ const rules = [
       const tagBudget = { spent: 0 };
       // A trailing arrow (→ › » &rarr; &raquo;) or "!" still ends the label, as in the
       // "Learn more" branch (issue #824): "Submit →" says no more than "Submit" (#1187).
-      const labels = [...matches(/>\s*(?:\{\s*(["'`])\s*(?:Submit|Click here|Tap here)(?:\s*(?:→|›|»|&rarr;|&raquo;|!))?\s*\1\s*\}|(?:Submit|Click here|Tap here)(?:\s*(?:→|›|»|&rarr;|&raquo;|!))?)\s*</i, code)];
+      const labels = [...matches(new RegExp(String.raw`>\s*(?:${JSX_SPACE}\s*)?(?:\{\s*(["'\`])\s*(?:Submit|Click here|Tap here)(?:\s*(?:→|›|»|&rarr;|&raquo;|!))?\s*\1\s*\}|(?:Submit|Click here|Tap here)(?:\s*(?:→|›|»|&rarr;|&raquo;|!))?)\s*(?:${JSX_SPACE}\s*)?<`, "i"), code)];
       if (labels.length) {
         // Nuxt's <NuxtLink> / <nuxt-link> counts like <RouterLink> (issue #1102).
         const buttonTag = /<(\/?)(a|button|Link|NavLink|RouterLink|router-link|NuxtLink|nuxt-link|Pressable|Touchable\w*|[A-Za-z][\w.:-]*?(?:button|btn))(?=[\s/>])/gi;
@@ -10802,7 +10805,7 @@ const rules = [
       // The span's tag is read through quoted attributes (title="a > b"), and any run of
       // whitespace may follow it.
       const spanOpen = `<span\\b(?:[^<>"']|"[^"]*"|'[^']*')*>`;
-      const sep = `(?:\\s${dot}\\s|\\s{0,20}${spanOpen}\\s*${dot}\\s*</span>\\s{0,20})`;
+      const sep = `(?:(?:\\s|${JSX_SPACE}\\s*)${dot}(?:\\s|${JSX_SPACE}\\s*)|\\s{0,20}${spanOpen}\\s*${dot}\\s*</span>\\s{0,20})`;
       for (const m of matches(new RegExp(`(?:[\\p{L}\\p{N}]${piece}?|${expr}${part}{0,40}?)${sep}${piece}${sep}(?:[\\p{L}\\p{N}]|${expr})`, "u"), code)) hits.push(m.index);
       const arrow = "(?:\\u2192|->|-&gt;|&rarr;|&#8594;|&#x2192;|\\u00bb|&raquo;|\\u2197|&nearr;|\\u203a|&rsaquo;|\\u279c)";
       // A non-breaking space written as a reference (&nbsp; &#160; &#xa0;) glues the arrow
@@ -10810,8 +10813,9 @@ const rules = [
       // starts inside a reference, the label must still render something besides spaces.
       const space = "(?:\\s|&nbsp;|&#160;|&#[xX]0*[aA]0;)";
       const spaceRef = /&(?:nbsp|#160|#[xX]0*[aA]0);/g;
-      const gluedEnd = new RegExp(`${space}${arrow}\\s*</`, "u");
-      for (const m of matches(new RegExp(`\\p{L}[^<>{}\\n]{0,60}?${space}${arrow}\\s*</(?:${ARROW_LABEL_TAGS.join("|")})\\s*>`, "u"), code)) {
+      const gap = `(?:${space}|${JSX_SPACE}\\s*)`;
+      const gluedEnd = new RegExp(`${gap}${arrow}\\s*</`, "u");
+      for (const m of matches(new RegExp(`\\p{L}[^<>{}\\n]{0,60}?${gap}${arrow}\\s*</(?:${ARROW_LABEL_TAGS.join("|")})\\s*>`, "u"), code)) {
         const ref = /&[#\dA-Za-z]{0,10}$/.exec(code.slice(Math.max(0, m.index - 11), m.index));
         if (ref) {
           const label = (ref[0] + m[0].slice(0, m[0].search(gluedEnd))).replace(spaceRef, "");
@@ -10831,7 +10835,7 @@ const rules = [
 
         return !!cls && /(?<![\w:-])(?:sr-only|visually-hidden)(?![\w-])/.test(cls[1]) && !/not-sr-only/.test(cls[1]);
       };
-      const iconAfterLabel = new RegExp(`>([^<>{}]*?)(?:</span\\s*>)?\\s*<(?:\\w+\\.)?${arrowIcon}(?=[\\s/>])`, "u");
+      const iconAfterLabel = new RegExp(`>([^<>{}]*?)(?:</span\\s*>)?\\s*(?:${JSX_SPACE}\\s*)?<(?:\\w+\\.)?${arrowIcon}(?=[\\s/>])`, "u");
       const closeLabelTag = new RegExp(`^\\s*</(?:${ARROW_LABEL_TAGS.join("|")})\\s*>`);
       const iconBudget = { spent: 0 };
       for (const m of new RegExp(arrowIcon).test(code) ? matches(iconAfterLabel, code) : []) {
@@ -11477,7 +11481,7 @@ const rules = [
     message: "A slogan of one-word sentences (\"Plan. Track. Ship.\"): the generated tagline.",
     fix: "Say what the product does for the user in one plain sentence, or let the product name and a screenshot carry it.",
     find({ code, stack }) {
-      const inlineGap = /^\s*(?:<\/?(?:span|em|strong|b|i|mark|br)(?=[\s/>])[^<>]*>\s*)+$/i;
+      const inlineGap = new RegExp(String.raw`^\s*(?:(?:<\/?(?:span|em|strong|b|i|mark|br)(?=[\s/>])[^<>]*>|${JSX_SPACE})\s*)+$`, "i");
       const hits = [];
       const markupRuns = [];
       for (const run of uiTextRuns(code, stack)) {
