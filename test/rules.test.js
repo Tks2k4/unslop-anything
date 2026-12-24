@@ -2255,6 +2255,18 @@ test("clickable-div accepts Angular [tabindex] and [attr.tabindex] bindings", ()
   assert.deepStrictEqual(lines('<div (click)="open()" role="button" data-tabindex="0">Open</div>'), [1]);
 });
 
+test("rtl-physical reads the tw- class prefix", () => {
+  const lines = (src, file = "page.component.html") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "rtl-physical").map((f) => f.line);
+  assert.deepStrictEqual(lines('<html dir="rtl">\n<div class="tw-ml-4 tw-p-2">x</div>\n'), [2]);
+  assert.deepStrictEqual(lines('<html dir="rtl">\n<p class="tw-text-left">x</p>\n'), [2]);
+  // logical classes are the fix
+  assert.deepStrictEqual(lines('<html dir="rtl">\n<div class="tw-ms-4 tw-text-start">x</div>\n'), []);
+  assert.deepStrictEqual(lines('<p className="tw-tracking-wide">مرحبا بكم</p>\n', "a.tsx"), [1]);
+  // a prefixed half offset pulled back by its own translate is centered in either direction
+  assert.deepStrictEqual(lines('<html dir="rtl">\n<div class="tw-absolute tw-left-1/2 -tw-translate-x-1/2">x</div>\n'), []);
+  assert.deepStrictEqual(lines('<html dir="rtl">\n<div class="tw-absolute tw-left-1/2">x</div>\n'), [2]);
+});
+
 test("rtl-physical flags CSS border-left/right width, color and style longhands", () => {
   for (const [src, file] of [
     [".card { direction: rtl; border-left-width: 2px; }", "a.css"],
