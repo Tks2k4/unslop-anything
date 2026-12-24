@@ -751,6 +751,18 @@ test("hidden-at-rest skips an overlay that fades in when it opens (issue #1099)"
   assert.deepStrictEqual(check(".section.fade { opacity: 0; }\n.section.fade.show { opacity: 1; }\n"), [1]);
 });
 
+test("animate-layout reads the tw- class prefix", () => {
+  const lines = (src) => scanSource(src, "vault-items.component.html", { kind: "web" }).filter((f) => f.rule === "animate-layout").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div class="tw-transition-[padding-bottom] tw-duration-300"></div>\n'), [1]);
+  // motion-safe: keeps its exemption, and a paint-only property stays quiet
+  assert.deepStrictEqual(lines('<div class="tw-transition-[grid-template-rows,border-color]"></div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div class="motion-safe:tw-transition-[grid-template-rows,border-color]"></div>\n'), []);
+  assert.deepStrictEqual(lines('<div class="tw-transition-[opacity]"></div>\n'), []);
+  // the prefixed 0fr to 1fr accordion keeps its exemption
+  assert.deepStrictEqual(lines('<div class="tw-grid tw-transition-[grid-template-rows]"></div>\n'), [1]);
+  assert.deepStrictEqual(lines('<div class="tw-grid tw-grid-rows-[0fr] tw-transition-[grid-template-rows] data-open:tw-grid-rows-[1fr]"></div>\n'), []);
+});
+
 test("animate-layout reads inset, gap and grid-template transitions", () => {
   const rulesFor = (src) => scanSource(src, "Panel.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('<div className="transition-[inset]" />\n'), ["animate-layout"]);
