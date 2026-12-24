@@ -6351,7 +6351,11 @@ const rules = [
             : /(?<![\w$-])(["']?)aspectRatio\1\s*:\s*(?:1(?![\d.])|(["'`])\s*1(?:\s*\/\s*1)?\s*\2)/.test(around);
           if (square) hits.push(m.index);
         }
-        for (const m of matches(/["'`][^"'`\n]*\b(?:[wh]|size)-(?:1|1\.5|2|2\.5|3)\b[^"'`\n]*["'`]/, code)) {
+        // Prettier breaks a long template literal at a ${, so its first line can end there with no closing
+        // quote: the classes before the first ${ are read, never the expression after it
+        const templateHead = String.raw`(?:[^\x60\n$]|\$(?!\{)){0,300}`;
+        const dotSize = String.raw`\b(?:[wh]|size)-(?:1|1\.5|2|2\.5|3)\b`;
+        for (const m of matches(new RegExp(String.raw`["'\x60][^"'\x60\n]*${dotSize}[^"'\x60\n]*["'\x60]|\x60${templateHead}${dotSize}${templateHead}\$\{`), code)) {
           if(loadingDot(code, m.index, m[0])) {
             continue;
           }
@@ -6370,7 +6374,8 @@ const rules = [
         // A rem size is read at 16px per rem: size-[0.5rem] is the same dot as size-[8px].
         const tailwindSize = (name) => new RegExp(`(?<![-\\w])(?:tw-)?${name}-\\[(\\d+(?:\\.\\d+)?)(px|rem)\\]`);
         const tailwindPx = (m) => (m ? (m[2] === "rem" ? +m[1] * 16 : +m[1]) : NaN);
-        for (const m of matches(/["'`][^"'`\n]*\b(?:[wh]|size)-\[\d+(?:\.\d+)?(?:px|rem)\][^"'`\n]*["'`]/, code)) {
+        const pxSize = String.raw`\b(?:[wh]|size)-\[\d+(?:\.\d+)?(?:px|rem)\]`;
+        for (const m of matches(new RegExp(String.raw`["'\x60][^"'\x60\n]*${pxSize}[^"'\x60\n]*["'\x60]|\x60${templateHead}${pxSize}${templateHead}\$\{`), code)) {
           const own = ownElementClasses(m[0]);
           if (!/(?<![\w-])(?:tw-)?rounded-full(?![\w-])/.test(own) || /(?<![\w-])(?:tw-)?animate-spin(?![\w-])/.test(own)) continue;
           const w = tailwindSize("w").exec(own);

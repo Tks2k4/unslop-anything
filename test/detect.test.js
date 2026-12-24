@@ -11499,6 +11499,18 @@ test("status-dot catches Tailwind arbitrary pixel sizes", () => {
   assert.strictEqual(dots('<span className="size-[0.5rem] rounded-full animate-spin" />', "a.tsx"), 0);
 });
 
+test("status-dot reads the classes before a template literal's wrapped ${", () => {
+  const lines = (src) => scanSource(src, "Dots.tsx").filter((f) => f.rule === "status-dot").map((f) => f.line);
+  // Prettier's output for a long className with a conditional part
+  assert.deepStrictEqual(lines('<span\n  className={`h-1.5 w-1.5 rounded-full transition-all duration-300 ${\n    index === active ? "w-4 bg-primary" : "bg-muted-foreground/30"\n  }`}\n/>\n'), [2]);
+  assert.deepStrictEqual(lines('<span className={`h-[6px] w-[6px] rounded-full ${\n  online ? "bg-green-500" : "bg-gray-300"\n}`} />\n'), [1]);
+  // a larger circle or a spinner still stays quiet
+  assert.deepStrictEqual(lines('<span className={`h-8 w-8 rounded-full ${\n  online ? "ring" : ""\n}`} />\n'), []);
+  assert.deepStrictEqual(lines('<span className={`h-2 w-2 animate-spin rounded-full ${\n  busy ? "border-t-transparent" : ""\n}`} />\n'), []);
+  // only the classes before the first ${ count, not text in the expression after it
+  assert.deepStrictEqual(lines('<span className={`block ${ /size-[6px]/.test(prev) } rounded-full ${\n  online ? "bg-green-500" : ""\n}`} />\n'), []);
+});
+
 test("status-dot stays quiet for larger round elements and non-round shapes", () => {
   const dots = (src, file) => scanSource(src, file).filter((f) => f.rule === "status-dot").length;
   assert.strictEqual(dots(".avatar { width: 40px; height: 40px; border-radius: 50%; }", "a.css"), 0);
