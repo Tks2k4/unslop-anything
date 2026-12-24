@@ -979,6 +979,29 @@ function lineAt(starts, index) {
   return lo + 1;
 }
 
+// True when the line around `index` is a short run of bare identifiers with a camelCase one among
+// them and no English function word, after any `const name = "` before it and the closing quote after it. The line has to end
+// inside a 400 character window on each side, so a long line stays linear.
+function inNameList(code, index) {
+  const back = code.slice(Math.max(0, index - 400), index);
+  const ahead = code.slice(index, index + 400);
+  const start = back.lastIndexOf("\n");
+  const end = ahead.indexOf("\n");
+  if((start === -1 && index > 400) || (end === -1 && index + 400 < code.length)) {
+    return false;
+  }
+
+  const line = (back.slice(start + 1) + (end === -1 ? ahead : ahead.slice(0, end))).replace(/^\s*(?:(?:(?:export\s+)?(?:const|let|var)\s+)?[\w$]+\s*[=:]\s*)?["'`]?|["'`;,\s]*$/g, "");
+
+  // attribute names start lowercase and may carry digits (x1, y2); copy starts with a capital
+  if(!/^[a-z][A-Za-z\d]*(?:\s+[a-z][A-Za-z\d]*){5,}$/.test(line) || !/(?:^|\s)[a-z]+[A-Z][A-Za-z\d]*(?=\s|$)/.test(line)) {
+    return false;
+  }
+
+  // a sentence with a brand like iPhone still has words no attribute is named after
+  return !/(?:^|\s)(?:the|a|an|and|or|of|your|our|you|we|with|across|that|this|are|it|its)(?=\s|$)/i.test(line);
+}
+
 function proseApostrophe(text, i) {
   return text[i] === "'" && /[\p{L}\p{M}]$/u.test(text.slice(Math.max(0, i - 2), i)) && /^\p{L}/u.test(text.slice(i + 1, i + 3));
 }
@@ -10141,6 +10164,12 @@ const rules = [
         // `unleash.isEnabled(...)`, `{ unleash }`, `{ unleash: cfg }`.
         if (/^unleash(?:es|ed|ing)?$/i.test(m[0]) && /\b(?:const|let|var|new)\s+$/.test(before)) continue;
         if (/^all[- ]in[- ]one$/i.test(m[0]) && /^\s+(?:apps|tools|suites|platforms)\b/i.test(code.slice(m.index + m[0].length, m.index + m[0].length + 12))) continue;
+        // a line of bare identifiers with a camelCase one among them is a list of names, like the HTML
+        // attribute list React libraries copy from rc-util: "reversed role rowSpan rows sandbox seamless selected"
+        if(/^[a-z]+$/.test(m[0]) && inNameList(code, m.index)) {
+          continue;
+        }
+
         // search keywords are never shown: keywords: "lightning fast zap", <meta name="keywords" content="...">
         if(/(?<![\w$-])keywords["']?\s*[:=]\s*\{?\s*\[?(?:\s*(?:"[^"\n]*"|'[^'\n]*')\s*,)*\s*["'`][^"'`\n]*$|\bname\s*=\s*["']keywords["'][^<>]*\bcontent\s*=\s*["'][^"'\n]*$/i.test(back)) {
           continue;
