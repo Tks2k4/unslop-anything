@@ -11156,7 +11156,7 @@ const rules = [
       const layout = /(?<![\w-])(?:width|height|block-size|inline-size|top|left|right|bottom|margin(?:-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?)?|padding(?:-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?)?|inset(?:-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?)?|gap|grid-template-(?:rows|columns))(?![\w-])/;
       const rowValues = [
         ...[...matches(/(?<![\w-])grid-template-rows\s*:\s*([^;{}"'`<>\]\n]*)/i, code)].map((m) => m[1]),
-        ...[...matches(/(?<![\w-])grid-rows-(\[[^\]\s"'`]*\]|[^\s"'`]+)/, code)].map((m) => m[1].replace(/^\[(.*)\]$/, "$1")),
+        ...[...matches(/(?<![\w-])(?:tw-)?grid-rows-(\[[^\]\s"'`]*\]|[^\s"'`]+)/, code)].map((m) => m[1].replace(/^\[(.*)\]$/, "$1")),
         ...[...matches(/\bgridTemplateRows\s*[:=]\s*([^,;}\n]*)/, code)].flatMap((m) => {
           const literals = [...m[1].matchAll(/(["'`])([^"'`]*)\1/g)].map((l) => l[2]);
           return literals.length ? literals : [m[1]];
@@ -11172,7 +11172,7 @@ const rules = [
           if (moves(m[3].replace(/(?<![\w-])(?:min|max)-(?:width|height|block-size|inline-size)/g, ""))) hits.push(m.index);
         }
       }
-      for (const m of matches(/(?<![\w:-])transition-\[([^\]\s"'`]*)\]/, code)) {
+      for (const m of matches(/(?<![\w:-])(?:tw-)?transition-\[([^\]\s"'`]*)\]/, code)) {
         if (moves(m[1].replace(/_/g, " "))) hits.push(m.index);
       }
 
