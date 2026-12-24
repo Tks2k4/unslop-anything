@@ -1341,9 +1341,12 @@ function isClassCard(name, attributes) {
   if (value === undefined) return false;
   const classes = value.split(/\s+/).filter((c) => c && !c.includes(":"));
   if (classes.includes("card")) return true;
-  return classes.some((c) => /^rounded(?:-|$)/.test(c) && c !== "rounded-full" && c !== "rounded-none")
-    && classes.some((c) => c === "border" || c === "ring-1")
-    && classes.some((c) => c === "bg-card" || (/^shadow(?:-|$)/.test(c) && c !== "shadow-none"));
+  // Tailwind's tw- prefix (tw-rounded-xl tw-border tw-shadow) draws the same box
+  const utils = classes.map((c) => c.replace(/^tw-/, ""));
+
+  return utils.some((c) => /^rounded(?:-|$)/.test(c) && c !== "rounded-full" && c !== "rounded-none")
+    && utils.some((c) => c === "border" || c === "ring-1")
+    && utils.some((c) => c === "bg-card" || (/^shadow(?:-|$)/.test(c) && c !== "shadow-none"));
 }
 
 // Find a nested element while skipping attribute values and stopping at the
