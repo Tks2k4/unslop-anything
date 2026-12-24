@@ -2932,7 +2932,10 @@ function pulsesLoadingText(code, index) {
 
   const text = code.slice(end, end + close.index).replace(/<[A-Za-z][^<>]*>/g, " ");
 
-  return /\b(?:Loading|Saving|Uploading|Processing|Generating|Thinking|Connecting|Syncing|Searching)\b[^<>{}"'`\n]{0,40}?(?:\.{3}|…)/i.test(text);
+  // entity names are case-sensitive, so &HELLIP; is shown as typed, not an ellipsis
+  const shown = text.replace(/&hellip;/gi, (ent) => (ent === "&hellip;" ? ent : " ".repeat(ent.length)));
+
+  return /\b(?:Loading|Saving|Uploading|Processing|Generating|Thinking|Connecting|Syncing|Searching)\b[^<>{}"'`\n]{0,40}?(?:\.{3}|…|&hellip;|&#8230;|&#[xX]2026;)/i.test(shown);
 }
 
 // A pulse string that only applies while something loads: isLoading && "animate-pulse",
