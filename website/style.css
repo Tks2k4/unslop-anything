@@ -108,6 +108,7 @@
   .command code { flex: 1; align-self: center; min-width: 0; padding: .75rem 1rem; font: 600 1rem/1.5 var(--font-mono); overflow-wrap: anywhere; }
   .command button { flex: none; width: 5rem; min-height: 2.75rem; margin: .375rem; font-weight: 700; color: var(--color-fg); background: var(--color-sun); border-radius: .375rem; }
   @media (width < 22.5rem) { .command code { padding-inline: .75rem; font-size: .875rem; } }
+  @media (width < 40rem) { .long .command code { padding-inline: .75rem .25rem; font-size: .8125rem; } }
   @media (width < 20rem) { .command { flex-wrap: wrap; } .command > :is(code, button) { flex: 1 0 calc(100% - .75rem); } }
   .command button:hover { background: var(--color-bg); }
   .command button:focus-visible { outline-color: var(--color-fg); outline-offset: -6px; }
@@ -166,19 +167,26 @@
   .scores tbody th { padding-top: 1rem; }
   .scores tbody td { padding-bottom: 1rem; }
 
-  .offer { display: grid; align-content: start; padding: 1.75rem clamp(1.25rem, 2vw, 1.5rem) 2rem; background: var(--color-bg); border: 2px solid var(--color-fg); border-radius: 1rem; }
+  .offers { display: grid; gap: 1.25rem; }
+  .offer { display: grid; align-content: start; padding: 1.75rem clamp(1rem, 1.6vw, 1.5rem) 2rem; font-size: 1rem; line-height: 1.5; background: var(--color-bg); border: 2px solid var(--color-fg); border-radius: 1rem; }
+  .offer h2 { font-weight: 700; font-size: 1.25rem; line-height: 1.4; }
   .offer .command { width: 100%; min-height: 3.5rem; }
-  .offer .command code { padding-inline: .875rem 0; font-size: .875rem; }
-  .offer .command button { width: 4.5rem; }
-  @media (64rem <= width < 72rem) { .offer .command code { padding-inline-start: .75rem; font-size: .8125rem; } }
+  .offer .command code { padding-inline: .75rem 0; font-size: .8125rem; }
+  .offer .command button { width: 3.75rem; }
+  @media (72rem <= width < 80rem) { .offer .command code { padding-inline-start: .625rem; font-size: .75rem; } .offer .command button { width: 3.25rem; } }
   .price { margin-top: 1rem; font-weight: 800; font-size: 3.5rem; line-height: 1; letter-spacing: -.03em; }
   .price .per { font-weight: 500; font-size: 1.0625rem; letter-spacing: 0; color: var(--color-muted); }
   .period { display: grid; grid-template-columns: 1fr 1fr; padding: .1875rem; border: 1px solid #8a8a8a; border-radius: .625rem; }
   .period label { display: grid; place-items: center; min-height: 2.75rem; font-weight: 600; border-radius: .4375rem; cursor: pointer; }
   .period label:has(:checked) { color: var(--color-bg); background: var(--color-fg); }
   .period label:has(:focus-visible) { outline: 3px solid var(--color-fg); outline-offset: 2px; }
-  @media (width >= 64rem) {
-    .offers { grid-template-rows: repeat(6, auto); }
-    .offers > .offer { grid-row: span 6; grid-template-rows: subgrid; row-gap: 0; }
+  @media (width >= 40rem) {
+    .offers { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 0; }
+    .offer { grid-row: span 6; grid-template-rows: subgrid; }
+    .offer:nth-child(n + 3) { margin-top: 1.25rem; }
+  }
+  @media (width >= 72rem) {
+    .offers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .offer:nth-child(n) { margin-top: 0; }
   }
 }
