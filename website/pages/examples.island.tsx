@@ -1,3 +1,4 @@
+import Relay from '../components/Relay'
 import Fernly from '../components/Fernly'
 import { builds } from '../content/data.mjs'
 import Banner from '../components/Banner'
@@ -16,8 +17,9 @@ const Arrow = () => (
 export default function Examples() {
   return (
     <>
-      <Banner title="Before and after." lead="A Deep Clean run on Fernly, followed by free skill examples from QuizHub and twelve generated screens." />
+      <Banner title="Before and after." lead="Deep Clean runs on Relay and Fernly, followed by free skill examples from QuizHub and twelve generated screens." />
 
+      <Relay full />
       <Fernly full />
       <section id="quizhub" className="wrap section grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <div className="self-start lg:sticky lg:top-24">

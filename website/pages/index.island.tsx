@@ -1,4 +1,4 @@
-import Fernly from '../components/Fernly'
+import Relay from '../components/Relay'
 import data from 'virtual:site-data'
 import { questions, samples } from '../content/data.mjs'
 import Complaints from '../components/home/Complaints'
@@ -74,7 +74,7 @@ export default function Home() {
         </div>
       </section>
 
-      <Fernly />
+      <Relay />
       <section className="wrap section">
         <h2 className="title">Try the free skill on one screen.</h2>
         <p className="intro">These four fictional examples illustrate design choices. Pick a screen to see what the scanner found.</p>

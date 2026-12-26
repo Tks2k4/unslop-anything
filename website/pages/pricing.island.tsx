@@ -1,4 +1,4 @@
-import Fernly from '../components/Fernly'
+import Relay from '../components/Relay'
 import { check, clean } from '../content/pricing.mjs'
 import Banner from '../components/Banner'
 import Html, { inline } from '../components/Html'
@@ -9,6 +9,20 @@ import { CheckIcon } from '../components/site/icons'
 const { runs, pack, monthly, yearly } = clean
 const ends = new Date(check.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 const saved = monthly.price * 12 - yearly.price
+
+function Launch({ offer }: { offer: typeof pack }) {
+  return (
+    <>
+      <span aria-hidden="true" className="festive"><i /><i /><i /></span>
+      <span className="launch-price">
+        <span aria-hidden="true" className="spruce"><i /><i /><i /></span>
+        <s><span className="sr-only">Planned price </span>${offer.planned}</s>
+        <span>${offer.price}{offer === monthly && <span className="per">/mo</span>}</span>
+        <small>Launch offer. Planned price ${offer.planned}{offer === monthly ? '/mo' : ''}.</small>
+      </span>
+    </>
+  )
+}
 
 const Buy = ({ link, children }: { link: string | null; children: React.ReactNode }) =>
   link ? <a href={link} className="button">{children}</a> : <p className="button soon">Opens soon</p>
@@ -61,7 +75,7 @@ export default function Pricing() {
 
           <section id="deep-clean" className="offer">
             <h2>Deep Clean, {runs} runs</h2>
-            <p className="price">${pack.price}</p>
+            <p className="price"><Launch offer={pack} /></p>
             <p className="mt-3 text-muted">One payment. No subscription.</p>
             <p className="mt-5">Pick from three looks. Apply one across your app and get a before-and-after report.</p>
             <div className="mt-6">
@@ -74,7 +88,7 @@ export default function Pricing() {
           <section id="plan" className="offer group">
             <h2>Deep Clean Unlimited</h2>
             <div className="price">
-              <p className="group-has-[#yearly:checked]:hidden">${monthly.price} <span className="per">a month</span></p>
+              <p className="group-has-[#yearly:checked]:hidden"><Launch offer={monthly} /></p>
               <p className="hidden group-has-[#yearly:checked]:block">${yearly.price} <span className="per">a year</span></p>
             </div>
             <fieldset data-agent="skip" className="period mt-3">
@@ -99,7 +113,7 @@ export default function Pricing() {
         </div>
         <p className="my-8 text-center">Your agent’s usage costs are separate. <a className="link" href="/examples/#report">Read a report excerpt</a>. Already bought it? <a className="link" href="/start/">Set it up</a></p>
       </div>
-      <Fernly pricing />
+      <Relay pricing />
       <section id="check" className="wrap flex flex-wrap items-center justify-between gap-6 py-12">
         <div className="max-w-2xl">
           <h2 className="text-2xl font-bold">Want Erkam to review your app?</h2>

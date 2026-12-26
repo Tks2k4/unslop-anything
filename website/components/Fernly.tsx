@@ -33,13 +33,13 @@ export default function Fernly({ full = false, pricing = false }: { full?: boole
           <h2 className="title">Which room is Monty in?</h2>
           <p className="intro">Fernly used to cut off the room after the plant’s Latin name. Now you see “Living room” first. The Water buttons grew from 40 to 44 pixels tall.</p>
           <p className="mt-4 text-muted">One run on a sample web app. Same 12 plants, same day, same 390px viewport. Open either image at full size.</p>
-          <p className="mt-6"><a className="link tap" href={full ? '/pricing/#deep-clean' : '/examples/#report'}>{full ? `Get ${clean.runs} runs for $${clean.pack.price}` : 'See three looks and a report excerpt'}</a></p>
+          <p className="mt-6"><a className="link tap" href={full ? '/pricing/#deep-clean' : '/examples/#fernly-report'}>{full ? `Get ${clean.runs} runs for $${clean.pack.price}` : 'See three looks and a report excerpt'}</a></p>
           {!pricing && !full && <a className="link tap" href="/pricing/#deep-clean">Deep Clean pricing</a>}
         </div>
         <Comparison scene="list" />
       </div>
       {full && (
-        <div id="report" className="wrap pb-16">
+        <div id="fernly-report" className="wrap pb-16">
           <h2 className="title">Three directions for the same list</h2>
           <p className="intro">We picked Field notes for its readable rows and botanical illustration. Ledger fits more plants at once. Greenhouse gives each plant a card.</p>
           <div className="fern-looks">

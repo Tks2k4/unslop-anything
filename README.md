@@ -36,13 +36,13 @@ Works in Claude Code, Codex, Cursor, OpenCode, Gemini CLI and GitHub Copilot ([i
 
 The MIT skill above reviews and fixes the screens you choose. **[Deep Clean](https://unslop-anything.dev/pricing/)** is an optional paid add-on. Pick one of three looks and your agent applies it across the app. Three runs cost $5. Your agent’s own usage costs still apply.
 
-We ran Deep Clean on [Fernly](docs/examples/opus-5.5/plant/run1/before.html), a sample watering app. Same 12 plants, same 390px viewport. The room used to disappear after the plant’s Latin name. Now you can see where to go.
+We built Relay, a deliberately cluttered dispatch demo, and ran Deep Clean on it. Same eight shipments at 1280 × 800. Before, you have to scroll past two charts to find the late deliveries. After, the biggest delay and the driver's call button are on the first screen.
 
 | Before | After |
 | --- | --- |
-| ![Monty’s room is cut off](website/public/img/fernly/list-before.jpg) | ![Living room appears first](website/public/img/fernly/list-after.jpg) |
+| ![The first screen is all summary charts and counters](website/public/img/relay/home-before.jpg) | ![Borough Coffee is 47 minutes late, with a button to call Maya](website/public/img/relay/home-after.jpg) |
 
-[See all three looks and the narrow phone form](https://unslop-anything.dev/examples/#report) · [How a run works](https://unslop-anything.dev/docs/deep-clean/)
+[Three looks and the shipment detail screen](https://unslop-anything.dev/examples/#report) · [How a run works](https://unslop-anything.dev/docs/deep-clean/)
 
 > [!IMPORTANT]
 > **No crypto token.** This project has no coin or token, and never will. Any token using its name or mine (for example on pump.fun) is not mine: I did not create it, I don't endorse it, and I take no money from it. Don't buy it.

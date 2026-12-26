@@ -208,3 +208,39 @@
   .fern-looks { display:flex; overflow:auto; scroll-snap-type:x mandatory; padding:4px; }
   .fern-looks a { flex:0 0 79%; scroll-snap-align:center; }
 }
+
+.relay-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem 1.25rem; margin-top:1.5rem; min-width:0; }
+.relay-pair label { font-weight:700; }
+@media (width >= 40rem) { .relay-pair input { display:none; } }
+@media (width < 40rem) {
+  .relay-pair { max-width:24.375rem; margin-inline:auto; gap:.6rem; }
+  .relay-pair label { cursor:pointer; text-align:center; border:1px solid; border-radius:.5rem; padding:.7rem; }
+  .relay-pair label:has(:checked) { background:black; color:white; }
+  .relay-pair label:focus-within { outline:3px solid #ac5019; outline-offset:2px; }
+  .relay-pair div { grid-column:1/-1; }
+  .relay-pair:has(label:first-of-type :checked) div:last-of-type,
+  .relay-pair:has(label:last-of-type :checked) div:first-of-type { display:none; }
+}
+
+/* Seasonal art from Rust Anything. Keep the current checkout price independent. */
+.offer:has(.festive) { position:relative; padding-top:2.5rem; }
+.festive { position:absolute; pointer-events:none; inset:0 0 auto; height:24px; border-radius:inherit; overflow:hidden; }
+.festive,.festive i { background:url('/img/lights.svg') 0 0 / 48px 96px round no-repeat; }
+.festive i,.spruce i { position:absolute; inset:0; }
+.festive i:first-child { background-position-y:-24px; }
+.festive i:nth-child(2) { background-position-y:-48px; }
+.festive i:last-child { background-position-y:-72px; }
+.spruce { position:absolute; pointer-events:none; right:0; top:0; width:3.6rem; aspect-ratio:2/3; background:url('/img/tree.svg') 0 0 / 400% 100%; }
+.spruce i { background:inherit; }
+.spruce i:first-child { background-position-x:33.333%; }
+.spruce i:nth-child(2) { background-position-x:66.667%; }
+.spruce i:last-child { background-position-x:100%; }
+.launch-price { position:relative; display:flex; flex-wrap:wrap; align-items:baseline; gap:.55rem; padding-right:3.8rem; }
+.launch-price s { color:#605944; font-size:1.55rem; letter-spacing:0; }
+.launch-price small { flex-basis:100%; font-size:.875rem; line-height:1.35; font-weight:600; letter-spacing:0; }
+@keyframes holiday-glow { 0%,38%,100% { opacity:1 } 50%,88% { opacity:0 } }
+@media (prefers-reduced-motion:no-preference) {
+  .festive i,.spruce i { animation:holiday-glow 2.7s linear 3; }
+  .festive i:nth-child(2),.spruce i:nth-child(2) { animation-delay:-1.8s; }
+  .festive i:last-child,.spruce i:last-child { animation-delay:-.9s; }
+}

@@ -288,12 +288,25 @@ test('Pro aliases lead to pricing with campaign parameters intact', async () => 
   }
 })
 
-test('Fernly evidence and checkout destinations ship with the site', () => {
+test('Relay evidence and checkout destinations ship with the site', () => {
   for (const page of ['index.html', 'examples/index.html', 'pricing/index.html']) {
-    for (const side of ['before', 'after']) assert.ok(read(page).includes('/img/fernly/list-' + side + '.jpg'))
+    for (const side of ['before', 'after']) assert.ok(read(page).includes('/img/relay/home-' + side + '.jpg'))
   }
   for (const { buy } of [clean.pack, clean.monthly, clean.yearly]) {
     if (buy) assert.ok(read('pricing/index.html').includes(buy))
   }
   assert.ok(read('docs/deep-clean/index.html').includes('/start/'))
+})
+
+test('the Relay comparison ships both sides for both viewports', () => {
+  const examples = read('examples/index.html')
+  for (const scene of ['home', 'detail']) {
+    for (const side of ['before', 'after']) {
+      for (const suffix of ['', '-mobile']) assert.ok(examples.includes(`/img/relay/${scene}-${side}${suffix}.jpg`))
+    }
+  }
+  for (const offer of [clean.pack, clean.monthly]) {
+    assert.ok(offer.planned > offer.price)
+    assert.ok(read('pricing/index.html').replaceAll('<!-- -->', '').includes(`$${offer.planned}</s>`))
+  }
 })

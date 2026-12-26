@@ -3,7 +3,7 @@ title: "Deep Clean"
 description: "Choose a look, clean the whole app and review the changes in a local report."
 ---
 
-Use the [free skill](/docs/) for individual screens. Deep Clean is a separate paid add-on for applying one design across your app. [Compare plans](/pricing/) or [see the Fernly example](/examples/#fernly).
+Use the [free skill](/docs/) for individual screens. Deep Clean is a separate paid add-on for applying one design across your app. [Compare plans](/pricing/) or [see the Relay example](/examples/#relay).
 
 ## Start a run
 
