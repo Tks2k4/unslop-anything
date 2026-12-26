@@ -279,3 +279,21 @@ test('the search box knows every page and heading', () => {
     for (const { id } of headings) assert.ok(read(join(path, 'index.html')).includes(`id="${id}"`), `${path}#${id}`)
   }
 })
+
+test('Pro aliases lead to pricing with campaign parameters intact', async () => {
+  for (const alias of ['/pro', '/pro/']) {
+    const response = await get(alias + '?from=readme')
+    assert.equal(response.status, 308)
+    assert.equal(response.headers.get('location'), origin + '/pricing/?from=readme')
+  }
+})
+
+test('Fernly evidence and checkout destinations ship with the site', () => {
+  for (const page of ['index.html', 'examples/index.html', 'pricing/index.html']) {
+    for (const side of ['before', 'after']) assert.ok(read(page).includes('/img/fernly/list-' + side + '.jpg'))
+  }
+  for (const { buy } of [clean.pack, clean.monthly, clean.yearly]) {
+    if (buy) assert.ok(read('pricing/index.html').includes(buy))
+  }
+  assert.ok(read('docs/deep-clean/index.html').includes('/start/'))
+})

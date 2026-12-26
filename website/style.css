@@ -180,13 +180,31 @@
   .period label { display: grid; place-items: center; min-height: 2.75rem; font-weight: 600; border-radius: .4375rem; cursor: pointer; }
   .period label:has(:checked) { color: var(--color-bg); background: var(--color-fg); }
   .period label:has(:focus-visible) { outline: 3px solid var(--color-fg); outline-offset: 2px; }
-  @media (width >= 40rem) {
-    .offers { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 0; }
-    .offer { grid-row: span 6; grid-template-rows: subgrid; }
-    .offer:nth-child(n + 3) { margin-top: 1.25rem; }
+  #deep-clean { background:#fff7d9; box-shadow:0 5px 0 var(--color-fg); }
+  @media (width < 62rem) {
+    .offers { max-width:36rem; margin:auto; }
+    #deep-clean { order:-1; }
   }
-  @media (width >= 72rem) {
-    .offers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .offer:nth-child(n) { margin-top: 0; }
+  @media (width >= 62rem) {
+    .offers { grid-template-columns:repeat(3,minmax(0,1fr)); row-gap:0; }
+    .offer { grid-row:span 6; grid-template-rows:subgrid; }
   }
+}
+
+.fern-story { display:grid; align-items:center; gap:2rem; }
+.fern-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; width:100%; min-width:0; max-width:39rem; margin:auto; }
+.fern-pair label { font-weight:700; text-align:center; }
+.fern-looks { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.5rem; margin:2rem auto; max-width:52rem; }
+@media (min-width:56rem) { .fern-story { grid-template-columns: 2fr 3fr; gap:4rem; } }
+@media (min-width:40rem) { .fern-pair input { display:none; } }
+@media (max-width:39.999rem) {
+  .fern-pair { max-width:23rem; }
+  .fern-pair label { cursor:pointer; padding:.65rem; border-radius:.5rem; border:1px solid; }
+  .fern-pair label:has(:checked) { color:white; background:black; }
+  .fern-pair label:focus-within { outline:3px solid #ac5019; outline-offset:2px; }
+  .fern-pair a { grid-column:1/-1; }
+  .fern-pair:has(label:first-of-type :checked) a:last-of-type,
+  .fern-pair:has(label:last-of-type :checked) a:first-of-type { display:none; }
+  .fern-looks { display:flex; overflow:auto; scroll-snap-type:x mandatory; padding:4px; }
+  .fern-looks a { flex:0 0 79%; scroll-snap-align:center; }
 }

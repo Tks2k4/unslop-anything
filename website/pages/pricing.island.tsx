@@ -1,3 +1,4 @@
+import Fernly from '../components/Fernly'
 import { check, clean } from '../content/pricing.mjs'
 import Banner from '../components/Banner'
 import Html, { inline } from '../components/Html'
@@ -43,11 +44,11 @@ const questions: [string, string][] = [
 export default function Pricing() {
   return (
     <>
-      <Banner title="The skill is free." lead="Two things cost money: a run over your whole app, and an hour of my time." className="pb-28 sm:pb-32" />
+      <Banner title="One screen or the whole app?" lead="Fix individual screens for free. Deep Clean carries one design across your app using your coding agent." className="pb-28 sm:pb-32" />
       <div className="wrap -mt-28 sm:-mt-32">
         <div className="offers">
           <section id="skill" className="offer">
-            <h2>The skill</h2>
+            <h2>Free skill</h2>
             <p className="price">$0</p>
             <p className="mt-3 text-muted">Free, with an MIT license</p>
             <p className="mt-5">It reviews and treats the screens you name, in the coding agent you already use.</p>
@@ -59,19 +60,19 @@ export default function Pricing() {
           </section>
 
           <section id="deep-clean" className="offer">
-            <h2>Deep Clean, three runs</h2>
+            <h2>Deep Clean, {runs} runs</h2>
             <p className="price">${pack.price}</p>
-            <p className="mt-3 text-muted">You pay once</p>
-            <p className="mt-5">Your whole app in one run. Your own coding agent does the work, on your computer.</p>
+            <p className="mt-3 text-muted">One payment. No subscription.</p>
+            <p className="mt-5">Pick from three looks. Apply one across your app and get a before-and-after report.</p>
             <div className="mt-6">
-              <Buy link={pack.buy}>Buy {runs} runs</Buy>
+              <Buy link={pack.buy}>Get {runs} runs for ${pack.price}</Buy>
               <p className="mt-3 text-sm text-muted">Use them when you like. They don’t expire.<HowTo /></p>
             </div>
-            <Points items={['Three looks of your main screen. You pick one', 'Every screen, also loading, empty, failed and offline', 'A check that every button and link is still there', 'A report with before and after pictures']} />
+            <Points items={['Preview looks before using a run', 'Check loading, empty and error states', 'Check for missing links and controls', 'Resume interrupted work for 30 days']} />
           </section>
 
           <section id="plan" className="offer group">
-            <h2>Deep Clean, no limit</h2>
+            <h2>Deep Clean Unlimited</h2>
             <div className="price">
               <p className="group-has-[#yearly:checked]:hidden">${monthly.price} <span className="per">a month</span></p>
               <p className="hidden group-has-[#yearly:checked]:block">${yearly.price} <span className="per">a year</span></p>
@@ -81,7 +82,7 @@ export default function Pricing() {
               <label><input type="radio" name="period" id="monthly" value="monthly" defaultChecked className="sr-only" />Monthly</label>
               <label><input type="radio" name="period" id="yearly" value="yearly" className="sr-only" />Yearly</label>
             </fieldset>
-            <p className="mt-5">The same Deep Clean, as often as you like and in all of your projects.</p>
+            <p className="mt-5">Check every release across all your projects. One license per developer.</p>
             <div className="mt-6">
               <div className="group-has-[#yearly:checked]:hidden">
                 <Buy link={monthly.buy}>Start for ${monthly.price} a month</Buy>
@@ -92,25 +93,21 @@ export default function Pricing() {
                 <p className="mt-3 text-sm text-muted">${saved} less than twelve single months.<HowTo /></p>
               </div>
             </div>
-            <Points items={['Everything in the three runs', 'As many runs and projects as you like', 'Run it again after every release', 'For one person. In a team, everyone needs their own']} />
+            <Points items={['Everything in the three-run pack', 'As many runs and projects as you like', 'Run it again after every release', 'Cancel in Polar anytime']} />
           </section>
 
-          <section id="check" className="offer">
-            <h2>I look at your app</h2>
-            <p className="price">
-              <span className="sr-only">Launch price: </span>${check.now} <s className="text-2xl font-bold text-muted"><span className="sr-only">Later: </span>${check.later}</s>
-            </p>
-            <p className="mt-3 text-muted">Launch price until {ends}</p>
-            <p className="mt-5">I’m Erkam, I made this. I spend an hour on your website, web app or phone app.</p>
-            <div className="mt-6">
-              <a href={check.buy} className="button">Book an hour</a>
-              <p className="mt-3 text-sm text-muted">You pay on GitHub, then you pick a time for the call.</p>
-            </div>
-            <Points items={['Half an hour alone with your app', 'Half an hour on a call, in English or Turkish', 'A written list of what to fix first', 'Mondays and Wednesdays, 16:00 to 18:00 UTC']} />
-          </section>
         </div>
+        <p className="my-8 text-center">Your agent’s usage costs are separate. <a className="link" href="/examples/#report">Read a report excerpt</a>. Already bought it? <a className="link" href="/start/">Set it up</a></p>
       </div>
-
+      <Fernly pricing />
+      <section id="check" className="wrap flex flex-wrap items-center justify-between gap-6 py-12">
+        <div className="max-w-2xl">
+          <h2 className="text-2xl font-bold">Want Erkam to review your app?</h2>
+          <p className="mt-3">I spend half an hour with your app, then we talk for 30 minutes in English or Turkish. You get a written list of fixes. Mondays and Wednesdays, 16:00–18:00 UTC.</p>
+          <p className="mt-2 text-muted">Pay on GitHub and pick a time. ${check.now} through {ends} {new Date(check.until).getUTCFullYear()}, then ${check.later}.</p>
+        </div>
+        <a className="button" href={check.buy}>Book a review for ${check.now}</a>
+      </section>
       <section id="run" className="border-b border-line">
         <div className="wrap section grid grid-cols-1 gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
           <div>

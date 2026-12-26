@@ -1,3 +1,4 @@
+import Fernly from '../components/Fernly'
 import data from 'virtual:site-data'
 import { questions, samples } from '../content/data.mjs'
 import Complaints from '../components/home/Complaints'
@@ -60,6 +61,7 @@ export default function Home() {
               Unslop Anything is a skill for your coding agent. It reviews your screens, scores them out of 24 and fixes what gives them away.
             </p>
             <Install />
+            <p className="mt-4 font-semibold"><a className="link" href="/pricing/#deep-clean">Cleaning a whole app? Try Deep Clean</a></p>
             <p className="mt-6 max-w-[34rem] text-base font-medium">
               Free and MIT licensed. More than <a href={`${REPO}/stargazers`} className="underline underline-offset-2">{thousands(numbers.stars)} stars on GitHub</a> and about{' '}
               <a href={NPM} className="underline underline-offset-2">{(Math.round(numbers.downloads / 1000) * 1000).toLocaleString('en')} npm downloads a month</a>. Works in {AGENTS}.
@@ -72,9 +74,10 @@ export default function Home() {
         </div>
       </section>
 
+      <Fernly />
       <section className="wrap section">
-        <h2 className="title">You have seen this screen.</h2>
-        <p className="intro">A greeting, three numbers nobody measured, a button that says Get Started. We made up four of them and treated each one. Pick a screen.</p>
+        <h2 className="title">Try the free skill on one screen.</h2>
+        <p className="intro">These four fictional examples illustrate design choices. Pick a screen to see what the scanner found.</p>
         <div className="mt-8"><Screens screens={screens} next={next} /></div>
       </section>
 
