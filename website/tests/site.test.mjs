@@ -310,3 +310,11 @@ test('the Relay comparison ships both sides for both viewports', () => {
     assert.ok(read('pricing/index.html').replaceAll('<!-- -->', '').includes(`$${offer.planned}</s>`))
   }
 })
+
+test('only the three-run pack gets the Christmas promotion', () => {
+  for (const file of ['index.html', 'pricing/index.html']) {
+    for (const decoration of ['festive', 'spruce']) assert.equal(read(file).split(`class="${decoration}"`).length, 2)
+  }
+  assert.ok(read('index.html').includes('class="christmas-offer" href="/pricing/#deep-clean"'))
+  assert.ok(!read('pricing/index.html').split('id="plan"')[1].includes('class="spruce"'))
+})

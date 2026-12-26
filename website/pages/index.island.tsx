@@ -1,3 +1,4 @@
+import { clean } from '../content/pricing.mjs'
 import Relay from '../components/Relay'
 import data from 'virtual:site-data'
 import { questions, samples } from '../content/data.mjs'
@@ -53,7 +54,13 @@ export default function Home() {
     <>
       <section className="painting">
         <div className="wrap grid items-end lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-x-6">
-          <div className="pt-14 pb-10 sm:pt-20 lg:pb-20">
+          <div className="pt-7 pb-10 sm:pt-10 lg:pb-16">
+            <a className="christmas-offer" href="/pricing/#deep-clean">
+              <span aria-hidden="true" className="festive"><i /><i /><i /></span>
+              <span aria-hidden="true" className="spruce"><i /><i /><i /></span>
+              <span>Deep Clean Christmas offer</span>
+              <strong>{clean.runs} runs for ${clean.pack.price}</strong>
+            </a>
             <h1 className="display">
               <span className="block">Your app looks</span> <span className="block">AI&#8209;generated.</span> <span className="block">Van Gogh noticed.</span>
             </h1>
@@ -61,7 +68,6 @@ export default function Home() {
               Unslop Anything is a skill for your coding agent. It reviews your screens, scores them out of 24 and fixes what gives them away.
             </p>
             <Install />
-            <p className="mt-4 font-semibold"><a className="link" href="/pricing/#deep-clean">Cleaning a whole app? Try Deep Clean</a></p>
             <p className="mt-6 max-w-[34rem] text-base font-medium">
               Free and MIT licensed. More than <a href={`${REPO}/stargazers`} className="underline underline-offset-2">{thousands(numbers.stars)} stars on GitHub</a> and about{' '}
               <a href={NPM} className="underline underline-offset-2">{(Math.round(numbers.downloads / 1000) * 1000).toLocaleString('en')} npm downloads a month</a>. Works in {AGENTS}.

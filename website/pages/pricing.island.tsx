@@ -13,12 +13,12 @@ const saved = monthly.price * 12 - yearly.price
 function Launch({ offer }: { offer: typeof pack }) {
   return (
     <>
-      <span aria-hidden="true" className="festive"><i /><i /><i /></span>
+      {offer === pack && <span aria-hidden="true" className="festive"><i /><i /><i /></span>}
       <span className="launch-price">
-        <span aria-hidden="true" className="spruce"><i /><i /><i /></span>
+        {offer === pack && <span aria-hidden="true" className="spruce"><i /><i /><i /></span>}
         <s><span className="sr-only">Planned price </span>${offer.planned}</s>
         <span>${offer.price}{offer === monthly && <span className="per">/mo</span>}</span>
-        <small>Launch offer. Planned price ${offer.planned}{offer === monthly ? '/mo' : ''}.</small>
+        <small>{offer === pack ? 'Christmas offer' : 'Launch offer'}. Planned price ${offer.planned}{offer === monthly ? '/mo' : ''}.</small>
       </span>
     </>
   )
