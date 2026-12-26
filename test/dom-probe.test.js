@@ -301,6 +301,61 @@ test("the DOM probe reads each aria-labelledby reference in order (issue #1282)"
   assert.deepStrictEqual(small, ["Save draft 20x20", "Cancel 20x20", "Keep override 20x20"]);
 });
 
+test("the DOM probe counts the area a pseudo-element adds to a small target", (t) => {
+  const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
+  const row = {
+    tagName: "LI",
+    style: { position: "relative" },
+    clientLeft: 0,
+    clientTop: 0,
+    clientWidth: 358,
+    clientHeight: 60,
+    childNodes: [],
+    getBoundingClientRect: () => rect(16, 100, 358, 60),
+  };
+  const control = (textContent, box, position, pseudo) => ({
+    tagName: "A",
+    textContent,
+    parentElement: row,
+    pseudo,
+    style: { position },
+    clientLeft: 0,
+    clientTop: 0,
+    clientWidth: box.width,
+    clientHeight: box.height,
+    getAttribute: () => null,
+    getBoundingClientRect: () => box,
+  });
+  const inset = (value, extra) => ({ "::after": { content: '""', position: "absolute", top: value, right: value, bottom: value, left: value, ...extra } });
+  const name = rect(28, 110, 93, 23);
+  const icon = rect(28, 110, 24, 24);
+  const controls = [
+    control("Stretched", name, "static", inset("0px")),
+    control("Padded", icon, "relative", inset("-10px")),
+    control("Alone", name, "static"),
+    control("Own box", name, "relative", inset("0px")),
+    control("Not drawn", name, "static", inset("0px", { content: "none" })),
+    control("Not hit", name, "static", inset("0px", { pointerEvents: "none" })),
+    control("Hidden", name, "static", inset("0px", { display: "none" })),
+    control("Tooltip", icon, "relative", inset("-40px", { bottom: "30px", opacity: "0" })),
+  ];
+  const body = { tagName: "BODY", childNodes: [], querySelectorAll: (selector) => (selector.startsWith("button,") ? controls : []) };
+  globalThis.getComputedStyle = (e, side) => (side ? { content: "none", ...e.pseudo?.[side] } : { ...e.style });
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body,
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  assert.deepStrictEqual(require(probePath)({ minTarget: 44 }).small, ["Alone 93x23", "Own box 93x23", "Not drawn 93x23", "Not hit 93x23", "Hidden 93x23", "Tooltip 24x24"]);
+});
+
 test("the DOM probe leaves a visually hidden input out of small targets", (t) => {
   const input = (width, height, label, drawn) => ({
     tagName: "INPUT",

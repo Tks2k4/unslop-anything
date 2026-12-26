@@ -105,11 +105,31 @@
       var p = e.parentElement;
       return e.tagName === "A" && !!p && [].some.call(p.childNodes || [], function (c) { return c.nodeType === 3 && c.nodeValue.trim() !== ""; });
     };
+    var reach = function (e, r) {
+      return ["::before", "::after"].reduce(function (area, side) {
+        var s = g.getComputedStyle(e, side), base = e;
+        if(s.position !== "absolute" || s.content === "none" || s.display === "none" || s.pointerEvents === "none") {
+          return area;
+        }
+
+        while(base.parentElement && cs(base).position === "static") {
+          base = base.parentElement;
+        }
+
+        var left = box(base).left + base.clientLeft + parseFloat(s.left);
+        var top = box(base).top + base.clientTop + parseFloat(s.top);
+        var right = box(base).left + base.clientLeft + base.clientWidth - parseFloat(s.right);
+        var bottom = box(base).top + base.clientTop + base.clientHeight - parseFloat(s.bottom);
+        var covers = left <= r.left + 1 && top <= r.top + 1 && right >= r.right - 1 && bottom >= r.bottom - 1;
+
+        return covers ? { width: right - left, height: bottom - top } : area;
+      }, r);
+    };
     // a visually hidden input (sr-only) is not the target, the label drawn for it is
     var aim = function (e) {
       var r = box(e), l = r.width <= 1 && r.height <= 1 && e.labels && e.labels[0];
 
-      return l && l.getBoundingClientRect ? box(l) : r;
+      return l && l.getBoundingClientRect ? box(l) : reach(e, r);
     };
     R.small = controls.filter(function (e) { var r = aim(e); return (r.width < min || r.height < min) && (r.width > 1 || r.height > 1) && !inText(e); })
       .map(function (e) { var r = aim(e); return name(e).slice(0, 24) + " " + Math.round(r.width) + "x" + Math.round(r.height); });
