@@ -23,6 +23,7 @@ const newTabs = (html: string) =>
 export default defineMiddleware(async (c, next) => {
   const { path } = c.req
   const found = !path.startsWith('/404')
+  const listed = found && path !== '/start/'
   c.set('shared', { path })
   c.set('headDefaults', {
     ...(path === '/' && { titleTemplate: '' }),
@@ -36,7 +37,7 @@ export default defineMiddleware(async (c, next) => {
             { name: 'agent:method', content: search.method },
           ]
         : []),
-      ...(found ? [] : [{ name: 'robots', content: 'noindex' }]),
+      ...(listed ? [] : [{ name: 'robots', content: 'noindex' }]),
     ],
     link: found
       ? [

@@ -109,6 +109,15 @@ test('a missing page answers 404 and is not indexed', async () => {
   assert.doesNotMatch(read('index.html'), /noindex/)
 })
 
+test('the set-up page is open to buyers and listed nowhere', async () => {
+  const page = await (await get('/start/')).text()
+  assert.match(page, /content="noindex"/)
+  assert.equal(page.includes('not on sale yet'), !clean.pack.buy)
+  assert.equal(read('pricing/index.html').includes('href="/start/"'), !!clean.pack.buy)
+  assert.match(await (await get('/start/', { accept: 'text/markdown' })).text(), /npx unslop-deep-clean@latest YOUR-KEY/)
+  for (const file of ['sitemap.xml', 'llms.txt', 'search-index.json']) assert.ok(!read(file).includes('/start/'), file)
+})
+
 test('links to other sites open in a new tab', () => {
   for (const path of readdirSync(dist, { recursive: true }).filter((file) => file.endsWith('.html'))) {
     for (const [link, href] of read(path).matchAll(/<a [^>]*href="([^"]+)"[^>]*>/g)) {

@@ -20,6 +20,7 @@ const ruleItems: NavItem[] = data.families.flatMap((family) => family.rules.map(
 const docItems = docsNav.flatMap((group) => group.items)
 
 function crumbs(path: string): NavItem[] {
+  if (path === '/start/') return [{ title: 'Pricing', path: '/pricing/' }]
   const family = data.families.find((group) => group.rules.some((rule) => rule.path === path))
   if (family) return [{ title: 'Rules', path: '/rules/' }, { title: family.name, path: `/rules/#${family.id}` }]
   const group = docsNav.find((item) => item.items.some((page) => page.path === path))

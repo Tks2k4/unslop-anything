@@ -11,6 +11,8 @@ const saved = monthly.price * 12 - yearly.price
 const Buy = ({ link, children }: { link: string | null; children: React.ReactNode }) =>
   link ? <a href={link} className="button">{children}</a> : <p className="button soon">Opens soon</p>
 
+const SetUp = ({ link }: { link: string | null }) => link && <> <a href="/start/" className="whitespace-nowrap underline underline-offset-2">Set it up</a></>
+
 const Points = ({ items }: { items: string[] }) => (
   <ul className="mt-6 space-y-3 border-t border-line pt-6">
     {items.map((item) => (
@@ -21,7 +23,7 @@ const Points = ({ items }: { items: string[] }) => (
 
 const questions: [string, string][] = [
   ['Three runs or a plan?', 'For one app, three runs are enough: one for the big clean and two for later. A plan is for people with several apps, or with an app that changes every week.'],
-  ['What do I need for a Deep Clean?', 'A coding agent such as Claude Code, Codex or Cursor, your project on your computer, Node 20 or newer, and Chrome for the pictures. The work uses your agent’s tokens, and a whole app takes many more of them than one screen. My test app, a web app with 13 screens, took just under an hour with Claude Code on Opus 5.5. On a plan, that counts toward your limits. Paid by the token, it would have been about $33.'],
+  ['What do I need for a Deep Clean?', 'A coding agent such as Claude Code, Codex or Cursor, your project on your computer, Node 20 or newer, and Chrome for the pictures. The work uses your agent’s tokens, and a whole app takes many more of them than one screen. My test app, a web app with 13 screens, took between 45 minutes and an hour with Claude Code on Opus 5.5. On a plan, that counts toward your limits. Paid by the token, it would have been about $30.'],
   ['What if I like none of the three looks?', 'Ask for three others. A run counts when you pick a look, not before.'],
   ['And if it stops halfway?', 'Go on where it stopped, for 30 days. That does not use another run.'],
   ['Does my code leave my computer?', 'Not to us. Our server gets your key and a run number, and sends back the instructions. Your agent reads your code under its own terms, as it always does.'],
@@ -55,7 +57,7 @@ export default function Pricing() {
             <p className="mt-5">Your whole app in one run instead of a screen or two. Your own coding agent does the work, on your computer.</p>
             <div className="mt-6">
               <Buy link={pack.buy}>Buy {runs} runs</Buy>
-              <p className="mt-3 text-sm text-muted">Use them when you like. They don’t expire.</p>
+              <p className="mt-3 text-sm text-muted">Use them when you like. They don’t expire.<SetUp link={pack.buy} /></p>
             </div>
             <Points
               items={[
@@ -82,11 +84,11 @@ export default function Pricing() {
             <div className="mt-6">
               <div className="group-has-[#yearly:checked]:hidden">
                 <Buy link={monthly.buy}>Start for ${monthly.price} a month</Buy>
-                <p className="mt-3 text-sm text-muted">Stop any time. It works until the month is over.</p>
+                <p className="mt-3 text-sm text-muted">Stop any time. It works until the month is over.<SetUp link={monthly.buy} /></p>
               </div>
               <div className="hidden group-has-[#yearly:checked]:block">
                 <Buy link={yearly.buy}>Start for ${yearly.price} a year</Buy>
-                <p className="mt-3 text-sm text-muted">${saved} less than twelve single months.</p>
+                <p className="mt-3 text-sm text-muted">${saved} less than twelve single months.<SetUp link={yearly.buy} /></p>
               </div>
             </div>
             <Points items={['Everything in the three runs', 'As many runs and projects as you like', 'Run it again after every release', 'For one person. In a team, everyone needs their own']} />

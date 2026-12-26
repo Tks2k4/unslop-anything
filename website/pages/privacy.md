@@ -23,6 +23,16 @@ Both run on your computer, and the scanner makes no network calls. Three others 
 - Your coding agent sends code to the company behind it, under that company’s terms.
 - GitHub runs the action if you add it to your repository.
 
+## Deep Clean
+
+This is the paid run over a whole app. Its command sends your key and a random run number to our server, and nothing about your app. The server does three things with them:
+
+- It asks Polar, the shop that sells Deep Clean, whether the key is good.
+- It saves how many runs the key has used and when each one started, under the number Polar gave your purchase. It does not save the key.
+- It counts the requests from your network for about a minute, so that nobody can guess keys.
+
+The instructions you get back are marked with the start of your run number. Polar keeps your name, your email address and your payment, and shows us the first two. [Polar’s privacy policy](https://polar.sh/legal/privacy-policy) covers that.
+
 ## Who is responsible
 
 Erkam Yaman, Istanbul, Türkiye. Write to [hello@rustanything.ai](mailto:hello@rustanything.ai) with a question or to ask what we hold about you. You can also complain to your data protection authority.

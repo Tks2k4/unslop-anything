@@ -76,8 +76,9 @@ export function siteDataPlugin() {
   }
 }
 
+const soon = clean.pack.buy ? '' : '> Deep Clean is [not on sale yet](/pricing/#deep-clean), so there are no keys for it.'
 
-export const fill = (text) => text.replaceAll('{{released}}', String(released.length)).replaceAll('{{version}}', version)
+export const fill = (text) => text.replaceAll('{{released}}', String(released.length)).replaceAll('{{version}}', version).replaceAll('{{soon}}', soon)
 
 export function placeholders() {
   return {
