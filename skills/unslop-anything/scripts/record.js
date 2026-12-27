@@ -82,7 +82,7 @@ function callee(expression) {
       body = body.slice(lead[0].length);
     }
   }
-  body = withoutParens(body);
+  body = pastCondition(withoutParens(body));
   // #1556: a Swift handler wraps its call in try/await and often a Task,
   // so strip those prefixes to reach the call itself
   for(let prev = ""; prev !== body; ) {
@@ -398,6 +398,22 @@ function jsMarkup(code, allowJsx) {
 // `disabled ? undefined : save` wires save, so the flag and an empty first branch are read past.
 // An arrow or an assignment before the `?` means the ternary belongs to the handler's own work.
 const FLAG = /^(?:[^;{}?,()[\]=!<>]|\([^()]*\)|\[[^[\]]*\]|(?:={2,3}|[!<>]={1,2})(?!=)|[!<>](?!=)|\?[.?])+\?(?![.?:])\s*(?:(?:undefined|null)\s*:\s*)?/;
+
+// open ? close() : show() names close. A line end inside the condition starts another statement.
+function pastCondition(body) {
+  const flag = FLAG.exec(body.slice(0, 500))?.[0].trimEnd();
+  if(!flag || /\n\s*[^\s?]/.test(flag)) {
+    return body;
+  }
+
+  const branch = body.slice(flag.length).trimStart();
+  // a ? inside a string, or Swift's optional call save?()
+  if((flag.match(/["'`]/g) ?? []).length % 2 || (/[\w$)\]]\?$/.test(flag) && branch.startsWith("("))) {
+    return body;
+  }
+
+  return branch.replace(/^\(\s*/, "");
+}
 
 // valueAfter stops at a Dart closure's parameter list, so read past it here (issue #1355)
 function closureBody(code, at) {
