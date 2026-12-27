@@ -134,10 +134,10 @@
     R.small = controls.filter(function (e) { var r = aim(e); return (r.width < min || r.height < min) && (r.width > 1 || r.height > 1) && !inText(e); })
       .map(function (e) { var r = aim(e); return name(e).slice(0, 24) + " " + Math.round(r.width) + "x" + Math.round(r.height); });
     R.positiveTabindex = all("[tabindex]").filter(function (e) { return parseInt(e.getAttribute("tabindex"), 10) > 0; }).length;
-    // a decorative role, aria-hidden or another accessible name is as good as an alt, like the img-no-alt rule
+    // a decorative role, aria-hidden (its own or a parent's) or another accessible name is as good as an alt, like the img-no-alt rule
     R.imgNoAlt = all("img").filter(function (e) {
       var role = (e.getAttribute("role") || "").trim().toLowerCase();
-      return e.getAttribute("alt") === null && role !== "presentation" && role !== "none" && e.getAttribute("aria-hidden") !== "true" && !(e.getAttribute("aria-label") || "").trim() && !(e.getAttribute("aria-labelledby") || "").trim();
+      return e.getAttribute("alt") === null && role !== "presentation" && role !== "none" && !hiddenIn(e) && !(e.getAttribute("aria-label") || "").trim() && !(e.getAttribute("aria-labelledby") || "").trim();
     }).length;
     R.h1 = all("h1").length;
     var seen = {};
