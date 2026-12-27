@@ -464,6 +464,7 @@ test("record names the call inside a loop", () => {
   assert.deepStrictEqual(handler("for (const file of files) { if (!file.ok) continue; upload(file); }"), ["handler onClick upload"]);
   assert.deepStrictEqual(handler("for (const id of ids) {} save();"), ["handler onClick for"]);
   assert.deepStrictEqual(handler("while (queue.pop()) {}"), ["handler onClick while"]);
+  assert.deepStrictEqual(handler("for (const id of ids) { (document.getElementById(id) as HTMLInputElement).value = ''; }"), ["handler onClick for"]);
   assert.deepStrictEqual(values("Button(onPressed: () { for (final item in items) { cart.remove(item); } });", "page.dart"), ["handler onPressed cart.remove"]);
 });
 
@@ -720,6 +721,7 @@ test("record names the work a handler puts off", () => {
   assert.deepStrictEqual(handler("setTimeout(() => { return (save()); }, delay())"), ["handler onClick save"]);
   assert.deepStrictEqual(handler("setTimeout(close, 100)"), ["handler onClick setTimeout"]);
   assert.deepStrictEqual(handler("setTimeout(() => {}, 100)"), ["handler onClick setTimeout"]);
+  assert.deepStrictEqual(handler("setTimeout(() => { const next = swap(); [a.x, b.x] = next; }, 100)"), ["handler onClick setTimeout"]);
 });
 
 test("record names the handler of a Lit event binding", () => {
