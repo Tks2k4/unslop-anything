@@ -1080,6 +1080,47 @@ test("record --check strips UTF-8 BOM when reading the wiring record", () => {
   });
 });
 
+test("record names the call after a declaration in a handler", () => {
+  const tsx = `<Button onClick={() => { const next = !open; setOpen(next); }} />
+<form onSubmit={(e) => { const { id } = item; const data = new FormData(e.target); await login(id, data); }} />
+<Button onClick={() => {
+  const total = items
+    .filter((i) => i.on)
+    .length
+  checkout(total)
+}} />
+<Button onClick={() => { const text = "a; b"; copy(text); }} />
+<Button onClick={() => { const saved = save(); }} />
+<Button onClick={() => { const { value = fallback } = read(); }} />
+<Button onClick={() => { const make: () => void = build(); }} />
+<Button onClick={() => { const valid = /[;/];/.test(input); check(valid); }} />
+<Button onClick={() => { if (ok) { const x = load(); send(x); } }} />
+<Button onClick={() => {
+  const left = price
+    - discount
+  pay(left)
+}} />
+<Button onClick={() => { constrain(); }} />`;
+  assert.deepStrictEqual(values(tsx, "Bar.tsx"), [
+    "handler onClick build",
+    "handler onClick check",
+    "handler onClick checkout",
+    "handler onClick constrain",
+    "handler onClick copy",
+    "handler onClick pay",
+    "handler onClick read",
+    "handler onClick save",
+    "handler onClick send",
+    "handler onClick setOpen",
+    "handler onSubmit login",
+  ]);
+  assert.deepStrictEqual(values("Button(onClick = { val id = item.id; vm.open(id) }) {}", "A.kt"), ["handler onClick vm.open"]);
+  assert.deepStrictEqual(values("TextButton(onPressed: () { final id = item.id; open(id); })", "a.dart"), ["handler onPressed open"]);
+  assert.deepStrictEqual(values("TextButton(onPressed: () { final saved = save(); }, child: x)", "a.dart"), ["handler onPressed save"]);
+  assert.deepStrictEqual(values('Button("Open") {\n  let id = item.id\n  vm.open(id)\n}', "A.swift"), ["handler action vm.open"]);
+  assert.deepStrictEqual(values('Button("Open") {\r\n  let id = item.id \r\n  vm.open(id)\r\n}', "A.swift"), ["handler action vm.open"]);
+});
+
 test("record keeps whole static paths next to casts, line ends and Dart arguments, and skips computed ones", () => {
   const found = (src, file) => extract(src, file).map((e) => `${e.kind} ${e.value}`).filter((e) => /^(?:link|route) /.test(e)).sort();
   const ts = [
