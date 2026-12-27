@@ -841,23 +841,25 @@ function extract(text, file) {
       // v-model does on the web; a text: with no $ binding, or on any other call, is not a field.
       // Names may be Unicode ($café) and keep subscripts ($names[0]); dots stay on one line, so a
       // .padding() modifier on the next line is not part of the name; string literals are not read.
-      if (/\btext\s*:\s*\$/.test(code)) {
+      if (/\b(?:text|value|isOn|selection)\s*:\s*\$/.test(code)) {
         const inString = new Uint8Array(code.length);
         for (const lit of stringLiterals(code, "swift")) {
           const end = lit.closed ? lit.from + lit.contents.length + (lit.from - lit.start) : lit.from + lit.contents.length;
           inString.fill(1, lit.start, end);
         }
         const name = String.raw`[\p{L}\p{Nl}_][\p{L}\p{N}\p{M}_]*(?:\[[^\[\]\n]{0,200}\])*`;
-        const binding = new RegExp(String.raw`\btext\s*:\s*\$(${name}(?:[ \t]*\.[ \t]*${name})*)`, "u");
+        const binding = new RegExp(String.raw`\b(?:text|value|isOn|selection)\s*:\s*\$(${name}(?:[ \t]*\.(?!\s*animation\s*\()[ \t]*${name})*)`, "gu");
         let skipUntil = 0;
-        each(/(?:\b(?:TextField|SecureField|TextEditor)|\.\s*searchable)\s*\(/, (m) => {
+        // Toggle(isOn: $on), Picker(selection: $size) and Slider(value: $volume) bind one too
+        each(/(?:\b(?:TextField|SecureField|TextEditor|Toggle|(?:Date|Color)?Picker|Slider|Stepper)|\.\s*searchable)\s*\(/, (m) => {
           const at = m.index + m[0].length - 1;
           if (inString[m.index] || at < skipUntil) return;
           // an unclosed call skips the window closeParen already scanned, so repeats stay linear
           const end = closeParen(code, at);
           skipUntil = end === -1 ? at + 4000 : end;
-          const b = binding.exec(code.slice(at, skipUntil));
-          if (b && !inString[at + b.index]) add("field", b[1].replace(/[ \t]*\.[ \t]*/g, "."), at + b.index);
+          // a prompt may hold the same words, so take the first one outside a string
+          const b = [...code.slice(at, skipUntil).matchAll(binding)].find((found) => !inString[at + found.index]);
+          if (b) add("field", b[1].replace(/[ \t]*\.[ \t]*/g, "."), at + b.index);
         });
       }
       let ends;
