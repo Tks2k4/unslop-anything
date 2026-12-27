@@ -381,6 +381,17 @@ test("record reads htmx attributes as links (issue #1755)", () => {
   assert.deepStrictEqual(values('<a href="/orders">x</a>\n', "a.html"), ["link /orders"]);
 });
 
+test("record names the call inside a loop", () => {
+  const handler = (body) => values(`const a = <button onClick={async () => { ${body} }}>x</button>;`, "Bar.tsx");
+
+  assert.deepStrictEqual(handler("for (const id of ids) { await remove(id); }"), ["handler onClick remove"]);
+  assert.deepStrictEqual(handler("for (let i = 0; i < n; i++) add(i);"), ["handler onClick add"]);
+  assert.deepStrictEqual(handler("while (queue.length) { if (ok) send(queue.pop()); }"), ["handler onClick send"]);
+  assert.deepStrictEqual(handler("for (const id of ids) {} save();"), ["handler onClick for"]);
+  assert.deepStrictEqual(handler("while (queue.pop()) {}"), ["handler onClick while"]);
+  assert.deepStrictEqual(values("Button(onPressed: () { for (final item in items) { cart.remove(item); } });", "page.dart"), ["handler onPressed cart.remove"]);
+});
+
 test("record reads where a form posts as a link", () => {
   const forms = '<form method="post" action="/login">\n<button formAction="/drafts">Save draft</button>\n</form>\n<form action={save}></form>\n<form action={"/pay/" + id}></form>\n<form action="#"></form>\n<div data-action="open"></div>\n';
   assert.deepStrictEqual(values(forms, "a.tsx"), ["link /drafts", "link /login"]);

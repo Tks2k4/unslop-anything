@@ -96,7 +96,8 @@ function callee(expression) {
     body = pastSwiftCondition(body);
   }
   // #1555: a conditional body names the call inside it, not the if: { if (enabled) { vm.open() } }
-  while (/^if\s*\(/.test(body)) {
+  // so does a loop: for (const id of ids) { remove(id) }, but not while (queue.pop()) {}
+  while (/^(?:if|(?:while|for(?:\s+await)?)(?!\s*\([^()]*(?:\([^()]*\)[^()]*)*\)\s*(?:;|\{\s*\})))\s*\(/.test(body)) {
     const end = closeParen(body, body.indexOf("("));
     if (end === -1) break;
     body = body.slice(end).replace(/^\s*(?:\{\s*)?/, "").replace(/^return(?:@[A-Za-z_$][\w$]*)?\s*(?:;|\r?\n)\s*/, "").replace(/^(?:await|return|void)\s+/, "");
