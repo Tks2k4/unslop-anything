@@ -63,6 +63,10 @@
         return c.nodeType === 1 && !hiddenIn(c, n) ? said(c) : "";
       }).join("");
     };
+    // a drawn switch often has an empty label for its track and another one with the words
+    var labelText = function (e, tr) {
+      return [].map.call(e.labels || [], function (l) { return tr(l.textContent); }).filter(Boolean).join(" ");
+    };
     var name = function (e) {
       var ids = (e.getAttribute("aria-labelledby") || "").match(/\S+/g) || [];
       var referencedName = ids.map(function (id) {
@@ -73,7 +77,7 @@
       // an input's typed value or a select's option text is not its name; only button-like inputs use value, image inputs use alt
       var own = tag === "SELECT" || tag === "TEXTAREA" ? "" : tag === "INPUT" ? (/^(button|submit|reset)$/.test(type) ? e.value : type === "image" ? e.getAttribute("alt") : "") : said(e);
       var tr = function (v) { return (v || "").trim(); };
-      var named = tr(e.getAttribute("aria-label")) || referencedName || tr(own) || tr(e.getAttribute("title")) || (e.labels && e.labels[0] && tr(e.labels[0].textContent)) || "";
+      var named = tr(e.getAttribute("aria-label")) || referencedName || tr(own) || tr(e.getAttribute("title")) || labelText(e, tr) || "";
       // an option's label is not the name of its select
       if(named || !e.querySelectorAll || tag === "SELECT") {
         return named;
