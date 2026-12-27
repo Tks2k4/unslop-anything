@@ -1432,3 +1432,29 @@ test("dom-probe keeps running on a color with missing channels", (t) => {
 
   assert.doesNotThrow(() => require(probePath)());
 });
+
+test("the DOM probe leaves images inside an aria-hidden parent out of imgNoAlt", (t) => {
+  const node = (attrs, parentElement = null) => ({
+    tagName: "IMG",
+    parentElement,
+    getAttribute: (key) => attrs[key] ?? null,
+    getBoundingClientRect: () => ({ width: 20, height: 20, right: 20 }),
+  });
+  const hidden = node({ "aria-hidden": "true" });
+  const shown = node({ "aria-hidden": "false" });
+  const images = [node({}, hidden), node({}, node({}, hidden)), node({}, shown)];
+  globalThis.getComputedStyle = () => ({});
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body: { querySelectorAll: (selector) => selector === "img" ? images : [] },
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  assert.strictEqual(require(probePath)().imgNoAlt, 1);
+});
