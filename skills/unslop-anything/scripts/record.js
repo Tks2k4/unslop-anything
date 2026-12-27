@@ -974,6 +974,15 @@ function extract(text, file) {
     }
     return lo > 0 && at < js.opaque[lo - 1][1];
   };
+  // React Native: Linking.openURL("https://...") and Expo's WebBrowser.openBrowserAsync("https://...")
+  if(js) {
+    each(/(?<![\w$.])(?:Linking\s*\??\.\s*openURL|WebBrowser\s*\??\.\s*openBrowserAsync)\s*\(\s*(["'`])((?:(?!\1)\S)+)\1(?=\s*[,)])/, (m) => {
+      if(!inJsOpaque(m.index)) {
+        add("link", m[2], m.index);
+      }
+    });
+  }
+
   if (js) {
     each(/(?<![\w$])(?:\$?\w*[Rr]outer|navigation|history)\s*\??\.\s*(?:push|replace|navigate)\s*\(\s*\{/, (m) => {
       if (inJsOpaque(m.index)) return;
