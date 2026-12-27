@@ -1171,6 +1171,14 @@ test("record --check reports invalid JSON without replacing it (issue #1278)", (
   });
 });
 
+test("record names the work inside a coroutine launch", () => {
+  const handler = (body) => values(`Button(onClick = { ${body} }) {}`, "Bar.kt");
+
+  assert.deepStrictEqual(handler("scope.launch { drawer.open() }"), ["handler onClick drawer.open"]);
+  assert.deepStrictEqual(handler("viewModelScope.launch(Dispatchers.IO) { vm.save() }"), ["handler onClick vm.save"]);
+  assert.deepStrictEqual(handler("scope.launch { }"), ["handler onClick scope.launch"]);
+});
+
 test("record names the call inside a try block", () => {
   const tsx = `<form onSubmit={async (e) => { e.preventDefault(); try { await login(); } catch (err) { fail(err); } }} />
 <Button onClick={() => { try{ save(); } finally { done(); } }} />
