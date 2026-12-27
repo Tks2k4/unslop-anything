@@ -116,7 +116,7 @@ function callee(expression) {
     return ref[1];
   }
 
-  const m = /^[!]?\s*([A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*)/.exec(body);
+  const m = /^[!]?\s*([A-Za-z_$][\w$]*(?:\??\.#?[A-Za-z_$][\w$]*)*)/.exec(body);
   return m ? m[1].replace(/\?\./g, ".") : null;
 }
 
