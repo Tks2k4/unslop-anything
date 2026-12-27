@@ -125,6 +125,16 @@ test("a comment or decimal point above return does not hide JSX links", () => {
   }
 });
 
+test("record reads the screen an Android intent opens", () => {
+  assert.deepStrictEqual(values(`startActivity(Intent(this, SettingsActivity::class.java))
+val intent = Intent(requireContext(), DetailActivity::class.java).apply { putExtra("id", id) }
+startActivity(
+    Intent(this@MainActivity, com.shop.AboutActivity::class.java)
+)
+startService(Intent(context, SyncService::class.java))
+Intent(context, target)`, "Main.kt"), ["link DetailActivity", "link SettingsActivity", "link com.shop.AboutActivity"]);
+});
+
 test("record reads the web pages an Android app opens", () => {
   const src = `uriHandler.openUri("https://a.com/help")
 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://a.com/terms")))

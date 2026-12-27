@@ -956,6 +956,14 @@ function extract(text, file) {
     if(stack === "kotlin") {
       each(/(?:\bopenUri\s*\(\s*(?:uri\s*=\s*)?|\bIntent\s*\(\s*(?:Intent\s*\.\s*)?ACTION_VIEW\s*,\s*(?:(?:android\.net\.)?Uri\s*\.\s*parse\s*\(\s*)?)"([^"\s$\\]+)"(?=\s*(?:\.\s*toUri\s*\(\s*\)\s*)?[,)])/, (m) => add("link", m[1], m.index));
     }
+    // startActivity(Intent(this, DetailActivity::class.java)) opens a screen; a service or receiver has none
+    if(stack === "kotlin") {
+      each(/\bIntent\s*\(\s*(?:[A-Za-z_][\w.]*(?:@\w+|\(\s*\))?(?:!!)?)\s*,\s*((?:[A-Za-z_]\w*\.)*[A-Z]\w*)::class\.java\b(?=\s*[,)])/, (m) => {
+        if(!/(?:Service|Receiver|Provider)$/.test(m[1])) {
+          add("link", m[1], m.index);
+        }
+      });
+    }
     let parenUnclosed = -1;
     // #1433: Compose fields, switches and dialogs take onValueChange, onCheckedChange and onDismissRequest
     // #1557: Flutter's TextFormField and RefreshIndicator take onFieldSubmitted, onSaved and onRefresh
