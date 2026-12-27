@@ -48,6 +48,17 @@ const view = <a title='href="/fake docs"' href={"/real docs"}>Docs</a>;`;
   assert.deepStrictEqual(values('const html = \`<a href="/old docs">Docs</a>\`;', "a.js"), []);
 });
 
+test("record reads the URL that Linking and WebBrowser open", () => {
+  const src = `const help = () => Linking.openURL("https://a.com/help");
+const mail = () => Linking.openURL('mailto:hi@a.com');
+const terms = async () => { await WebBrowser.openBrowserAsync("https://a.com/terms", { controlsColor }); };
+const user = () => Linking.openURL(\`https://a.com/\${id}\`);
+const other = () => Linking.openURL("https://a.com/" + id);
+`;
+
+  assert.deepStrictEqual(values(src, "links.ts"), ["link https://a.com/help", "link https://a.com/terms", "link mailto:hi@a.com"]);
+});
+
 test("record reads location.href assignments in a script", () => {
   const src = `window.location.href = "/login";
 location.href = '/orders';
