@@ -94,6 +94,8 @@ function callee(expression) {
       .replace(/^(?:(?:await|return|void|try)\s+|try[?!]\s*)+/, "")
       .replace(/^Task(?:\.detached)?\s*(?:\([^()]*\))?\s*\{\s*/, "");
     body = pastSwiftCondition(body);
+    // setTimeout(() => save(), 100) and startTransition(async () => { await save() }) only say when it runs
+    body = body.replace(/^(?:(?:React|ReactDOM|window)\s*\.\s*)?(?:startTransition|flushSync|setTimeout|requestAnimationFrame|queueMicrotask)\s*\(\s*(?:async\s*)?\(\s*\)\s*=>\s*\{?\s*(?=[A-Za-z_$])/, "");
   }
   // #1555: a conditional body names the call inside it, not the if: { if (enabled) { vm.open() } }
   while (/^if\s*\(/.test(body)) {
