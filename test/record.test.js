@@ -455,6 +455,8 @@ test("record names the call inside a loop", () => {
   assert.deepStrictEqual(handler("for (let i = 0; i < n; i++) add(i);"), ["handler onClick add"]);
   assert.deepStrictEqual(handler("while (queue.length) { if (ok) send(queue.pop()); }"), ["handler onClick send"]);
   assert.deepStrictEqual(handler("for (const file of files) { if (!file.ok) continue; upload(file); }"), ["handler onClick upload"]);
+  assert.deepStrictEqual(handler("for (const id of ids) {} save();"), ["handler onClick for"]);
+  assert.deepStrictEqual(handler("while (queue.pop()) {}"), ["handler onClick while"]);
   assert.deepStrictEqual(values("Button(onPressed: () { for (final item in items) { cart.remove(item); } });", "page.dart"), ["handler onPressed cart.remove"]);
 });
 
