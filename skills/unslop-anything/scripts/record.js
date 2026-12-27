@@ -894,9 +894,15 @@ function extract(text, file) {
   // Laravel wraps its fields in components: <x-text-input name="email" />, <x-forms.select name="size">
   if(/\.blade\.php$/i.test(file)) {
     let unclosed = false;
+    let end = -1;
     each(/<x-(?:[\w-]+(?:\.|::))*(?:[\w]+-)*(?:input|select|textarea|checkbox|radio|toggle)(?=[\s/>])/, (m) => {
+      if(m.index < end) {
+        return;
+      }
+
       const tag = unclosed ? null : routeTagProps(code, m.index + m[0].length, "name");
       unclosed = !tag;
+      end = tag?.end ?? end;
       const name = tag && /(?:^|\s)name\s*=\s*(["'])([^"'{}$]+)\1/.exec(tag.top);
       if(name) {
         add("field", name[2], m.index);

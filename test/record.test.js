@@ -1274,6 +1274,10 @@ test("record reads the name of a Blade input component", () => {
 `;
 
   assert.deepStrictEqual(values(src, "login.blade.php").filter((v) => v.startsWith("field")), ["field email", "field size"]);
+
+  const started = Date.now();
+  values(`${"<x-text-input ".repeat(10000)}>`, "login.blade.php");
+  assert.ok(Date.now() - started < 2000, "hostile Blade components should not stall record");
 });
 
 test("record reads TanStack Form's form.Field and form.AppField", () => {
