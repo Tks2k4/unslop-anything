@@ -617,6 +617,9 @@ function angularRedirects(code, file, add) {
   }
 }
 
+// the parameters of a Kotlin lambda: { checked -> vm.set(checked) }, { view, on: Boolean -> ... }
+const KOTLIN_PARAMS = /^\s*(?:[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?(?:,\s*[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?)*)?->/;
+
 function extract(text, file) {
   const stack = stackForFile(file);
   if (!stack) return [];
@@ -789,7 +792,8 @@ function extract(text, file) {
       const flag = stack === "dart" && FLAG.exec(code.slice(start, start + 200));
       const at = flag ? start + flag[0].length : start;
       const value = closureBody(code, at) ?? valueAfter(code, at);
-      const name = value == null ? null : callee(value.replace(/^\(\)\s*(?:=>|\{)?\s*/, ""));
+      const work = stack === "kotlin" ? value?.replace(KOTLIN_PARAMS, "") : value;
+      const name = work == null ? null : callee(work.replace(/^\(\)\s*(?:=>|\{)?\s*/, ""));
       if (name && !/^(?:true|false|null|nil)$/.test(name)) add("handler", `${label} ${name}`, index);
     };
     let parenUnclosed = -1;
@@ -898,7 +902,7 @@ function extract(text, file) {
         let value;
         if (text[open] === "{") {
           const end = ends.get(open);
-          value = end === undefined ? null : text.slice(open + 1, end).replace(/^\s*(?:[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?(?:,\s*[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?)*)?->/, "");
+          value = end === undefined ? null : text.slice(open + 1, end).replace(KOTLIN_PARAMS, "");
         } else {
           value = valueAfter(text, open);
         }
