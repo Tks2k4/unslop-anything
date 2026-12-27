@@ -84,6 +84,20 @@ test("a comment or decimal point above return does not hide JSX links", () => {
   }
 });
 
+test("record reads the web pages an Android app opens", () => {
+  const src = `uriHandler.openUri("https://a.com/help")
+startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://a.com/terms")))
+startActivity(Intent(Intent.ACTION_VIEW, "https://a.com/privacy".toUri()))
+uriHandler.openUri("https://a.com/$id")
+val feed = Uri.parse("https://a.com/feed")
+startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://a.com/faq")))
+startActivity(Intent(Intent.ACTION_VIEW, "https://a.com/u".toUri().buildUpon().appendPath(id).build()))
+log(Intent.ACTION_VIEW, "https://a.com/logged")
+`;
+
+  assert.deepStrictEqual(values(src, "Links.kt"), ["link https://a.com/faq", "link https://a.com/help", "link https://a.com/privacy", "link https://a.com/terms"]);
+});
+
 test("record reads an href that holds a space", () => {
   const html = `<a href="tel:+1 555 123 4567">Call</a>
 <a href='files/My CV.pdf'>CV</a>
