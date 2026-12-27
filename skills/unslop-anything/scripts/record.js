@@ -66,6 +66,8 @@ function callee(expression) {
   for(let prev = ""; prev !== body; ) {
     prev = body;
     body = body
+      // a try block, or Swift's do block, names the call inside it
+      .replace(/^(?:try|do)\s*\{\s*/, "")
       .replace(/^(?:(?:await|return|void|try)\s+|try[?!]\s*)+/, "")
       .replace(/^Task(?:\.detached)?\s*(?:\([^()]*\))?\s*\{\s*/, "");
   }

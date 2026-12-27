@@ -967,6 +967,23 @@ test("record --check reports invalid JSON without replacing it (issue #1278)", (
   });
 });
 
+test("record names the call inside a try block", () => {
+  const tsx = `<form onSubmit={async (e) => { e.preventDefault(); try { await login(); } catch (err) { fail(err); } }} />
+<Button onClick={() => { try{ save(); } finally { done(); } }} />
+<Button onClick={() => tryAgain()} />
+<Button onClick={() => { doWork(); }} />
+<Button onClick={() => { return { saved: true }; }} />`;
+  assert.deepStrictEqual(values(tsx, "Form.tsx"), [
+    "handler onClick doWork",
+    "handler onClick save",
+    "handler onClick tryAgain",
+    "handler onSubmit login",
+  ]);
+  assert.deepStrictEqual(values("ElevatedButton(onPressed: () async { try { await save(); } catch (e) {} })", "a.dart"), ["handler onPressed save"]);
+  assert.deepStrictEqual(values("Button(onClick = { try { vm.save() } catch (e: Exception) {} }) {}", "A.kt"), ["handler onClick vm.save"]);
+  assert.deepStrictEqual(values('Button("Save") { Task { do { try await vm.save() } catch {} } }', "A.swift"), ["handler action vm.save"]);
+});
+
 test("record --check rejects wrong JSON shapes without replacing the file (issue #1307)", () => {
   const file = ".unslop-anything/wiring.json";
   for (const content of ["[]", "null", '{"version": 1, "items": {}}']) {
