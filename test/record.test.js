@@ -1158,6 +1158,18 @@ test("record names the call in an arrow handler that declares its return type", 
   ]);
 });
 
+test("record reads the URL that Flutter's launchUrl opens", () => {
+  const src = `launchUrl(Uri.parse('https://a.com/docs'), mode: LaunchMode.externalApplication);
+launchUrlString("https://a.com/help");
+launchUrl(Uri.parse('https://a.com/u/$id'));
+launchUrl(Uri.parse('https://a.com/base').resolve('/next'));
+launchUrl(url);
+final feed = Uri.parse('https://a.com/feed');
+`;
+
+  assert.deepStrictEqual(values(src, "links.dart"), ["link https://a.com/docs", "link https://a.com/help"]);
+});
+
 test("record --check reports invalid JSON without replacing it (issue #1278)", () => {
   const file = ".unslop-anything/wiring.json";
   const invalid = '{"version": 1, "items": [';
