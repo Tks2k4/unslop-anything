@@ -65,6 +65,7 @@ function callee(expression) {
   // so strip those prefixes to reach the call itself
   for(let prev = ""; prev !== body; ) {
     prev = body;
+    body = afterDeclaration(body);
     body = body
       .replace(/^(?:(?:await|return|void|try)\s+|try[?!]\s*)+/, "")
       .replace(/^Task(?:\.detached)?\s*(?:\([^()]*\))?\s*\{\s*/, "");
@@ -74,6 +75,7 @@ function callee(expression) {
     const end = closeParen(body, body.indexOf("("));
     if (end === -1) break;
     body = body.slice(end).replace(/^\s*(?:\{\s*)?/, "").replace(/^return(?:@[A-Za-z_$][\w$]*)?\s*(?:;|\r?\n)\s*/, "").replace(/^(?:await|return|void)\s+/, "");
+    body = afterDeclaration(body);
   }
   // #1412: a Kotlin method reference keeps its method, vm::save and ::logOut
   const ref = /^((?:[A-Za-z_$][\w$.]*)?::[A-Za-z_$][\w$]*)/.exec(body);
@@ -83,6 +85,55 @@ function callee(expression) {
 
   const m = /^[!]?\s*([A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*)/.exec(body);
   return m ? m[1].replace(/\?\./g, ".") : null;
+}
+
+// index just past the statement at the start of `body`: a `;`, or a line end that does not
+// continue the expression, outside any bracket, string or regex; -1 when it runs past the limit
+function statementEnd(body) {
+  const token = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|(?<=[=(,:?&|!] ?)\/(?![*/])(?:[^\\/[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\/|\s+|\S/g;
+  const joins = /[=,.?:&|+*/<>-]$/;
+  const continues = /^(?!\+\+|--)[=,.?:&|+*/-]/;
+  const text = body.slice(0, BRACE_LIMIT);
+  let depth = 0;
+  let last = "";
+  for(const m of text.matchAll(token)) {
+    const part = m[0];
+    const next = text.slice(m.index + part.length, m.index + part.length + 2);
+    if(depth === 0 && (part === ";" || (part.includes("\n") && /^\s/.test(part) && !joins.test(last) && !continues.test(next)))) {
+      return m.index + part.length;
+    }
+
+    if("([{".includes(part)) {
+      depth++;
+    }
+
+    if(")]}".includes(part) && --depth < 0) {
+      return m.index;
+    }
+
+    last = part.trim() || last;
+  }
+
+  return text.length < body.length ? -1 : body.length;
+}
+
+// { const next = !open; setOpen(next); } does its work after the declaration. A body that
+// holds nothing else is named by the declared value.
+function afterDeclaration(body) {
+  // the = of a default in { id = 1 } or of an arrow type is not the assignment
+  const head = /^(?:const|let|var|final|val)\s(?:\{(?:[^{}]|\{[^{}]*\})*\}|\[[^[\]]*\]|=>|[^=;{[])*=\s*/.exec(body);
+  if(!head) {
+    return body;
+  }
+
+  const end = statementEnd(body);
+  if(end === -1) {
+    return "";
+  }
+
+  const rest = body.slice(end).trimStart();
+
+  return /^[\s;]*(?:[})]|$)/.test(rest) ? body.slice(head[0].length, end) : rest;
 }
 
 function valueAfter(code, at) {
