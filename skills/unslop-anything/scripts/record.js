@@ -66,6 +66,9 @@ const GUARD = /^(?:(?:"[^"\n]*"|'[^'\n]*'|[^\n;{}?,()[\]=!<>&|"'`]|\([^()\n]*\)|
 function callee(expression) {
   let body = expression
     .trim()
+    // ref.current!.focus() and (ref.current as HTMLInputElement).focus() both call ref.current.focus()
+    .replace(/([\w$\])])!(?=\.)/g, "$1")
+    .replace(/\(\s*([\w$.?]+)(?:\s+as\s+[\w$.]+(?:<[^<>()]*>|\[\])?)+\s*\)(?=\s*\??\.)/g, "$1")
     .replace(/^async\s+/, "")
     // a typed arrow, (): void => goBack(), is read past its return type
     .replace(/^(?:\([^()]*\)(?:\s*:[^=(){}]+(?==>))?|[A-Za-z_$][\w$]*)\s*=>\s*\{?\s*/, "")

@@ -555,6 +555,16 @@ test("record reads router calls without picking up ordinary push and replace cal
   assert.ok(Date.now() - started < 2000, "hostile router calls should not stall record");
 });
 
+test("record names a call through a cast or a non-null assertion", () => {
+  const handler = (body) => values(`const a = <button onClick={() => ${body}}>x</button>;`, "Bar.tsx");
+
+  assert.deepStrictEqual(handler("input.current!.click()"), ["handler onClick input.current.click"]);
+  assert.deepStrictEqual(handler("(input.current as HTMLInputElement).focus()"), ["handler onClick input.current.focus"]);
+  assert.deepStrictEqual(handler("{ (window as any).openChat() }"), ["handler onClick window.openChat"]);
+  assert.deepStrictEqual(handler("( input.current as unknown as HTMLInputElement ).focus()"), ["handler onClick input.current.focus"]);
+  assert.deepStrictEqual(values("Button(onPressed: () => form.currentState!.save(), child: x);", "page.dart"), ["handler onPressed form.currentState.save"]);
+});
+
 test("record names the call that && guards, not the flag in front of it", () => {
   const handler = (body) => values(`<button onClick={${body}} />`, "Bar.tsx");
 
