@@ -831,6 +831,14 @@ test("record keeps Angular redirects after division following a member or a newl
   }
 });
 
+test("record reads past a Swift condition that spans lines or holds a closure", () => {
+  const action = (body) => values(`Button("Vote") { ${body} }`, "Bar.swift");
+
+  assert.deepStrictEqual(action("if !poll.expired,\n  let index = poll.index\n{\n  vm.vote(index)\n}"), ["handler action vm.vote"]);
+  assert.deepStrictEqual(action("if let index = tags.firstIndex(where: { $0.name.lowercased() == tag }) { tags.remove(at: index) }"), ["handler action tags.remove"]);
+  assert.deepStrictEqual(action("if let account {\n  #if os(visionOS)\n  openWindow(account)\n  #endif\n}"), ["handler action openWindow"]);
+});
+
 test("record reads Nuxt's navigateTo and SvelteKit's goto as links", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('const go = () => navigateTo("/checkout");\n', "pages/cart.vue"), ["/checkout"]);

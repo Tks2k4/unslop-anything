@@ -133,7 +133,30 @@ function callee(expression) {
 // A guard, or an if that only returns, is read past; any other if is read into.
 const SWIFT_TEST = String.raw`(?:[^(){}\n;\`]|,[ \t]*\n|\((?:[^(){}]|\([^(){}]*\))*\))+`;
 const SWIFT_EXIT = new RegExp(String.raw`^(?:guard\s${SWIFT_TEST}(?:\n\s*)?\belse\s*\{[^{}]*\}|if\s(?!\s*\()${SWIFT_TEST}\{\s*return\s*\}(?:\s*else\b\s*\{?)?)[\s;]*(?=[A-Za-z_#])`);
-const SWIFT_IF = new RegExp(String.raw`^if\s(?!\s*\()${SWIFT_TEST}\{\s*(?=[A-Za-z_])`);
+
+// the body of a Swift if; its conditions can span lines and hold closures in parentheses
+function insideSwiftIf(body) {
+  if(!/^if\s(?!\s*\()/.test(body)) {
+    return body;
+  }
+
+  let depth = 0;
+  for(const m of body.slice(0, BRACE_LIMIT).matchAll(/"(?:[^"\\\n]|\\.)*"|[()[\]{};]/g)) {
+    if(m[0] === ";") {
+      break;
+    }
+
+    if(m[0] === "{" && depth === 0) {
+      const inner = body.slice(m.index + 1).trimStart();
+      return /^[A-Za-z_#]/.test(inner) ? inner : body;
+    }
+
+    depth += "([{".includes(m[0]) ? 1 : 0;
+    depth -= ")]}".includes(m[0]) ? 1 : 0;
+  }
+
+  return body;
+}
 
 function pastSwiftCondition(body) {
   for(let prev = ""; prev !== body; ) {
@@ -144,7 +167,7 @@ function pastSwiftCondition(body) {
     body = body.replace(/^#(?:if|elseif|else)\b[^\n]*\n\s*/, "").replace(SWIFT_EXIT, "");
   }
 
-  return body.replace(SWIFT_IF, "");
+  return insideSwiftIf(body);
 }
 
 // index just past the statement at the start of `body`: a `;`, or a line end that does not
