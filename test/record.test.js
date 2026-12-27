@@ -1009,6 +1009,25 @@ test("record --check rejects wrong JSON shapes without replacing the file (issue
   }
 });
 
+test("record names the call in a handler body wrapped in parentheses", () => {
+  const tsx = `<Button onClick={() => (save())} />
+<Button onClick={async () => (await vm.load())} />
+<Button onClick={() => (isOpen = false)} />
+<Button onClick={() => { (close()); }} />
+<Button onClick={(a) => (b) => pick(a, b)} />
+<Button onClick={() => (async () => { await run(); })()} />
+<Button onClick={() => ({ type: "none" })} />
+<Button onClick={() => (next => save(next))} />
+<Button onClick={() => (async () => save())} />`;
+  assert.deepStrictEqual(values(tsx, "Bar.tsx"), [
+    "handler onClick close",
+    "handler onClick isOpen",
+    "handler onClick save",
+    "handler onClick vm.load",
+  ]);
+  assert.deepStrictEqual(values('<Dialog @close="() => (open = false)" />', "Bar.vue"), ["handler @close open"]);
+});
+
 test("record runs from the CLI and honours --file", () => {
   withProject({ "a.html": '<a href="/x">x</a>\n' }, (root) => {
     const out = run(root, ["record", "--file", "w.json", "."], cliPath);

@@ -44,6 +44,22 @@ function closeParen(text, at) {
   return -1;
 }
 
+// () => (save()) names save; parens around only a part of the body, as in (async () => {})(),
+// or around an object literal or another arrow stay
+function withoutParens(body) {
+  let inner = body;
+  while(/^\((?!\s*(?:\{|(?:async\s*)?(?:[A-Za-z_$][\w$]*|\([^()]*\))\s*=>))/.test(inner)) {
+    const end = closeParen(inner, 0);
+    if(end === -1 || !/^[\s;}]*$/.test(inner.slice(end))) {
+      break;
+    }
+
+    inner = inner.slice(1).trimStart();
+  }
+
+  return inner;
+}
+
 function callee(expression) {
   let body = expression
     .trim()
@@ -62,6 +78,7 @@ function callee(expression) {
       body = body.slice(lead[0].length);
     }
   }
+  body = withoutParens(body);
   // #1556: a Swift handler wraps its call in try/await and often a Task,
   // so strip those prefixes to reach the call itself
   for(let prev = ""; prev !== body; ) {
