@@ -1133,6 +1133,12 @@ function extract(text, file) {
     if (m.index >= linkEnd && !inJsOpaque(m.index)) add("route", m[1], m.index);
   }, markup);
   each(/\bcomposable\(\s*(?:route\s*=\s*)?["']([^"']+)["'](?=\s*[,)])/, (m) => add("route", m[1], m.index));
+  // Navigation 2.8 names a screen by its class: composable<Home> { } and navController.navigate(Home).
+  // A navigation graph in XML names it by id: navController.navigate(R.id.home)
+  if(stack === "kotlin") {
+    each(/\b(?:composable|dialog|bottomSheet|navigation)\s*<\s*([A-Z][\w.]*)\s*>\s*(?=[({])/, (m) => add("route", m[1], m.index));
+    each(/\b\w*[nN]av(?:Host)?Controller\s*\??\.\s*navigate\s*\(\s*(?:route\s*=\s*)?(R\.id\.\w+|[A-Z]\w*(?:\.[A-Z]\w*)*)\s*(?=[(,)])/, (m) => add("link", m[1], m.index));
+  }
   if (stack === "kotlin") each(/\b(?:dialog|bottomSheet)\(\s*(?:route\s*=\s*)?["']([^"']+)["'](?=\s*[,)])/, (m) => add("route", m[1], m.index));
 
   // #1634: Flutter's named route table, MaterialApp(routes: {'/settings': (context) => ...}).

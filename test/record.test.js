@@ -62,6 +62,20 @@ app. location.href = "/not-the-page";
   assert.deepStrictEqual(values('<script>location.href = "/login"</script>', "page.html"), ["link /login"]);
 });
 
+test("record reads Compose's type-safe routes", () => {
+  const src = `NavHost(navController, startDestination = Home) {
+  composable<Home> { HomeScreen(onOpen = { navController.navigate(Route.Detail(id = it)) }) }
+  composable<Route.Detail>(deepLinks = links) { DetailScreen() }
+  dialog<Settings> { SettingsDialog() }
+}
+fun open() = navController.navigate(route = Settings, navOptions)
+fun go(id: Int) = navController?.navigate(R.id.home)
+fun old(id: Int) = navController.navigate(Screen.Detail.createRoute(id))
+`;
+
+  assert.deepStrictEqual(values(src, "Nav.kt").filter((v) => !v.startsWith("handler")), ["link R.id.home", "link Route.Detail", "link Settings", "route Home", "route Route.Detail", "route Settings"]);
+});
+
 test("record keeps JSX links yielded from generators", () => {
   const source = `function* links() {
     yield '<a href="/fake">Example</a>';
