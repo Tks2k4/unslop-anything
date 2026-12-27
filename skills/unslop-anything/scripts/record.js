@@ -953,7 +953,7 @@ function extract(text, file) {
     };
     // uriHandler.openUri("https://...") and Intent(Intent.ACTION_VIEW, Uri.parse("https://..."))
     if(stack === "kotlin") {
-      each(/(?:\bopenUri\s*\(\s*(?:uri\s*=\s*)?|\bACTION_VIEW\s*,\s*(?:Uri\s*\.\s*parse\s*\(\s*)?)"([^"\s$\\]+)"(?=\s*(?:[,)]|\.\s*toUri\s*\(\s*\)))/, (m) => add("link", m[1], m.index));
+      each(/(?:\bopenUri\s*\(\s*(?:uri\s*=\s*)?|\bIntent\s*\(\s*(?:Intent\s*\.\s*)?ACTION_VIEW\s*,\s*(?:(?:android\.net\.)?Uri\s*\.\s*parse\s*\(\s*)?)"([^"\s$\\]+)"(?=\s*(?:\.\s*toUri\s*\(\s*\)\s*)?[,)])/, (m) => add("link", m[1], m.index));
     }
     let parenUnclosed = -1;
     // #1433: Compose fields, switches and dialogs take onValueChange, onCheckedChange and onDismissRequest
