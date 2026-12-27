@@ -68,3 +68,10 @@ test("review labels ignore code examples and literal JSX status roles", () => {
   assert.deepEqual(lines("status-dot", '<span role={ "status" }>● Online</span>'), []);
   assert.deepEqual(lines("status-dot", '<span role={"status" + suffix}>● Online</span>'), [1]);
 });
+
+test("a quoted pre tag does not hide later JSX labels", () => {
+  const view = 'const example = "<pre>";\nconst view = <><span>● Online</span><span>99.99% uptime</span></>';
+  assert.deepEqual(lines("status-dot", view), [2]);
+  assert.deepEqual(lines("invented-stat", view), [2]);
+  assert.deepEqual(lines("status-dot", "const sample = <pre><span>● Online</span></pre>"), []);
+});
