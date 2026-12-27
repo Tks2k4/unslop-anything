@@ -710,6 +710,22 @@ test("record ignores Angular-looking text inside a regex literal (issue #1801)",
   assert.deepStrictEqual(values("const pattern = /{ redirectTo: 'orders' }/;", "app.routes.ts"), []);
 });
 
+test("record reads the fields of a Rails form", () => {
+  assert.deepStrictEqual(values(`<%= form_with model: @user do |f| %>
+  <%= f.text_field :name, required: true %>
+  <%= f.email_field(:email) %>
+  <%= f.select :country, countries %>
+  <%= f.check_box "terms" %>
+  <%= f.fields_for :address do |address| %><%= address.text_area :street %><% end %>
+  <%= f.label :name %><%= f.text_field attribute %><%= f.text_field "user_" + kind %><%= f.text_field :user.to_s %>
+  <% if admin? # f.text_field :older %><%= f.time_select :starts_at if admin? %>
+  <%# f.text_field :old %>
+<% end %>
+<%= text_field_tag :q, params[:q] %>`, "form.html.erb"), [
+    "field name", "field email", "field country", "field terms", "field street", "field q", "field starts_at",
+  ].sort());
+});
+
 test("record names the work a handler puts off", () => {
   const handler = (body) => values(`const a = <button onClick={() => ${body}}>x</button>;`, "Bar.tsx");
 

@@ -926,6 +926,18 @@ function extract(text, file) {
       }
     });
   }
+  // Rails names a field on its form builder, f.text_field :email, or with a helper, text_field_tag :q
+  if(/\.html\.erb$/i.test(file)) {
+    const kinds = String.raw`\w+_field|text_area|rich_text_area|check_box|checkbox|radio_button|file_field|(?:grouped_|time_zone_)?(?:collection_)?select|collection_(?:check_boxes|radio_buttons)|input|(?:date|time|datetime)_select`;
+    const field = new RegExp(String.raw`(?<![\w.:"'@])(?:@?[a-z_]\w*\.(?:${kinds})|(?:\w+_field|text_area|check_box|radio_button|select)_tag)(?:\s*\(\s*|\s+)(?::([a-z_]\w*)|(["'])([^"'#\n]+)\2)(?=\s*(?:[,)]|$|(?:do|if|unless)\b))`, "g");
+    each(/<%(?!#|%)[-=]*((?:(?!<%)[\s\S])*?)-?%>/, (tag) => {
+      // a field named in a comment is not there
+      const ruby = tag[1].replace(/(["'])(?:(?!\1)[^\\]|\\[\s\S])*\1?|#[^\n]*/g, (part) => (part[0] === "#" ? " ".repeat(part.length) : part));
+      for(const m of ruby.matchAll(field)) {
+        add("field", m[1] ?? m[3], tag.index + tag[0].indexOf(tag[1]) + m.index);
+      }
+    });
+  }
   // VeeValidate's hook form of the same field: useField("email") (issue #1803).
   each(/\buseField\s*\(\s*["'`]([^"'`]+)["'`]\s*[,)]/, (m) => add("field", m[1], m.index));
 
