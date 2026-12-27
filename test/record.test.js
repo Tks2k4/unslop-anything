@@ -41,6 +41,19 @@ test("record uses the effective literal destination of object-valued router link
   );
 });
 
+test("record reads an href that holds a space", () => {
+  const html = `<a href="tel:+1 555 123 4567">Call</a>
+<a href='files/My CV.pdf'>CV</a>
+<a href="/John's CV.pdf">CV</a>
+<a href="/plain">Plain</a>
+<a href="<%= root_path %>">Home</a>
+<a href="{{ url }}">Url</a>`;
+  assert.deepStrictEqual(values(html, "a.html"), ["link /John's CV.pdf", "link /plain", "link files/My CV.pdf", "link tel:+1 555 123 4567"]);
+  assert.deepStrictEqual(values('<a href={"tel:+1 555"}>Call</a>\n<a href={"tel:+1 " + number}>Call</a>\n', "a.tsx"), ["link tel:+1 555"]);
+  assert.deepStrictEqual(values('<a :href="open ? one : two">Go</a>\n', "a.vue"), []);
+  assert.deepStrictEqual(values("const html = '<a href=\"#' + id + '\">Go</a>';\n", "a.js"), []);
+});
+
 test("record does not guess destinations from competing link keys or later generator writes", () => {
   const tsx = `const view = <nav>
     <Link to={{ name: currentName, path: "/not-a-fallback" }} />
