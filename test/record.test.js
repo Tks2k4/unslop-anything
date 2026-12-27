@@ -883,6 +883,8 @@ test("record names the work inside withAnimation and DispatchQueue.main.async", 
   assert.deepStrictEqual(action("withAnimation { isEditing.toggle() }"), ["handler action isEditing.toggle"]);
   assert.deepStrictEqual(action("withAnimation(.easeIn(duration: 0.2)) { if ok { vm.open() } }"), ["handler action vm.open"]);
   assert.deepStrictEqual(action("DispatchQueue.main.async { vm.save() }"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("withAnimation { _ = open.insert(id) }"), ["handler action open.insert"]);
+  assert.deepStrictEqual(action("Task { _ = try? await vm.save() }"), ["handler action vm.save"]);
   assert.deepStrictEqual(values(".onTapGesture { withAnimation { show = true } }", "Bar.swift"), ["handler onTapGesture show"]);
 });
 
