@@ -803,6 +803,12 @@ function extract(text, file) {
   each(/(?<![\w:.-])(?:data-)?hx-(?:get|post|put|patch|delete)\s*=\s*(?:(["'`])([^"'`\s{}]+)\1|\{\s*(["'`])([^"'`\s{}]+)\3(?!\s*[+.]))/, (m) => add("link", m[2] ?? m[4], m.index));
   // a bound [routerLink] value starting with `[` is Angular's array form, read below (issue #1623)
   each(/(?<![\w:-])\[routerLink\]\s*=\s*(?:(["'`])([^"'`\s{}[][^"'`\s{}]*)\1|\{\s*(["'`])([^"'`\s{}[][^"'`\s{}]*)\3(?!\s*[+.]))/, (m) => add("link", m[2] ?? m[4], m.index));
+  // Phoenix writes a checked path, navigate={~p"/orders"}, and binds an input to a form, field={@form[:email]}
+  if(/\.heex$/i.test(file)) {
+    each(/(?<![\w:.-])(?:(?:navigate|patch)\s*=\s*\{\s*(?:~p)?|(?:href|action)\s*=\s*\{\s*~p)"([^"\s#{}]+(?:#(?!\{)[^"\s#{}]*)?)"\s*\}/, (m) => add("link", m[1], m.index));
+    each(/(?<![\w:.-])(?:navigate|patch)\s*=\s*(["'])((?:(?!\1)[^\s{}])+)\1/, (m) => add("link", m[2], m.index));
+    each(/(?<![\w:.-])field\s*=\s*\{\s*@?[a-z_][\w.]*\[\s*:([a-z_]\w*[?!]?)\s*\]\s*\}/, (m) => add("field", m[1], m.index));
+  }
   // #1623: [routerLink]="['/orders', id]" links to its first quoted segment
   each(/(?<![\w:-])\[routerLink\]\s*=\s*["']\s*\[\s*["'`]([^"'`\s{}]+)["'`]/, (m) => add("link", m[1], m.index));
   // #1775: a bound string literal, [routerLink]="'/settings'", is the plain path, as [formControlName] reads it;
