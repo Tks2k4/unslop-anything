@@ -1603,6 +1603,10 @@ test("record names the work after a declaration without a value", () => {
   assert.deepStrictEqual(values("<button onClick={() => { let user: { name: string; id: number } | undefined; load(user); }}>x</button>", "Bar.tsx"), ["handler onClick load"]);
   assert.deepStrictEqual(values("<button onClick={() => { let res\r\n  save() }}>x</button>", "Bar.tsx"), ["handler onClick save"]);
   assert.deepStrictEqual(values("<button onClick={() => { let timer: number | undefined;\n  start(timer); }}>x</button>", "Bar.tsx"), ["handler onClick start"]);
+
+  const started = Date.now();
+  values(`<button @click='${"let a\n".repeat(40000)}'>x</button>`, "Bar.vue");
+  assert.ok(Date.now() - started < 3000, "declarations without a value should not stall record");
 });
 
 test("record --check strips UTF-8 BOM when reading the wiring record", () => {

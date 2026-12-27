@@ -224,7 +224,7 @@ function statementEnd(body) {
 // holds nothing else is named by the declared value.
 function afterDeclaration(body) {
   // the = of a default in { id = 1 } or of an arrow type is not the assignment
-  const head = /^(?:const|let|var|final|val)\s(?:\{(?:[^{}]|\{[^{}]*\})*\}|\[[^[\]]*\]|=>|[^=;{[])*=\s*/.exec(body);
+  const head = /^(?:const|let|var|final|val)\s(?:\{(?:[^{}]|\{[^{}]*\})*\}|\[[^[\]]*\]|=>|[^=;{[])*=\s*/.exec(body.slice(0, BRACE_LIMIT));
   if(!head) {
     // let status: Status is filled in by the work that follows
     return body.replace(/^(?:let|var)\s+[A-Za-z_$][\w$]*[ \t]*(?::(?:[^=;\n{}]|\{[^{}]*\})+)?(?:;|\r?\n)\s*/, "");
