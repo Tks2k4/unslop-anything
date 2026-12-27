@@ -798,7 +798,8 @@ function extract(text, file) {
       const flag = stack === "dart" && FLAG.exec(code.slice(start, start + 200));
       const at = flag ? start + flag[0].length : start;
       const value = closureBody(code, at) ?? valueAfter(code, at);
-      const work = stack === "kotlin" ? value?.replace(KOTLIN_PARAMS, "") : value;
+      // scope.launch { vm.save() } only says where the work runs
+      const work = stack === "kotlin" ? value?.replace(KOTLIN_PARAMS, "").replace(/^\s*\w*[sS]cope\s*\.\s*launch\s*(?:\([^()]*\)\s*)?\{\s*(?=[A-Za-z_])/, "") : value;
       const name = work == null ? null : callee(work.replace(/^\(\)\s*(?:=>|\{)?\s*/, ""));
       if (name && !/^(?:true|false|null|nil)$/.test(name)) add("handler", `${label} ${name}`, index);
     };
