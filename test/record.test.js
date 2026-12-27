@@ -939,6 +939,12 @@ Button(onClick = { vm.save() }) { Text("Save") }`;
   ]);
 });
 
+test("record skips a mobile handler name that is only mentioned", () => {
+  assert.deepStrictEqual(values("import androidx.compose.ui.semantics.onClick\nimport androidx.compose.ui.semantics.semantics\n", "Card.kt"), []);
+  assert.deepStrictEqual(values("ForEach(Action.allCases) { action in\n  Text(action.title)\n}", "Bar.swift"), []);
+  assert.deepStrictEqual(values("Button(onClick = onSave) {}\nModifier.clickable { open() }", "Card.kt"), ["handler clickable open", "handler onClick onSave"]);
+});
+
 test("record does not rescan unclosed SwiftUI Button actions (issue #1560)", () => {
   for (const [prefix, count] of [["Button {", 100000], ['Button("a") { ', 50000]]) {
     const src = prefix.repeat(count) + "\nButton { viewModel.save { done() } }";
