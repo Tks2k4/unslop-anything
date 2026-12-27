@@ -48,6 +48,14 @@ const view = <a title='href="/fake docs"' href={"/real docs"}>Docs</a>;`;
   assert.deepStrictEqual(values('const html = \`<a href="/old docs">Docs</a>\`;', "a.js"), []);
 });
 
+test("record keeps JSX links yielded from generators", () => {
+  const source = `function* links() {
+    yield '<a href="/fake">Example</a>';
+    yield <a href="/docs">Docs</a>;
+  }`;
+  assert.deepStrictEqual(values(source, "a.tsx"), ["link /docs"]);
+});
+
 test("record reads an href that holds a space", () => {
   const html = `<a href="tel:+1 555 123 4567">Call</a>
 <a href='files/My CV.pdf'>CV</a>

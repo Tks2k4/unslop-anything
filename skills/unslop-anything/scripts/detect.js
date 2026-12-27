@@ -1794,13 +1794,13 @@ function jsxExpressionEnd(text, from) {
 }
 
 // A "<" starts JSX after an operator, an opening bracket, an arrow or
-// return; after a value it is a comparison (a <b).
+// a return or yield keyword. After a value it is a comparison (a <b).
 function jsxCanStart(text, i) {
   let j = i - 1;
   while (j >= 0 && /\s/.test(text[j])) j--;
   if (j < 0 || "(,=:?&|{[!".includes(text[j])) return true;
   if (text[j] === ">" && text[j - 1] === "=") return true;
-  return /\breturn$/.test(text.slice(Math.max(0, j - 6), j + 1));
+  return /(?:^|[^\w$.])(?:return|yield)$/.test(text.slice(Math.max(0, j - 6), j + 1));
 }
 
 // Index just past the JSX element starting at `at`, children included, or -1.
