@@ -48,7 +48,7 @@ function closeParen(text, at) {
 // or around an object literal or another arrow stay
 function withoutParens(body) {
   let inner = body;
-  while(/^\((?!\s*(?:\{|(?:async\s*)?(?:[A-Za-z_$][\w$]*|\([^()]*\))\s*=>))/.test(inner)) {
+  while(/^\((?!\s*(?:\{|(?:async\s+)?function\b|(?:async\s*)?(?:[A-Za-z_$][\w$]*|\([^()]*\))\s*=>))/.test(inner)) {
     const end = closeParen(inner, 0);
     if(end === -1 || !/^[\s;}]*$/.test(inner.slice(end))) {
       break;
@@ -462,7 +462,7 @@ function objectLinkValue(value) {
     } else {
       const key = /^(?:(?:get|set|async)\s+|(?:async\s*)?\*\s*)?(?:(name|path|pathname|to)|"(name|path|pathname|to)"|'(name|path|pathname|to)')(?=\s*(?:[:(]|$))/.exec(entry);
       if (!key) return;
-      const literal = /^\s*:\s*(["'`])([^"'\x60\s{}\\]+)\1(?:\s+(?:as|satisfies)\s+[\w$.]+)?\s*$/.exec(entry.slice(key[0].length));
+      const literal = /^\s*:\s*(["'`])([^"'\x60\s{}\\]+)\1(?:\s+(?:as|satisfies)\s+[\w$.]+(?:<\s*(?:[\w$.]+|"[^"\n]*"|'[^'\n]*')\s*>)?)?\s*$/.exec(entry.slice(key[0].length));
       destinations.set(key[1] ?? key[2] ?? key[3], literal?.[2] ?? null);
     }
   };

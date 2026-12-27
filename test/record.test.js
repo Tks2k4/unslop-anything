@@ -1041,6 +1041,8 @@ test("record names the call in a handler body wrapped in parentheses", () => {
 <Button onClick={() => (isOpen = false)} />
 <Button onClick={() => { (close()); }} />
 <Button onClick={(a) => (b) => pick(a, b)} />
+<Button onClick={() => (function () { save(); })} />
+<Button onClick={() => (async function run() {})} />
 <Button onClick={() => (async () => { await run(); })()} />
 <Button onClick={() => ({ type: "none" })} />
 <Button onClick={() => (next => save(next))} />
@@ -1153,13 +1155,15 @@ test("record keeps whole static paths next to casts, line ends and Dart argument
     'router.push("/login" as Route);',
     'navigate("/home" satisfies Route);',
     'redirect({ to: "/plans" as const });',
+    'router.push({ pathname: "/people" as Route<"/people"> });',
+    'router.push({ pathname: "/prefix" as Route<string> + id });',
     'router.push({ pathname: "/team" as Route });',
     'const routes = [{ path: "/real" as const }, { path: "/users/" + id }];',
     'router.replace("/orders/".concat(id));',
     'window.location = "/users/"\n  + id;',
     'location = "/done"',
   ].join("\n");
-  assert.deepStrictEqual(found(ts, "nav.ts"), ["link /done", "link /home", "link /login", "link /plans", "link /team", "route /real"]);
+  assert.deepStrictEqual(found(ts, "nav.ts"), ["link /done", "link /home", "link /login", "link /people", "link /plans", "link /team", "route /real"]);
   assert.deepStrictEqual(found('<Link href={"/home" as Route}>Home</Link>\n<Link href={"/users/" + id}>User</Link>\n', "Nav.tsx"), ["link /home"]);
   assert.deepStrictEqual(found(`<button onclick="location='/checkout'">Pay</button>\n`, "a.html"), ["link /checkout"]);
   assert.deepStrictEqual(found("GoRoute(path: '/home');\nGoRoute(path: '/users/' + id);\n", "router.dart"), ["route /home"]);

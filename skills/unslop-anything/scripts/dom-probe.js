@@ -12,7 +12,7 @@
   var NOTE = /\bTODO\b/;
 
   // the browser writes these on a submit or reset input that has no value attribute
-  var DEFAULT_NAME = { submit: "Submit", reset: "Reset" };
+  var DEFAULT_NAME = { __proto__: null, submit: "Submit", reset: "Reset" };
 
   // Headless UI and MUI open a dialog without <dialog>, and a closed one can stay in the page
   function openModal(doc) {
@@ -45,7 +45,7 @@
     var hiddenIn = function (n, stop) {
       for (var cur = n; cur && cur !== stop; cur = cur.parentElement) {
         var st = cs(cur);
-        if (cur.getAttribute("aria-hidden") === "true" || cur.getAttribute("hidden") !== null || st.display === "none" || st.visibility === "hidden") return true;
+        if (cur.getAttribute("aria-hidden") === "true" || cur.getAttribute("hidden") !== null || st.display === "none" || (cur === n && st.visibility === "hidden")) return true;
       }
       return false;
     };
@@ -65,7 +65,7 @@
     };
     // a drawn switch often has an empty label for its track and another one with the words
     var labelText = function (e, tr) {
-      return [].map.call(e.labels || [], function (l) { return tr(l.textContent); }).filter(Boolean).join(" ");
+      return [].map.call(e.labels || [], function (l) { return tr(said(l)); }).filter(Boolean).join(" ");
     };
     var name = function (e) {
       var ids = (e.getAttribute("aria-labelledby") || "").match(/\S+/g) || [];

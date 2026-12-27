@@ -1345,6 +1345,11 @@ test("the DOM probe reads every label of a control", (t) => {
   });
   const controls = [
     control("INPUT", { id: "switch", type: "checkbox" }, { labels: [{ textContent: " " }, { textContent: "Airplane mode" }] }),
+    control("INPUT", { id: "invalid", type: "constructor" }),
+    control("INPUT", { id: "icon", type: "checkbox" }, { labels: [
+      { textContent: "" },
+      { textContent: "toggle_on", childNodes: [{ nodeType: 1, textContent: "toggle_on", getAttribute: k => k === "aria-hidden" ? "true" : null }] },
+    ] }),
     control("INPUT", { id: "bare", type: "checkbox" }, { labels: [{ textContent: "" }, { textContent: " " }] }),
   ];
   globalThis.getComputedStyle = () => ({});
@@ -1360,7 +1365,7 @@ test("the DOM probe reads every label of a control", (t) => {
     delete globalThis.document;
   });
 
-  assert.deepStrictEqual(require(probePath)().noName, ["<input id=bare>"]);
+  assert.deepStrictEqual(require(probePath)().noName, ["<input id=invalid>", "<input id=icon>", "<input id=bare>"]);
 });
 
 test("the DOM probe leaves decorative or otherwise named images out of imgNoAlt", (t) => {
@@ -1443,7 +1448,7 @@ test("the DOM probe leaves images inside an aria-hidden parent out of imgNoAlt",
   const hidden = node({ "aria-hidden": "true" });
   const shown = node({ "aria-hidden": "false" });
   const images = [node({}, hidden), node({}, node({}, hidden)), node({}, shown)];
-  globalThis.getComputedStyle = () => ({});
+  globalThis.getComputedStyle = n => ({ visibility: n === shown ? "hidden" : "visible" });
   globalThis.document = {
     querySelector: () => null,
     getElementById: () => null,
