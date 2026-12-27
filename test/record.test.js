@@ -75,6 +75,16 @@ const example = "Linking.openURL('https://a.com/example')";
   assert.deepStrictEqual(values(src, "links.ts"), ["link https://a.com/help", "link https://a.com/o'reilly", "link https://a.com/terms", "link mailto:hi@a.com"]);
 });
 
+test("record reads a handler set as a property of an element", () => {
+  assert.deepStrictEqual(values(`button.onclick = save;
+document.querySelector("form").onsubmit = (e) => { e.preventDefault(); send(); };
+$("close").onclick = function () { dialog.close(); };
+rows[0].onchange = async () => { await reload(); };
+button.onclick = null;
+if(button.onclick === save) { stop(); }
+this.onclick = options.onclick;`, "page.js"), ["handler onchange reload", "handler onclick dialog.close", "handler onclick save", "handler onsubmit send"]);
+});
+
 test("record reads location.href assignments in a script", () => {
   const src = `window.location.href = "/login";
 location.href = '/orders';

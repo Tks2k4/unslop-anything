@@ -1112,6 +1112,16 @@ function extract(text, file) {
   // A TypeScript generic call with the same name is not a Flutter key.
   if (stack === "dart") each(/\b(?:Key|ValueKey)\s*<\s*String\s*>\s*\(\s*["']([^"']+)["']\s*,?\s*\)/, (m) => add("testid", m[1], m.index));
 
+  // button.onclick = save in a script; this.onclick = ... is a class filling its own field
+  if(stack === "js" || stack === "web") {
+    each(/(?<=[\w$\])]\s*)(?<!\bthis\s*)\.\s*(on(?:click|dblclick|submit|change|input|key(?:down|up|press)|focus|blur|paste|drop))\s*=(?!=)\s*/, (m) => {
+      const at = m.index + m[0].length;
+      const name = callee(declaredBody(code, at) ?? code.slice(at, at + 400));
+      if(name && !/^(?:undefined|null|true|false|function|async)$/.test(name)) {
+        add("handler", `${m[1]} ${name}`, m.index);
+      }
+    });
+  }
   // where a form posts is wiring too: <form action="/login">, <button formAction="/save">
   if(stack === "js" || stack === "web") {
     each(/(?<![\w:.-])(?:action|formAction|formaction)\s*=\s*(?:(["'`])([^"'`\s{}#][^"'`\s{}]*)\1|\{\s*(["'`])([^"'`\s{}#][^"'`\s{}]*)\3\s*\})/, (m) => add("link", m[2] ?? m[4], m.index));
