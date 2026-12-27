@@ -902,6 +902,7 @@ test("record reads past a Swift condition that spans lines or holds a closure", 
   assert.deepStrictEqual(action("if !poll.expired,\n  let index = poll.index\n{\n  vm.vote(index)\n}"), ["handler action vm.vote"]);
   assert.deepStrictEqual(action("if let index = tags.firstIndex(where: { $0.name.lowercased() == tag }) { tags.remove(at: index) }"), ["handler action tags.remove"]);
   assert.deepStrictEqual(action("if let account {\n  #if os(visionOS)\n  openWindow(account)\n  #endif\n}"), ["handler action openWindow"]);
+  assert.deepStrictEqual(action("if tags.contains(where: { $0.id == tag.id }) { return }\n tags.append(tag)"), ["handler action tags.append"]);
 });
 
 test("record reads Nuxt's navigateTo and SvelteKit's goto as links", () => {

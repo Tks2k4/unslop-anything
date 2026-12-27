@@ -167,7 +167,7 @@ function insideSwiftIf(body) {
     }
 
     if(m[0] === "{" && depth === 0) {
-      const inner = body.slice(m.index + 1).trimStart();
+      const inner = body.slice(m.index + 1).trimStart().replace(/^return\s*\}(?:\s*else\b\s*\{?)?[\s;]*(?=[A-Za-z_#])/, "");
       return /^[A-Za-z_#]/.test(inner) ? inner : body;
     }
 
