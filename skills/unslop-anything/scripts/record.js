@@ -93,6 +93,7 @@ function callee(expression) {
       .replace(/^(?:try|do)\s*\{\s*/, "")
       .replace(/^(?:(?:await|return|void|try)\s+|try[?!]\s*)+/, "")
       .replace(/^Task(?:\.detached)?\s*(?:\([^()]*\))?\s*\{\s*/, "");
+    body = pastSwiftCondition(body);
   }
   // #1555: a conditional body names the call inside it, not the if: { if (enabled) { vm.open() } }
   while (/^if\s*\(/.test(body)) {
@@ -117,6 +118,22 @@ function callee(expression) {
 
   const m = /^[!]?\s*([A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*)/.exec(body);
   return m ? m[1].replace(/\?\./g, ".") : null;
+}
+
+// Swift writes conditions without parentheses: if editing { save() } and guard ok else { return }.
+// A guard, or an if that only returns, is read past; any other if is read into.
+const SWIFT_TEST = String.raw`(?:[^(){}\n;\`]|,[ \t]*\n|\((?:[^(){}]|\([^(){}]*\))*\))+`;
+const SWIFT_EXIT = new RegExp(String.raw`^(?:guard\s${SWIFT_TEST}(?:\n\s*)?\belse\s*\{[^{}]*\}|if\s(?!\s*\()${SWIFT_TEST}\{\s*return\s*\}(?:\s*else\b\s*\{?)?)[\s;]*(?=[A-Za-z_#])`);
+const SWIFT_IF = new RegExp(String.raw`^if\s(?!\s*\()${SWIFT_TEST}\{\s*(?=[A-Za-z_])`);
+
+function pastSwiftCondition(body) {
+  for(let prev = ""; prev !== body; ) {
+    prev = body;
+    // a #if for one platform sits on a line of its own
+    body = body.replace(/^#(?:if|elseif|else)\b[^\n]*\n\s*/, "").replace(SWIFT_EXIT, "");
+  }
+
+  return body.replace(SWIFT_IF, "");
 }
 
 // index just past the statement at the start of `body`: a `;`, or a line end that does not
