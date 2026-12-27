@@ -5682,6 +5682,14 @@ function renderedConditionally(code, open, ownTag) {
   return lastOpen > lastClose;
 }
 
+// A quote in a JSX text node cannot open a string in the following markup.
+// Preserve offsets and leave quotes in attributes and JS expressions alone.
+function maskReviewStrings(code) {
+  const text = code.replace(/(<([A-Za-z][\w.-]*)\b[^<>]*>)([^<>{}]+)(?=<\/\2>)/g,
+    (_, open, tag, child) => open + child.replace(/["'`]/g, " "));
+  return blankLiterals(text, "js", true);
+}
+
 // Restrict these review hints to complete, literal labels. Text before an
 // interpolation, a longer sentence or a code example isn't a stand-alone claim.
 function reviewLabels(code, stack, pattern) {
@@ -5692,7 +5700,7 @@ function reviewLabels(code, stack, pattern) {
     if (kind !== "markup" || !tag || !/^(?:p|span|div|strong|b|small|dd|li|h[1-6])$/.test(tag)) continue;
     if (!pattern.test(text.trim()) || !code.startsWith("</" + tag + ">", start + text.length)) continue;
     const open = code.lastIndexOf("<", start - 1);
-    if (stack === "js" && (unquoted ??= blankLiterals(code, stack, true))[open] !== "<") continue;
+    if (stack === "js" && (unquoted ??= maskReviewStrings(code))[open] !== "<") continue;
     const attrs = code.slice(open, start);
     if (insideCodeSampleFast(unquoted ?? code, open) || renderedConditionally(code, open, attrs)) continue;
     if (ownTagAttribute(attrs, /\s(?:data-source|data-demo|aria-live)(?=[\s=>])|\srole\s*=\s*(?:["']status["']|\{\s*["']status["']\s*\})/i)) continue;

@@ -75,3 +75,9 @@ test("a quoted pre tag does not hide later JSX labels", () => {
   assert.deepEqual(lines("invented-stat", view), [2]);
   assert.deepEqual(lines("status-dot", "const sample = <pre><span>● Online</span></pre>"), []);
 });
+
+test("quotes in JSX text leave subsequent code samples intact", () => {
+  const view = 'const view = <><p>"</p><pre title="example"><span>● Online</span><span>99.99% uptime</span></pre><span>● Online</span></>';
+  assert.deepEqual(lines("status-dot", view), [1]);
+  assert.deepEqual(lines("invented-stat", view), []);
+});
