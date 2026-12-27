@@ -11,6 +11,9 @@
   // a note is written TODO; "todo" is a word in any task app
   var NOTE = /\bTODO\b/;
 
+  // the browser writes these on a submit or reset input that has no value attribute
+  var DEFAULT_NAME = { submit: "Submit", reset: "Reset" };
+
   // Headless UI and MUI open a dialog without <dialog>, and a closed one can stay in the page
   function openModal(doc) {
     var found = doc.querySelectorAll ? [].slice.call(doc.querySelectorAll("[aria-modal=true]")) : [];
@@ -74,6 +77,10 @@
       // an option's label is not the name of its select
       if(named || !e.querySelectorAll || tag === "SELECT") {
         return named;
+      }
+
+      if(tag === "INPUT" && e.getAttribute("value") === null && DEFAULT_NAME[type]) {
+        return DEFAULT_NAME[type];
       }
 
       return [].slice.call(e.querySelectorAll("img[alt],[aria-label]")).map(function (i) {
