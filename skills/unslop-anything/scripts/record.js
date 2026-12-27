@@ -129,6 +129,8 @@ const SWIFT_IF = new RegExp(String.raw`^if\s(?!\s*\()${SWIFT_TEST}\{\s*(?=[A-Za-
 function pastSwiftCondition(body) {
   for(let prev = ""; prev !== body; ) {
     prev = body;
+    // withAnimation { open = true } and DispatchQueue.main.async { ... } only say how the work runs
+    body = body.replace(/^(?:withAnimation|DispatchQueue\.main\.async)\s*(?:\((?:[^()]|\([^()]*\))*\)\s*)?\{\s*(?=[A-Za-z_])/, "");
     // a #if for one platform sits on a line of its own
     body = body.replace(/^#(?:if|elseif|else)\b[^\n]*\n\s*/, "").replace(SWIFT_EXIT, "");
   }

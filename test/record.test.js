@@ -714,6 +714,15 @@ test("record names the call inside a Swift if and after a guard", () => {
   assert.deepStrictEqual(action("if busy { return } else { vm.save() }"), ["handler action vm.save"]);
 });
 
+test("record names the work inside withAnimation and DispatchQueue.main.async", () => {
+  const action = (body) => values(`Button("Edit") { ${body} }`, "Bar.swift");
+
+  assert.deepStrictEqual(action("withAnimation { isEditing.toggle() }"), ["handler action isEditing.toggle"]);
+  assert.deepStrictEqual(action("withAnimation(.easeIn(duration: 0.2)) { if ok { vm.open() } }"), ["handler action vm.open"]);
+  assert.deepStrictEqual(action("DispatchQueue.main.async { vm.save() }"), ["handler action vm.save"]);
+  assert.deepStrictEqual(values(".onTapGesture { withAnimation { show = true } }", "Bar.swift"), ["handler onTapGesture show"]);
+});
+
 test("record keeps Angular redirects after division following a member or a newline (issue #1801)", () => {
   const routes = 'const routes = [{ path: "", redirectTo: "/orders" }];';
   for (const ratio of ['const ratio = totals.return / count; ', 'const ratio = total\n / count; ']) {
