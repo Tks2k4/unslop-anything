@@ -412,6 +412,15 @@ const routes = [{ path: "/real-route" }];`, "Nav.tsx"),
   assert.ok(Date.now() - started < 2000, "hostile Route tags should not stall record");
 });
 
+test("record reads the links a Symfony template makes with path()", () => {
+  assert.deepStrictEqual(values(`<a href="{{ path('order_list') }}">Orders</a>
+<a href="{{ path("order_show", {id: order.id}) }}#items">Order</a>
+<a href="{{ path('cart') }}#{{ section }}">Cart</a>
+<form action="{{- url('login') -}}" method="post"></form>
+<a href="{{ path(route) }}">Computed</a>
+<p>{{ path('not_a_link') }}</p>`, "menu.html.twig"), ["link path('cart')", "link path('order_list')", "link path('order_show')#items", "link url('login')"]);
+});
+
 test("record reads Laravel links made with route() and url()", () => {
   const src = `<a href="{{ route('home') }}">Home</a>
 <x-nav-link :href="route('posts.show', $post)" :active="request()->routeIs('posts.show')">Post</x-nav-link>
