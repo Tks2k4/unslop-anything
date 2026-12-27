@@ -1011,6 +1011,17 @@ test("record reads the name of a form tag that has type arguments", () => {
   assert.deepStrictEqual(values(src, "Form.tsx"), ["field compare", "field email", "field nested", "field username", "handler onChange pick"]);
 });
 
+test("record names the work inside Flutter's setState and unawaited", () => {
+  const handler = (body) => values(`TextButton(onPressed: ${body}, child: x);`, "page.dart");
+
+  assert.deepStrictEqual(handler("() => setState(() => _open = true)"), ["handler onPressed _open"]);
+  assert.deepStrictEqual(handler("() { if (ok) { setState(() { _reset(); }); } }"), ["handler onPressed _reset"]);
+  assert.deepStrictEqual(handler("() { unawaited(context.maybePop(true)); }"), ["handler onPressed context.maybePop"]);
+  assert.deepStrictEqual(handler("() => unawaited((save()))"), ["handler onPressed save"]);
+  assert.deepStrictEqual(handler("() => setState(( ) => _open = true)"), ["handler onPressed _open"]);
+  assert.deepStrictEqual(handler("() => setState(() {})"), ["handler onPressed setState"]);
+});
+
 test("record reads Android click attributes, not examples in layout text (issue #1776)", () => {
   const file = "res/layout/activity_help.xml";
   const xml = `<layout xmlns:android="http://schemas.android.com/apk/res/android">

@@ -102,6 +102,8 @@ function callee(expression) {
     body = body.slice(end).replace(/^\s*(?:\{\s*)?/, "").replace(/^return(?:@[A-Za-z_$][\w$]*)?\s*(?:;|\r?\n)\s*/, "").replace(/^(?:await|return|void)\s+/, "");
     body = afterDeclaration(body);
   }
+  // Flutter: setState(() { _open = true; }) and unawaited(save()) only say how the work runs
+  body = body.replace(/^(?:unawaited\s*\([\s(]*|setState\s*\(\s*\(\s*\)\s*(?:\{|=>)\s*(?=(?!if\b)[\w$.]+\s*(?:=(?!=)|\(|\+\+|--)))+/, "");
   // canEdit && save() names save, as the body of an if does
   const guard = GUARD.exec(body.slice(0, 500))?.[0] ?? "";
   const guarded = withoutParens(body.slice(guard.length)).replace(/^(?:(?:await|return|void)\s+)+/, "");
