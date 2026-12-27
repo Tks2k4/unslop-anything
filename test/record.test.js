@@ -1543,6 +1543,23 @@ test("record names the call a ternary in an arrow handler picks", () => {
   assert.deepStrictEqual(handler("() => save() + '?'"), ["handler onClick save"]);
   assert.deepStrictEqual(values('Button("Save") { save?() }', "Bar.swift"), ["handler action save"]);
   assert.deepStrictEqual(handler("() => (next = open ? a : b)"), ["handler onClick next"]);
+  assert.deepStrictEqual(handler('() => (done ? "" : save())'), ["handler onClick done"]);
+  assert.deepStrictEqual(handler("() => (busy ? false : save())"), ["handler onClick busy"]);
+});
+
+test("record takes no nullable type or optional index for a ternary", () => {
+  const kotlin = (body) => values(`Button(onClick = { ${body} }) {}`, "Bar.kt");
+  const swift = (body) => values(`Button("Open") { ${body} }`, "Bar.swift");
+  const dart = (body) => values(`TextButton(onPressed: ${body}, child: x);`, "page.dart");
+
+  assert.deepStrictEqual(kotlin("val uri: Uri? = result.uri\n vm.open(uri)"), ["handler onClick vm.open"]);
+  assert.deepStrictEqual(kotlin("vm.load<Item?>()"), ["handler onClick vm.load"]);
+  assert.deepStrictEqual(swift("let item: Item? = selected; vm.open(item)"), ["handler action vm.open"]);
+  assert.deepStrictEqual(swift("var item: Item?\n item = pick()\n vm.open(item)"), ["handler action vm.open"]);
+  assert.deepStrictEqual(swift("if item as? Photo != nil { vm.open() }"), ["handler action vm.open"]);
+  assert.deepStrictEqual(swift("vm.items?[0].open()"), ["handler action vm.items"]);
+  assert.deepStrictEqual(dart("() { final String? id = widget.id; save(id); }"), ["handler onPressed save"]);
+  assert.deepStrictEqual(dart("() => showDialog<bool?>(context: context, builder: build)"), ["handler onPressed showDialog"]);
 });
 
 test("record names the handler a condition picks, not the flag before it", () => {

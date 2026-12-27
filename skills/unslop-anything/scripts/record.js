@@ -495,7 +495,12 @@ function pastCondition(body) {
     return body;
   }
 
-  return branch.replace(/^\(\s*/, "");
+  const work = branch.replace(/^\(\s*/, "");
+  if(/^(?:const|final|late|let|va[lr])\s|\b(?:as|try)\?$/.test(flag) || !/^(?!(?:true|false|nil|new|void 0)\b)[!A-Za-z_$]/.test(work)) {
+    return body;
+  }
+
+  return work;
 }
 
 // valueAfter stops at a Dart closure's parameter list, so read past it here (issue #1355)
