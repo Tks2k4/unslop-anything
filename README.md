@@ -84,6 +84,8 @@ The doctor called all twelve light cases, so it didn't redesign them. Most of wh
 | Dockline, freight dispatch (web app) | 15→19, 15→18, 15→19 | 4→1, 12→0, 8→2 |
 | Nine Loaves, a bakery (website) | 14→20, 14→18, 14→19 | 4→0, 5→1, 5→0 |
 
+On a 390px phone, Nine Loaves went from 909px wide to 390px. In Dockline, all 40 load IDs became keyboard-focusable buttons. [See all four measurements](https://unslop-anything.dev/examples/#measurements) · [Run the Chrome checks](docs/examples/opus-5.5/measure.cjs)
+
 What it caught that a screenshot hides: in one Fernly run the floating Add button sat on top of a plant's Water button. In one Dockline run the page couldn't scroll below 1200px, so at 200% zoom the Call and Text buttons were cut off, the load rows couldn't be reached with Tab, and a once-a-minute clock refresh threw keyboard focus away. Across the runs: text below 4.5:1 contrast, touch targets under 44pt, no focus ring, icon buttons with no label, and closed sheets still in the focus order.
 
 <sub>No browser or simulator ran during these treatments, so the scores marked ~ in each report come from the code. Every brief, before, after and report is in [docs/examples/opus-5.5](docs/examples/opus-5.5/).</sub>
