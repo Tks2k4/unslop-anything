@@ -5682,6 +5682,45 @@ function renderedConditionally(code, open, ownTag) {
   return lastOpen > lastClose;
 }
 
+// Restrict these review hints to complete, literal labels. Text before an
+// interpolation, a longer sentence or a code example isn't a stand-alone claim.
+function reviewLabels(code, stack, pattern) {
+  if (stack !== "js" && stack !== "web") return [];
+  const hits = [];
+  let unquoted;
+  for (const { kind, tag, text, start } of uiTextRuns(code, stack)) {
+    if (kind !== "markup" || !tag || !/^(?:p|span|div|strong|b|small|dd|li|h[1-6])$/.test(tag)) continue;
+    if (!pattern.test(text.trim()) || !code.startsWith("</" + tag + ">", start + text.length)) continue;
+    const open = code.lastIndexOf("<", start - 1);
+    if (stack === "js" && (unquoted ??= blankLiterals(code, stack, true))[open] !== "<") continue;
+    const attrs = code.slice(open, start);
+    if (insideCodeSampleFast(unquoted ?? code, open) || renderedConditionally(code, open, attrs)) continue;
+    if (ownTagAttribute(attrs, /\s(?:data-source|data-demo|aria-live)(?=[\s=>])|\srole\s*=\s*(?:["']status["']|\{\s*["']status["']\s*\})/i)) continue;
+    hits.push(start + text.search(/\S/));
+  }
+  return hits;
+}
+
+// A touch restriction on a local drag handle is fine. A static utility on
+// the document root changes how the whole page responds to two fingers.
+function pageTouchUtilities(code, stack) {
+  if (!code.includes("touch-") || !/<(?:html|body)\s/.test(code)) return [];
+  const unquoted = blankLiterals(code, stack, true);
+  const hits = [];
+  const budget = { spent: 0 };
+  for (const tag of matches(/<(?:html|body)(?=\s)/, unquoted)) {
+    if (budget.spent > SCAN_BUDGET) break;
+    const end = budgetedTagEnd(code, tag.index + tag[0].length, budget);
+    if (end === -1) break;
+    const cls = ownTagAttribute(code.slice(tag.index, end), /\s(?:class|className)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*["'`]([^"'`$]*)["'`]\s*\})/);
+    if (!cls) continue;
+    const tokens = bareTailwindTokens((cls[1] ?? cls[2] ?? cls[3]).split(/\s+/));
+    if (tokens.some((t) => /^(?:touch-auto|touch-pinch-zoom|touch-manipulation)$/.test(t))) continue;
+    if (tokens.some((t) => /^(?:touch-none|touch-pan-[xy])$/.test(t))) hits.push(tag.index + cls.index + 1);
+  }
+  return hits;
+}
+
 const rules = [
   {
     id: "slop-gradient",
@@ -6404,7 +6443,7 @@ const rules = [
     message: "Small colored dot. Decorative dots next to labels are a common generated tell.",
     fix: "Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it.",
     find({ code, stack }) {
-      const hits = [];
+      const hits = reviewLabels(code, stack, /^(?:●|🟢|🔴|&#9679;|&#x25cf;|&bull;)\s*(?:live|online|connected)$/i);
       // MUI's <Badge variant="dot" /> and Chakra's <Box boxSize={2} borderRadius="full"
       // bg="green.500" /> are the same 8px dot.
       if (stack === "js" || stack === "web") {
@@ -9978,7 +10017,7 @@ const rules = [
       // MUI and Chakra layout components (Box, Stack, Flex, Grid, Typography) render a div, p or span (#713),
       // and so do Chakra's HStack, VStack, Center and Text and Mantine's Group and Center (#1103).
       // A list or description list (an FAQ as <dt onClick>) is no more reachable than an <li> (#849).
-      for (const m of matches(/<(?:div|span|li|ul|ol|dl|dt|dd|td|th|tr|img|a|article|section|h[1-6]|p|header|footer|figure|small|strong|em|b|i|svg|mark|code|time|blockquote|abbr|cite|kbd|samp|sub|sup|del|ins|Box|Stack|HStack|VStack|Center|Text|Group|Flex|Grid|Typography|Card|Paper|Avatar|Chip|List\.Item|Card\.Body|Tabs\.Tab|Menu\.Item|Accordion\.Item)(?=[\s/>])/, code)) {
+      for (const m of matches(/<(?:div|span|li|ul|ol|dl|dt|dd|td|th|tr|img|a|article|section|h[1-6]|p|header|footer|figure|aside|main|nav|address|small|strong|em|b|i|svg|mark|code|time|blockquote|abbr|cite|kbd|samp|sub|sup|del|ins|Box|Stack|HStack|VStack|Center|Text|Group|Flex|Grid|Typography|Card|Paper|Avatar|Chip|List\.Item|Card\.Body|Tabs\.Tab|Menu\.Item|Accordion\.Item)(?=[\s/>])/, code)) {
         while (quotedIdx < quoted.length && quoted[quotedIdx][1] <= m.index) quotedIdx++;
         if (quotedIdx < quoted.length && m.index >= quoted[quotedIdx][0]) continue;
         if (budget.spent > SCAN_BUDGET) break;
@@ -10676,7 +10715,7 @@ const rules = [
     message: "Pinch zoom disabled by viewport settings, cancelled Safari gestures, or page-wide touch-action.",
     fix: "Remove maximum-scale and user-scalable from the viewport, don't cancel Safari's gesture events, and allow pinch-zoom in page-wide touch-action. If inputs zoom on focus in iOS, give them a 16px font size instead.",
     find({ code, stack }) {
-      const hits = [];
+      const hits = stack === "css" ? [] : pageTouchUtilities(code, stack);
       // Issue #1196: detect only static touch-action restrictions on page-wide selectors.
       for (const { text, offset } of stylesheets(code, stack)) {
         if (!/touch-action/i.test(text)) continue;
@@ -11432,7 +11471,9 @@ const rules = [
         String.raw`>\s*${stat}\s*<|\bText\(\s*(?:text\s*=\s*)?["']${stat}["']|(?<![\w$-])(["']?)(?:value|stat|metric|count|total|number|figure)\1\s*:\s*(["'\`])${stat}\2|\.text\s*=\s*["']${stat}["']`,
         "g",
       );
-      const hits = [];
+      // A whole label such as "99.99% uptime" deserves a source check.
+      // Leave audience claims such as 10K+ downloads to unverified-claim.
+      const hits = reviewLabels(code, stack, /^(?:\d{1,3}(?:\.\d{1,4})?%\s+(?:uptime|accuracy|conversion rate|customer satisfaction)|(?:\d{1,3}(?:,\d{3})+|\d{4,})\s+(?:daily |monthly )?active users)$/i);
       const hiddenView = /\s*\)\s*\.hidden\s*\(\s*\)/y;
       for (const m of matches(re, code)) {
         if (m[0][0] === ">") {

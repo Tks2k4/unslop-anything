@@ -21,6 +21,12 @@ export default function Examples() {
     <>
       <Banner title="Before and after." lead="Deep Clean runs on Relay and Fernly, followed by free skill examples from QuizHub and twelve generated screens." />
 
+      <nav aria-label="Jump to an example" className="wrap flex flex-wrap items-center gap-x-6 py-4">
+        <a className="link tap" href="#relay">Find the late driver</a>
+        <a className="link tap" href="#report">Compare three designs</a>
+        <a className="link tap" href="#retry">Fix an empty picker</a>
+        <a className="link tap" href="/rules/#vocabulary">Explore individual rules</a>
+      </nav>
       <Relay full />
       <Fernly full />
       <section id="quizhub" className="wrap section grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
