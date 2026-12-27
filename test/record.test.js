@@ -48,6 +48,20 @@ const view = <a title='href="/fake docs"' href={"/real docs"}>Docs</a>;`;
   assert.deepStrictEqual(values('const html = \`<a href="/old docs">Docs</a>\`;', "a.js"), []);
 });
 
+test("record reads location.href assignments in a script", () => {
+  const src = `window.location.href = "/login";
+location.href = '/orders';
+document.location.href = \`/help\`;
+if (location.href === "/same") stay();
+window.location.href = "/users/" + id;
+app.location.href = "/not-the-page";
+app. location.href = "/not-the-page";
+`;
+
+  assert.deepStrictEqual(values(src, "nav.ts"), ["link /help", "link /login", "link /orders"]);
+  assert.deepStrictEqual(values('<script>location.href = "/login"</script>', "page.html"), ["link /login"]);
+});
+
 test("record keeps JSX links yielded from generators", () => {
   const source = `function* links() {
     yield '<a href="/fake">Example</a>';
