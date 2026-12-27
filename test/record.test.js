@@ -553,6 +553,18 @@ test("record keeps Angular redirects after regex character classes and division 
   assert.deepStrictEqual(values('const quote = /["/]/g; const ratio = total / count; const routes = [{ redirectTo: "/cart" }];', "app.routes.ts"), ["link /cart"]);
 });
 
+test("record reads an Angular field bound with [formControl]", () => {
+  const src = `<input [formControl]="search">
+<input [formControl]="form.controls['email']">
+<input formControlName="phone">
+<input [formControl]="
+  city
+">
+<app-panel [formControlState]="state"></app-panel>`;
+
+  assert.deepStrictEqual(values(src, "search.component.html"), ["field city", "field form.controls['email']", "field phone", "field search"]);
+});
+
 test("record keeps static Angular route destinations separate from settings (issue #1801)", () => {
   const file = "app.routes.ts";
   const source = [
