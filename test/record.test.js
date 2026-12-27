@@ -56,6 +56,15 @@ test("record does not guess destinations from competing link keys or later gener
   assert.deepStrictEqual(values(vue, "Nav.vue"), []);
 });
 
+test("record reads the object form of router.navigate and navigation.navigate", () => {
+  const ts = `router.navigate({ pathname: "/user/[id]", params: { id } });
+router.navigate({ to: "/plans" });
+navigation.navigate({ name: "Profile", params: { id } });
+router.navigate({ to: "/users/" + id });
+other.navigate({ to: "/not-a-router" });`;
+  assert.deepStrictEqual(values(ts, "nav.ts"), ["link /plans", "link /user/[id]", "link Profile"]);
+});
+
 test("record sees real JSX in template substitutions without scanning raw template text", () => {
   const tsx = [
     'const view = `<Link to={{ path: "/raw" }} /> path: "/raw-route"',
