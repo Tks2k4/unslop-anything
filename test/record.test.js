@@ -615,6 +615,10 @@ test("record names the work after preventDefault() on an inline handler's own ev
   assert.deepStrictEqual(handlers('<a onclick="event.preventDefault();;">x</a>', "nav.html"), ["handler onclick event.preventDefault"]);
   assert.deepStrictEqual(handlers('<a onclick="event.preventDefault();; save()">x</a>', "nav.html"), ["handler onclick save"]);
   assert.deepStrictEqual(handlers('<a onclick="event.preventDefault(); /* later */">x</a>', "nav.html"), ["handler onclick event.preventDefault"]);
+
+  const started = Date.now();
+  handlers(`<a onclick="event.preventDefault()${"\n".repeat(200000)}}">x</a>`, "nav.html");
+  assert.ok(Date.now() - started < 2000, "blank lines after preventDefault() should not stall record");
 });
 
 test("record keeps Angular redirects after regex character classes and division (issue #1801)", () => {

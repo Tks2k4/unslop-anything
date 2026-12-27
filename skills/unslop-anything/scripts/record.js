@@ -77,7 +77,7 @@ function callee(expression) {
   // an inline handler declares no parameter: it has event in HTML, $event in Vue and Angular
   const event = param ? param[1] || param[2] : /^(?:\$event|event)\b|$/.exec(body)[0];
   if (event && event !== "function") {
-    const cancel = new RegExp(`^${event.replace(/\$/g, "\\$")}\\??\\.(?:preventDefault|stopPropagation)(?:\\?\\.)?\\s*\\(\\s*\\)\\s*(?:(?:;\\s*)+|\\n\\s*)(?=[^\\s};/])`);
+    const cancel = new RegExp(`^${event.replace(/\$/g, "\\$")}\\??\\.(?:preventDefault|stopPropagation)(?:\\?\\.)?\\s*\\(\\s*\\)(?:\\s*;[\\s;]*|[^\\S\\n]*\\n\\s*)(?=[^\\s};/])`);
     for (let lead; (lead = cancel.exec(body)); ) {
       body = body.slice(lead[0].length);
     }
