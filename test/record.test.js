@@ -793,10 +793,12 @@ test("record reads fields bound with wire:model and x-model", () => {
 <input type="checkbox" x-model="open">
 <select x-model.number='filters[0].size'></select>
 <input wire:model="{{ $name }}">
+<input x-model=email>
+<input x-model="fields['billing-email']">
 <div wire:loading wire:target="save"></div>
 `;
 
-  assert.deepStrictEqual(values(src, "login.blade.php").filter((v) => v.startsWith("field")), ["field filters[0].size", "field form.email", "field open", "field password"]);
+  assert.deepStrictEqual(values(src, "login.blade.php").filter((v) => v.startsWith("field")), ["field email", "field fields['billing-email']", "field filters[0].size", "field form.email", "field open", "field password"]);
 });
 
 test("record reads an Angular field bound with [formControl]", () => {
