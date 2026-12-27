@@ -555,6 +555,27 @@ test("record reads router calls without picking up ordinary push and replace cal
   assert.ok(Date.now() - started < 2000, "hostile router calls should not stall record");
 });
 
+test("record names the call that && guards, not the flag in front of it", () => {
+  const handler = (body) => values(`<button onClick={${body}} />`, "Bar.tsx");
+
+  assert.deepStrictEqual(handler("canEdit && save"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("() => canEdit && save()"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler('(e) => e.key === "Enter" && submit()'), ["handler onClick submit"]);
+  assert.deepStrictEqual(handler("() => ready && items.length > 0 && (send())"), ["handler onClick send"]);
+  assert.deepStrictEqual(handler("() => canEdit &&\n    save()"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("() => save(a && b)"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("() => { save()\n  open && close() }"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("() => (next = a && b)"), ["handler onClick next"]);
+  assert.deepStrictEqual(handler("() => save() && ready"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("async () => canEdit && await save()"), ["handler onClick save"]);
+
+  const started = Date.now();
+  handler(`() => ${"!a && ".repeat(80)}!a`);
+  handler(`() => a${" !== b".repeat(80)};`);
+  assert.ok(Date.now() - started < 1000, "a long condition should not stall record");
+  assert.deepStrictEqual(handler("() => save('x') + ' && fake()'"), ["handler onClick save"]);
+});
+
 test("record ignores Angular-looking text inside a regex literal (issue #1801)", () => {
   assert.deepStrictEqual(values("const pattern = /{ redirectTo: 'orders' }/;", "app.routes.ts"), []);
 });
