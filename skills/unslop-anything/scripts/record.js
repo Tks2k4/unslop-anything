@@ -385,9 +385,9 @@ function objectLinkValue(value) {
     if (/^(?:\.\.\.|(?:(?:get|set|async)\s+|(?:async\s*)?\*\s*)?\[)/.test(entry)) {
       destinations.clear();
     } else {
-      const key = /^(?:(?:get|set|async)\s+|(?:async\s*)?\*\s*)?(?:(name|path|pathname)|"(name|path|pathname)"|'(name|path|pathname)')(?=\s*(?:[:(]|$))/.exec(entry);
+      const key = /^(?:(?:get|set|async)\s+|(?:async\s*)?\*\s*)?(?:(name|path|pathname|to)|"(name|path|pathname|to)"|'(name|path|pathname|to)')(?=\s*(?:[:(]|$))/.exec(entry);
       if (!key) return;
-      const literal = /^\s*:\s*(["'`])([^"'\x60\s{}\\]+)\1\s*$/.exec(entry.slice(key[0].length));
+      const literal = /^\s*:\s*(["'`])([^"'\x60\s{}\\]+)\1(?:\s+(?:as|satisfies)\s+[\w$.]+)?\s*$/.exec(entry.slice(key[0].length));
       destinations.set(key[1] ?? key[2] ?? key[3], literal?.[2] ?? null);
     }
   };
@@ -536,11 +536,6 @@ function extract(text, file) {
   each(/(?<![\w$.])(?:window\.)?history\s*\.\s*(?:pushState|replaceState)\s*\([^,()]+,[^,()]+,\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   each(/(?<![\w$.])window\s*\.\s*open\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   const linkExpressions = [];
-  each(/(?<![\w$])(?:\$?\w*[Rr]outer|navigation|history)\s*\??\.\s*(?:push|replace|navigate)\s*\(\s*\{\s*(?:path|pathname|name|to)\s*:\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => {
-    linkExpressions.push([m.index, m.index + m[0].length]);
-    add("link", m[1], m.index);
-  });
-
   if (stack === "js" && code.includes("redirectTo")) angularRedirects(code, file, add);
 
   // SvelteKit's goto, only where it comes from $app/navigation
@@ -806,6 +801,19 @@ function extract(text, file) {
     }
     return lo > 0 && at < js.opaque[lo - 1][1];
   };
+  if (js) {
+    each(/(?<![\w$])(?:\$?\w*[Rr]outer|navigation|history)\s*\??\.\s*(?:push|replace|navigate)\s*\(\s*\{/, (m) => {
+      if (inJsOpaque(m.index)) return;
+      const from = m.index + m[0].length - 1;
+      const end = js.ends.get(from);
+      if (end !== undefined) readLinkExpression(from, end + 1, m.index);
+    });
+  } else {
+    each(/(?<![\w$])(?:\$?\w*[Rr]outer|navigation|history)\s*\??\.\s*(?:push|replace)\s*\(\s*\{\s*(?:path|pathname|name)\s*:\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => {
+      linkExpressions.push([m.index, m.index + m[0].length]);
+      add("link", m[1], m.index);
+    });
+  }
   if (stack === "web" || stack === "js") {
     // no prototype, so `constructor=x` or `toString=x` is not read as a kind
     const kinds = Object.assign(Object.create(null), { href: "link", action: "link", formaction: "link", id: "id" });

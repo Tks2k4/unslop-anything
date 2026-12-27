@@ -61,8 +61,12 @@ test("record reads the object form of router.navigate and navigation.navigate", 
 router.navigate({ to: "/plans" });
 navigation.navigate({ name: "Profile", params: { id } });
 router.navigate({ to: "/users/" + id });
+router.navigate({ params: { id }, to: "/later" });
+router.navigate({ to: "/old", ...overrides });
+router.navigate({ to: "/old", to: destination });
+const sample = "router.navigate({ to: '/example' })";
 other.navigate({ to: "/not-a-router" });`;
-  assert.deepStrictEqual(values(ts, "nav.ts"), ["link /plans", "link /user/[id]", "link Profile"]);
+  assert.deepStrictEqual(values(ts, "nav.ts"), ["link /later", "link /plans", "link /user/[id]", "link Profile"]);
 });
 
 test("record sees real JSX in template substitutions without scanning raw template text", () => {
