@@ -1795,7 +1795,7 @@ function jsxExpressionEnd(text, from) {
 
 // A "<" starts JSX after an operator, an opening bracket, an arrow or
 // a return or yield keyword. After a value it is a comparison (a <b).
-function jsxCanStart(text, i) {
+function jsxCanStart(text, i, comments) {
   let j = i - 1;
   while (j >= 0 && /\s/.test(text[j])) j--;
   if (j < 0 || "(,=:?&|{[!".includes(text[j])) return true;
@@ -1804,8 +1804,16 @@ function jsxCanStart(text, i) {
   const keyword = /(?<![\p{ID_Continue}$\u200c\u200d])(?:return|yield)$/u.exec(text.slice(Math.max(0, j - 7), j + 1));
   if (!keyword) return false;
   j -= keyword[0].length;
-  while (j >= 0 && /\s/.test(text[j])) j--;
-  return text[j] !== "." || text.endsWith("...", j + 1);
+  while (j >= 0) {
+    if (comments?.has(j + 1)) j = comments.get(j + 1) - 1;
+    else if (/\s/.test(text[j])) j--;
+    else break;
+  }
+  if (text[j] !== "." || text.endsWith("...", j + 1)) return true;
+  // A trailing decimal point can terminate a number before a new statement.
+  const end = j;
+  while (j > 0 && /[\d_]/.test(text[j - 1])) j--;
+  return j < end && /^\d/.test(text[j]) && !/[\p{ID_Continue}$\u200c\u200d.]$/u.test(text.slice(Math.max(0, j - 2), j));
 }
 
 // Index just past the JSX element starting at `at`, children included, or -1.

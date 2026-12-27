@@ -291,7 +291,7 @@ function jsMarkup(code, allowJsx) {
         const m = tag.exec(code);
         const before = comments.size ? beforeComments(i, /\s/) : i;
         const tail = code.slice(Math.max(0, before - 64), before);
-        const canStart = frame.kind === "text" || jsxCanStart(code, before) ||
+        const canStart = frame.kind === "text" || jsxCanStart(code, before, comments) ||
           /(?:[;\n]\s*|\bexport\s+default\s*)$/.test(tail) ||
           (before !== i && code.slice(before, i).includes("\n"));
         if (m && canStart && !(frame.kind === "code" && (m[1] || m[3] ||

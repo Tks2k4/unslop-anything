@@ -57,9 +57,16 @@ test("record keeps JSX links yielded from generators", () => {
 });
 
 test("comparisons after names ending in yield or return keep later router links visible", () => {
-  for (const name of ["πyield", "𐐀return", "obj. yield", "obj?. return", "a$yield", "a\u200cyield"]) {
+  for (const name of ["πyield", "𐐀return", "obj. yield", "obj. /* member */ yield", "obj2. yield", "obj?. return", "a$yield", "a\u200cyield"]) {
     const source = `const x = ${name} <limit > 0; router.navigate({to: "/real"});`;
     assert.deepStrictEqual(values(source, "a.tsx"), ["link /real"], name);
+  }
+});
+
+test("a comment or decimal point above return does not hide JSX links", () => {
+  for (const previous of ["// Render.", "const n = 1.", "const n = 1_000."]) {
+    const source = `function render() {\n${previous}\nreturn <a href="/docs">Docs</a>;\n}`;
+    assert.deepStrictEqual(values(source, "a.tsx"), ["link /docs"], previous);
   }
 });
 
