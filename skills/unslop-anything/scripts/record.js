@@ -734,6 +734,8 @@ function extract(text, file) {
       const route = args && (args[1] ?? args[2] ?? args[3] ?? args[4]);
       if (route) add("link", route, m.index);
     });
+    // url_launcher opens a page with launchUrl(Uri.parse('https://...')) or launchUrlString('https://...')
+    each(/(?<![\w$])(?:launchUrl\s*\(\s*Uri\s*\.\s*parse|launchUrlString)\s*\(\s*(?:"([^"\s$\\]+)"|'([^'\s$\\]+)')(?=\s*[,)](?!\s*\.))/, (m) => add("link", m[1] ?? m[2], m.index));
     // #1769: GetX navigates by route name with Get.toNamed, offNamed, offAllNamed and offAndToNamed;
     // Get.to(SettingsPage()) takes a widget and names no route. Another object's Get (x.Get, x. Get) is not
     // GetX's; the string must be the whole argument ('/a' '/b' is one concatenated path) and a `$`
