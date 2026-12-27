@@ -808,6 +808,10 @@ function extract(text, file) {
       const name = work == null ? null : callee(work.replace(/^\(\)\s*(?:=>|\{)?\s*/, ""));
       if (name && !/^(?:true|false|null|nil)$/.test(name)) add("handler", `${label} ${name}`, index);
     };
+    // uriHandler.openUri("https://...") and Intent(Intent.ACTION_VIEW, Uri.parse("https://..."))
+    if(stack === "kotlin") {
+      each(/(?:\bopenUri\s*\(\s*(?:uri\s*=\s*)?|\bACTION_VIEW\s*,\s*(?:Uri\s*\.\s*parse\s*\(\s*)?)"([^"\s$\\]+)"(?=\s*(?:[,)]|\.\s*toUri\s*\(\s*\)))/, (m) => add("link", m[1], m.index));
+    }
     let parenUnclosed = -1;
     // #1433: Compose fields, switches and dialogs take onValueChange, onCheckedChange and onDismissRequest
     // #1557: Flutter's TextFormField and RefreshIndicator take onFieldSubmitted, onSaved and onRefresh
