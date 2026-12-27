@@ -1506,6 +1506,20 @@ test("record runs from the CLI and honours --file", () => {
   });
 });
 
+test("record names the call a ternary in an arrow handler picks", () => {
+  const handler = (body) => values(`<button onClick={${body}}>x</button>`, "Bar.tsx");
+
+  assert.deepStrictEqual(handler("() => (open ? close() : show())"), ["handler onClick close"]);
+  assert.deepStrictEqual(handler('() =>\n  typeof back === "string"\n    ? router.push(back)\n    : router.back()'), ["handler onClick router.push"]);
+  assert.deepStrictEqual(handler("() => { items.length > 0 ? clear(items) : null }"), ["handler onClick clear"]);
+  assert.deepStrictEqual(handler("() => {\n  save()\n  open ? close() : show()\n}"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("() => setOpen(open ? a : b)"), ["handler onClick setOpen"]);
+  assert.deepStrictEqual(handler("() => (open ? (close()) : show())"), ["handler onClick close"]);
+  assert.deepStrictEqual(handler("() => save() + '?'"), ["handler onClick save"]);
+  assert.deepStrictEqual(values('Button("Save") { save?() }', "Bar.swift"), ["handler action save"]);
+  assert.deepStrictEqual(handler("() => (next = open ? a : b)"), ["handler onClick next"]);
+});
+
 test("record names the handler a condition picks, not the flag before it", () => {
   const tsx = `<Button onClick={disabled ? undefined : save} />
 <Button onClick={status === "busy" ? undefined : () => send()} />
