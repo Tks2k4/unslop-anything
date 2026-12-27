@@ -1216,6 +1216,17 @@ test("record --check passes when the wiring is kept, even moved to another file,
   });
 });
 
+test("record names the method called after a Dart lookup", () => {
+  const handler = (body) => values(`TextButton(onPressed: ${body}, child: x);`, "page.dart");
+
+  assert.deepStrictEqual(handler("() => Navigator.of(context).pop()"), ["handler onPressed Navigator.of.pop"]);
+  assert.deepStrictEqual(handler("() { Navigator.of(\n  context,\n).push<void>(_route()); }"), ["handler onPressed Navigator.of.push"]);
+  assert.deepStrictEqual(handler("() => context.read<Cart>().add(item)"), ["handler onPressed context.read.add"]);
+  assert.deepStrictEqual(handler("() { ref.read(uploadProvider)?.complete(); }"), ["handler onPressed ref.read.complete"]);
+  assert.deepStrictEqual(handler("() => ref.read(cartProvider(id(x))).save$Draft()"), ["handler onPressed ref.read.save$Draft"]);
+  assert.deepStrictEqual(handler("() => Navigator.pop(context)"), ["handler onPressed Navigator.pop"]);
+});
+
 test("record reads Phoenix templates without recording wiring inside their comments (issue #1766)", () => {
   const template = "lib/shop_web/controllers/page_html/home.html.heex";
   const src = `<section>

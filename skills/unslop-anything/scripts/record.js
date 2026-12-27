@@ -110,6 +110,12 @@ function callee(expression) {
     body = guarded;
   }
 
+  // Navigator.of(context).pop() and ref.read(cart.notifier).clear() end in the method that does the work
+  const lookup = /^((?:[A-Za-z_$][\w$]*\.)+(?:of|read))\s*(?:<[^<>()]*>\s*)?\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*[?!]?\.\s*([A-Za-z_$][\w$]*)/.exec(body.slice(0, 500));
+  if(lookup) {
+    return `${lookup[1]}.${lookup[2]}`;
+  }
+
   // #1412: a Kotlin method reference keeps its method, vm::save and ::logOut
   const ref = /^((?:[A-Za-z_$][\w$.]*)?::[A-Za-z_$][\w$]*)/.exec(body);
   if(ref) {
