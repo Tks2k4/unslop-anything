@@ -925,6 +925,14 @@ test("record reads native handlers, test tags and routes", () => {
   assert.ok(cpuMs(swiftStarted) < 2000, "hostile Swift closures and actions should not stall record");
 });
 
+test("record keeps a Swift action that opens with a capture list", () => {
+  const action = (body) => values(`Button("Save") { ${body} }`, "Bar.swift");
+
+  assert.deepStrictEqual(action("[weak self] in self?.save()"), ["handler action self.save"]);
+  assert.deepStrictEqual(action("Task { @MainActor in await vm.save() }"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("Task { @MainActor [weak vm] in\n  try await vm?.save()\n}"), ["handler action vm.save"]);
+});
+
 test("record names the call in a Compose lambda that names its parameter", () => {
   const src = `Switch(checked = on, onCheckedChange = { checked -> vm.setOn(checked) })
 TextField(value = name, onValueChange = { text: String -> vm.rename(text) })
