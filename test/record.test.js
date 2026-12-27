@@ -671,6 +671,13 @@ test("record names the handler of a Lit event binding", () => {
   assert.deepStrictEqual(values('<button @click="$emit(\'close\')">x</button>', "Bar.vue"), ["handler @click $emit"]);
 });
 
+test("record names a handler that calls a #private member", () => {
+  const src = "html`<form @submit=${(e: Event) => { e.preventDefault(); this.#form.api.handleSubmit(); }}>\n" +
+    "<button @click=${this.#reset}>Reset</button></form>`;";
+
+  assert.deepStrictEqual(values(src, "view.ts"), ["handler @click this.#reset", "handler @submit this.#form.api.handleSubmit"]);
+});
+
 test("record keeps Angular redirects after a regex containing a quote (issue #1801)", () => {
   assert.deepStrictEqual(values('const quote = /"/; const routes = [{ redirectTo: "/orders" }];', "app.routes.ts"), ["link /orders"]);
 });
