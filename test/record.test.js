@@ -704,6 +704,10 @@ test("record names the work a handler puts off", () => {
   assert.deepStrictEqual(handler("setTimeout(() => inputRef.current?.focus(), 100)"), ["handler onClick inputRef.current.focus"]);
   assert.deepStrictEqual(handler("{ startTransition(async () => {\n    const res = await save(id);\n  }); }"), ["handler onClick save"]);
   assert.deepStrictEqual(handler("requestAnimationFrame(() => { open(); })"), ["handler onClick open"]);
+  assert.deepStrictEqual(handler("requestAnimationFrame((time) => draw(time))"), ["handler onClick draw"]);
+  assert.deepStrictEqual(handler("setTimeout(() => ready && (save()), 100)"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("setTimeout(() => ready && (save()), delay())"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("setTimeout(() => { return (save()); }, delay())"), ["handler onClick save"]);
   assert.deepStrictEqual(handler("setTimeout(close, 100)"), ["handler onClick setTimeout"]);
   assert.deepStrictEqual(handler("setTimeout(() => {}, 100)"), ["handler onClick setTimeout"]);
 });

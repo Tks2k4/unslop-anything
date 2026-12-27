@@ -63,6 +63,27 @@ function withoutParens(body) {
 // the conditions before the last && of a handler, canEdit && save(); a condition stays on one line
 const GUARD = /^(?:(?:"[^"\n]*"|'[^'\n]*'|[^\n;{}?,()[\]=!<>&|"'`]|\([^()\n]*\)|\[[^[\]\n]*\]|\?\.|[=!<>]=+(?!=)|[!<>](?!=))+?(?:\n\s*)?&&\s*(?!\s))+(?=[A-Za-z_$(])/;
 
+// setTimeout(() => save(), 100) and startTransition(async () => { await save() }) only say when it runs
+function deferredWork(body) {
+  const lead = /^(?:(?:React|ReactDOM|window)\s*\.\s*)?(?:startTransition|flushSync|setTimeout|requestAnimationFrame|queueMicrotask)\s*(\(\s*(?:async\s*)?(?:\(\s*(?:[A-Za-z_$][\w$]*\s*)?\)|[A-Za-z_$][\w$]*)\s*=>\s*\{?\s*)(?=[A-Za-z_$])/.exec(body);
+  if(!lead) {
+    return body;
+  }
+
+  const end = closeParen(body, lead[0].length - lead[1].length);
+  if(end === -1) {
+    return body.slice(lead[0].length);
+  }
+
+  // without the closing parenthesis and the delay before it
+  const work = body.slice(lead[0].length, end - 1);
+  if(lead[1].includes("{")) {
+    return work.slice(0, work.lastIndexOf("}"));
+  }
+
+  return work.replace(/,\s*[\w$.]+(?:\([^()]*\))?$/, "");
+}
+
 function callee(expression) {
   let body = expression
     .trim()
@@ -99,8 +120,7 @@ function callee(expression) {
       // [weak self] in and @MainActor in open the closure
       .replace(/^(?:@[A-Z]\w*\s+|\[[\w\s,=.]*\]\s*)+(?:\(\s*\)\s*)?in\s+/, "");
     body = pastSwiftCondition(body);
-    // setTimeout(() => save(), 100) and startTransition(async () => { await save() }) only say when it runs
-    body = body.replace(/^(?:(?:React|ReactDOM|window)\s*\.\s*)?(?:startTransition|flushSync|setTimeout|requestAnimationFrame|queueMicrotask)\s*\(\s*(?:async\s*)?\(\s*\)\s*=>\s*\{?\s*(?=[A-Za-z_$])/, "");
+    body = deferredWork(body);
   }
   // switch (e.key) { case "Enter": save(); } is named by the work of its first case
   const inCase = body.replace(/^switch\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*\{\s*(?:(?:case(?![\w$])(?:[^:;{}"'\n]|"[^"\n]*"|'[^'\n]*')*|default\s*):\s*)+(?:\{\s*)?(?=[A-Za-z_$])/, "");
