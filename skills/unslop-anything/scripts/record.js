@@ -366,6 +366,27 @@ function closureBody(code, at) {
   return code.slice(at + head[0].length, at + 200);
 }
 
+// index past the type arguments of a tag, <Form.Item<FieldType> name="user">, or `at` without any
+function afterTypeArguments(code, at) {
+  if(code[at] !== "<") {
+    return at;
+  }
+
+  let depth = 0;
+  // the > of an arrow type or inside a string type closes nothing
+  for(const m of code.slice(at, at + 500).matchAll(/"[^"\n]*"|'[^'\n]*'|=>|[<>]/g)) {
+    if(m[0] === "<") {
+      depth++;
+    }
+
+    if(m[0] === ">" && --depth === 0) {
+      return at + m.index + 1;
+    }
+  }
+
+  return at;
+}
+
 function routeTagProps(code, from, prop = "path", ends) {
   // the whole attribute name: `data-name=` is not `name=` (issue #1632)
   const before = new RegExp(String.raw`(?:^|\s)(?:(?:v-bind:|:)?${prop}|\[(?:attr\.)?${prop}\])\s*=\s*$`);
@@ -678,7 +699,7 @@ function extract(text, file) {
   each(/<(?:(?:input|select|textarea|Input|Select|Textarea|TextField|TextInput|Checkbox|CheckboxGroup|Radio|RadioGroup|Switch)\b|(?:PasswordInput|NumberInput|MultiSelect)\b(?!-|\s*\.)|(?:FormField|Controller|Field|FastField|Form\.Item|Form\.Control|Form\.Select|Form\.Check|a-form-item)\b(?![.-]))/, (m) => {
     if(fieldUnclosed || m.index < fieldEnd) return;
 
-    const tag = routeTagProps(code, m.index + m[0].length, "name");
+    const tag = routeTagProps(code, afterTypeArguments(code, m.index + m[0].length), "name");
     if(!tag) {
       fieldUnclosed = true;
       return;

@@ -886,6 +886,18 @@ test("record reads the fields form libraries name: Controller, FormField, Field 
   assert.ok(Date.now() - started < 2000, "hostile form tags should not stall record");
 });
 
+test("record reads the name of a form tag that has type arguments", () => {
+  const src = `<Form>
+  <Form.Item<FieldType> label="Username" name="username" />
+  <Controller<Values, "email"> name="email" control={control} />
+  <Field<Map<string, () => void>> name="nested" />
+  <Select<Option> onChange={pick} />
+  <Select<">" | '<'> name="compare" />
+</Form>`;
+
+  assert.deepStrictEqual(values(src, "Form.tsx"), ["field compare", "field email", "field nested", "field username", "handler onChange pick"]);
+});
+
 test("record reads Android click attributes, not examples in layout text (issue #1776)", () => {
   const file = "res/layout/activity_help.xml";
   const xml = `<layout xmlns:android="http://schemas.android.com/apk/res/android">
