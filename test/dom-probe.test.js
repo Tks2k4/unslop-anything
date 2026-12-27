@@ -1299,6 +1299,37 @@ test("the DOM probe names a button from the aria-label of the icon inside it", (
   assert.deepStrictEqual(out.small.slice(0, 2), ["Close 20x20", "Search 20x20"]);
 });
 
+test("the DOM probe reads every label of a control", (t) => {
+  const control = (tagName, attrs, props) => ({
+    tagName,
+    getAttribute: (key) => attrs[key] ?? null,
+    getBoundingClientRect: () => ({ width: 90, height: 40, right: 90 }),
+    querySelectorAll: () => [],
+    outerHTML: `<${tagName.toLowerCase()} id=${attrs.id}>`,
+    textContent: "",
+    value: "",
+    ...props,
+  });
+  const controls = [
+    control("INPUT", { id: "switch", type: "checkbox" }, { labels: [{ textContent: " " }, { textContent: "Airplane mode" }] }),
+    control("INPUT", { id: "bare", type: "checkbox" }, { labels: [{ textContent: "" }, { textContent: " " }] }),
+  ];
+  globalThis.getComputedStyle = () => ({});
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body: { querySelectorAll: (selector) => selector.startsWith("button,") ? controls : [] },
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  assert.deepStrictEqual(require(probePath)().noName, ["<input id=bare>"]);
+});
+
 test("the DOM probe leaves decorative or otherwise named images out of imgNoAlt", (t) => {
   const img = (attrs) => ({
     tagName: "IMG",
