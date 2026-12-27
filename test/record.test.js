@@ -615,6 +615,21 @@ test("record recognizes aliased Angular Routes imports, not settings types (issu
   });
 });
 
+test("record names the call inside a Swift if and after a guard", () => {
+  const action = (body) => values(`Button("Save") { ${body} }`, "Bar.swift");
+
+  assert.deepStrictEqual(action("if editing { vm.save() }"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("if let user = vm.user, user.can(.edit) { vm.save(user) } else { vm.logIn() }"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("guard vm.isValid else { return }\n  vm.save()"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("if busy { return }\n  Task { await vm.save() }"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("vm.save()\n  if done { dismiss() }"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("guard ok else { return }\n  let id = vm.id\n  #if os(visionOS)\n  openWindow(id)\n  #else\n  show(id)\n  #endif"), ["handler action openWindow"]);
+  assert.deepStrictEqual(action("guard let id = vm.id,\n    vm.isValid else { return }\n  vm.save(id)"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("guard let id = vm.id,\n    vm.isValid\n  else { return }\n  #if os(iOS)\n  vm.save(id)\n  #endif"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("if busy { return }\n  if offline { return }\n  vm.save()"), ["handler action vm.save"]);
+  assert.deepStrictEqual(action("if busy { return } else { vm.save() }"), ["handler action vm.save"]);
+});
+
 test("record keeps Angular redirects after division following a member or a newline (issue #1801)", () => {
   const routes = 'const routes = [{ path: "", redirectTo: "/orders" }];';
   for (const ratio of ['const ratio = totals.return / count; ', 'const ratio = total\n / count; ']) {
