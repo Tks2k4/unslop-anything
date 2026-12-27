@@ -991,6 +991,11 @@ function extract(text, file) {
       }
       handler(m[1], at, m.index);
     });
+    // the rest of what GestureDetector, InkWell, MouseRegion, Listener, Focus, PageView, Slider, Chip,
+    // DragTarget and PopScope take; only a named argument, onHover: ..., counts
+    if(stack === "dart") {
+      each(/(?<![\w$.?] *)\b(on(?:(?:Secondary|Tertiary)?Tap(?:Down|Up|Cancel|Outside)|SecondaryTap|DoubleTapDown|LongPress(?:Down|Start|MoveUpdate|Up|End|Cancel)|(?:Pan|Scale|(?:Horizontal|Vertical)?Drag)(?:Down|Start|Update|End|Cancel)|DragStarted|DragCompleted|DraggableCanceled|Hover|Enter|Exit|Pointer(?:Down|Move|Up|Hover|Cancel|Signal)|FocusChange|KeyEvent|PageChanged|Change(?:Start|End)|Deleted|Accept(?:WithDetails)?|WillAccept(?:WithDetails)?|Leave|PopInvoked(?:WithResult)?|ExpansionChanged|HighlightChanged|SelectionChanged|SelectChanged|ReorderStart|ReorderEnd|Closing|Closed|Invoke))\s*:\s*(?=[A-Za-z_(!])(?!\([^()]{0,200}\)\s*\{\s*\})/, (m) => handler(m[1], m.index + m[0].length, m.index));
+    }
     // #1556: SwiftUI's .onSubmit and .refreshable are modifiers, so the dot
     // is required; a plain `let refreshable = ...` is not a handler
     if (stack === "swift") {

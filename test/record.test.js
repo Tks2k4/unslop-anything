@@ -1256,6 +1256,19 @@ test("record reads the name of a form tag that has type arguments", () => {
   assert.deepStrictEqual(values(src, "Form.tsx"), ["field compare", "field email", "field nested", "field username", "handler onChange pick"]);
 });
 
+test("record reads the pointer, drag and focus callbacks of Flutter widgets", () => {
+  assert.deepStrictEqual(values(`GestureDetector(onTapDown: (details) => press(details), onPanUpdate: _drag, onSecondaryTap: () { openMenu(); });
+MouseRegion(onEnter: (_) => highlight(), onExit: (_) {}, onHover: null, child: Row(children: [for (final x in xs) Text(x)]));
+InkWell(onHover: !disabled ? _glow : null);
+PageView(onPageChanged: controller.show);
+Slider(onChanged: _preview, onChangeEnd: _save);
+PopScope(onPopInvokedWithResult: (didPop, result) { if (didPop) return; leave(); });
+class Tile { const Tile({this.onHover}); final VoidCallback? onHover; }`, "a.dart"), [
+    "handler onTapDown press", "handler onPanUpdate _drag", "handler onSecondaryTap openMenu", "handler onEnter highlight", "handler onHover _glow",
+    "handler onPageChanged controller.show", "handler onChanged _preview", "handler onChangeEnd _save", "handler onPopInvokedWithResult leave",
+  ].sort());
+});
+
 test("record names the work inside Flutter's setState and unawaited", () => {
   const handler = (body) => values(`TextButton(onPressed: ${body}, child: x);`, "page.dart");
 
