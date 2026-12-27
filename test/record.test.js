@@ -720,6 +720,24 @@ test("record names the work after preventDefault() on an inline handler's own ev
   assert.ok(Date.now() - started < 2000, "blank lines after preventDefault() should not stall record");
 });
 
+test("record names the first case of a handler that switches", () => {
+  const tsx = `<div onKeyDown={(event) => {
+  switch (event.nativeEvent.key) {
+    case "Enter":
+    case "a:b": {
+      focusNode(child.current);
+      break;
+    }
+    default:
+      close();
+  }
+}} />`;
+
+  assert.deepStrictEqual(values(tsx, "Menu.tsx"), ["handler onKeyDown focusNode"]);
+  assert.deepStrictEqual(values('<a onKeyDown={(e) => { switch (e.key) { case"Enter": { const id = e.target.id; await save(id); } } }} />', "Menu.tsx"), ["handler onKeyDown save"]);
+  assert.deepStrictEqual(values("Button(onPressed: () { switch (controller.status) { case AnimationStatus.completed: controller.reverse(); } });", "menu.dart"), ["handler onPressed controller.reverse"]);
+});
+
 test("record keeps Angular redirects after regex character classes and division (issue #1801)", () => {
   assert.deepStrictEqual(values('const quote = /["/]/g; const ratio = total / count; const routes = [{ redirectTo: "/cart" }];', "app.routes.ts"), ["link /cart"]);
 });

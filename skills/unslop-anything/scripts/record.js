@@ -102,6 +102,12 @@ function callee(expression) {
     // setTimeout(() => save(), 100) and startTransition(async () => { await save() }) only say when it runs
     body = body.replace(/^(?:(?:React|ReactDOM|window)\s*\.\s*)?(?:startTransition|flushSync|setTimeout|requestAnimationFrame|queueMicrotask)\s*\(\s*(?:async\s*)?\(\s*\)\s*=>\s*\{?\s*(?=[A-Za-z_$])/, "");
   }
+  // switch (e.key) { case "Enter": save(); } is named by the work of its first case
+  const inCase = body.replace(/^switch\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*\{\s*(?:(?:case(?![\w$])(?:[^:;{}"'\n]|"[^"\n]*"|'[^'\n]*')*|default\s*):\s*)+(?:\{\s*)?(?=[A-Za-z_$])/, "");
+  if(inCase !== body) {
+    body = afterDeclaration(inCase).replace(/^(?:await|return|void)\s+/, "");
+  }
+
   // #1555: a conditional body names the call inside it, not the if: { if (enabled) { vm.open() } }
   while (/^if\s*\(/.test(body)) {
     const end = closeParen(body, body.indexOf("("));
