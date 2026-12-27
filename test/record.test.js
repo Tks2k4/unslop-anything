@@ -1316,6 +1316,19 @@ test("record names the call after a declaration in a handler", () => {
   assert.deepStrictEqual(values('Button("Open") {\r\n  let id = item.id \r\n  vm.open(id)\r\n}', "A.swift"), ["handler action vm.open"]);
 });
 
+test("record reads the URL of a SwiftUI Link and openURL", () => {
+  const src = `Link("Docs", destination: URL(string: "https://a.com/docs")!)
+Link(destination: URL(string: "https://a.com/api")!) { Text("API") }
+Button("Terms") { openURL(URL(string: "https://a.com/terms")!) }
+func rate() { UIApplication.shared.open(URL(string: "https://a.com/rate")!) }
+let feed = URL(string: "https://a.com/feed")
+func page() { openURL(URL(string: "https://a.com/base")!.appendingPathComponent(id)) }
+func more() { openURL(URL(string: "https://\\(server)/more")!) }
+`;
+
+  assert.deepStrictEqual(values(src, "Bar.swift").filter((v) => v.startsWith("link")), ["link https://a.com/api", "link https://a.com/docs", "link https://a.com/rate", "link https://a.com/terms"]);
+});
+
 test("record keeps whole static paths next to casts, line ends and Dart arguments, and skips computed ones", () => {
   const found = (src, file) => extract(src, file).map((e) => `${e.kind} ${e.value}`).filter((e) => /^(?:link|route) /.test(e)).sort();
   const ts = [
