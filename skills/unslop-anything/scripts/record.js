@@ -792,6 +792,14 @@ function extract(text, file) {
       }
     });
   }
+  // Django names the page with a tag, href="{% url 'home' %}", and Flask with url_for('home')
+  if(stack === "web" && !/\.blade\.php$/i.test(file)) {
+    const linkAttr = String.raw`(?<![\w:.-])(?:href|action|formaction|(?:data-)?hx-(?:get|post|put|patch|delete))\s*=\s*(?:["']\s*)?`;
+    const tail = String.raw`([^"'\s{}<>]+)?`;
+    // {% url 'home' as link %} only fills a variable, and 'home'|add:x is computed
+    each(new RegExp(String.raw`${linkAttr}\{%-?\s*url\s+(["'])([^"'\n]+)\1(?=[\s%-])(?!(?:(?!%\})[^\n]){0,300}?\sas\s+\w+\s*-?%\})(?:(?!%\})[^\n]){0,300}%\}${tail}`), (m) => add("link", `url '${m[2]}'${m[3] ?? ""}`, m.index));
+    each(new RegExp(String.raw`${linkAttr}\{\{-?\s*url_for\s*\(\s*(["'])([^"'\n]+)\1\s*[,)][^{}\n]{0,300}\}\}${tail}`), (m) => add("link", `url_for('${m[2]}')${m[3] ?? ""}`, m.index));
+  }
   // Laravel names the page: href="{{ route('home') }}", :href="route('home')", action="{{ url('/login') }}"
   if(/\.blade\.php$/i.test(file)) {
     each(/(?<![\w:-]):?(?:href|action)\s*=\s*["']\s*(?:\{\{\s*)?(route|url)\s*\(\s*(["'])([^"'\n]+)\2\s*[,)](?:\s*\}\}([^"'\s{}]+))?/, (m) => add("link", `${m[1]}('${m[3]}')${m[4] ?? ""}`, m.index));

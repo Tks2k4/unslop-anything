@@ -468,6 +468,19 @@ test("record names the call inside a loop", () => {
   assert.deepStrictEqual(values("Button(onPressed: () { for (final item in items) { cart.remove(item); } });", "page.dart"), ["handler onPressed cart.remove"]);
 });
 
+test("record reads the links of a Django or Flask template", () => {
+  assert.deepStrictEqual(values(`<a href="{% url 'orders:list' %}">Orders</a>
+<a href="{% url "orders:detail" pk=order.pk %}#items">Order</a>
+<form action="{%- url 'login' -%}" method="post"></form>
+<button hx-get='{% url "search" %}'>Search</button>
+<a href="{{ url_for('account', id=user.id) }}#plan">Account</a>
+<a href="{% url 'offers' '50%' %}">Offers</a>
+<a href="{% url page %}">Computed</a><a href="{% url 'home'|add:kind %}">Computed</a><a href="{% url 'home' as target %}">Empty</a>
+<p>{% url 'not_a_link' %}</p>`, "page.html"), [
+    "link url 'orders:list'", "link url 'orders:detail'#items", "link url 'login'", "link url 'search'", "link url 'offers'", "link url_for('account')#plan",
+  ].sort());
+});
+
 test("record reads where a form posts as a link", () => {
   const forms = '<form method="post" action="/login">\n<button formAction="/drafts">Save draft</button>\n</form>\n<form action={save}></form>\n<form action={"/pay/" + id}></form>\n<form action="#"></form>\n<div data-action="open"></div>\n';
   assert.deepStrictEqual(values(forms, "a.tsx"), ["handler action save", "link /drafts", "link /login"]);
