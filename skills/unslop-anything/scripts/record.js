@@ -904,6 +904,8 @@ function extract(text, file) {
   each(/(?<![\w-])\[formControl\]\s*=\s*(?:"([^"]+)"|'([^']+)')/, (m) => add("field", m[1] ?? m[2], m.index));
   // the name can be cast: register("email" as const)
   each(/\bregister\(\s*["'`]([^"'`]+)["'`](?=\s*(?:as\s+[\w$.]+(?:<[^<>()]*>)?\s*)?[,)])/, (m) => add("field", m[1], m.index));
+  // react-hook-form's hooks: useController({ name: "email", control }) and useFieldArray({ control, name: "items" })
+  each(/\b(?:useController|useFieldArray)\s*(?:<[^()]{0,200}>\s*)?\(\s*\{(?:[^{}"'`]|\{[^{}]*\}|"[^"\n]*"|'[^'\n]*'){0,400}?(?<![\w$.])name\s*:\s*(["'`])([^"'`\s$]+)\1(?=\s*(?:as\s+[^,}\n]+)?[,}])/, (m) => add("field", m[2], m.index));
   // #1778: Mantine's form.getInputProps("email") and Formik's formik.getFieldProps("password") spread a field the same way,
   // and Formik's object form names it too: getFieldProps({ name: "terms", type: "checkbox" }). The string must be the
   // whole name, so a computed path ("users." + i) records nothing.
