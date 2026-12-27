@@ -1487,6 +1487,17 @@ test("record --check reports invalid JSON without replacing it (issue #1278)", (
   });
 });
 
+test("record does not take the type of an action for a handler", () => {
+  assert.deepStrictEqual(values(`data class Entry(val title: String, val action: Action?, val onClick: ClickListener)
+fun report(id: String, action: String) { }
+val action = intent.action
+val action = controller::close
+Entry(title, action = ::open)
+Button(onClick = save) { }`, "Entry.kt"), ["handler action ::open", "handler action controller::close", "handler onClick save"]);
+  assert.deepStrictEqual(values(`struct Row { let action: RowAction; var onTap: TapHandler? }
+Row(action: open)`, "Row.swift"), ["handler action open"]);
+});
+
 test("record names the work inside a coroutine launch", () => {
   const handler = (body) => values(`Button(onClick = { ${body} }) {}`, "Bar.kt");
 
