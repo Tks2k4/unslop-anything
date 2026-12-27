@@ -735,6 +735,17 @@ test("record reads Nuxt's navigateTo and SvelteKit's goto as links", () => {
   assert.ok(Date.now() - started < 2000, "hostile navigation calls should not stall record");
 });
 
+test("record reads the action of a SwiftUI gesture given as perform", () => {
+  const src = `Text("a").onTapGesture(perform: open)
+Text("b").onTapGesture(count: 2, perform: vm.like)
+Text("c").onLongPressGesture(minimumDuration: 1, perform: { vm.remove() })
+Text("d").onTapGesture(count: 2) { zoom() }
+Text("e").onTapGesture(count: [Mode.perform: taps][mode] ?? 2, perform: share)
+`;
+
+  assert.deepStrictEqual(values(src, "Bar.swift"), ["handler onLongPressGesture vm.remove", "handler onTapGesture open", "handler onTapGesture share", "handler onTapGesture vm.like", "handler onTapGesture zoom"]);
+});
+
 test("record reads native handlers, test tags and routes", () => {
   // The hostile-input budgets count this process's CPU time, as the issue #1560 test does, so time
   // the runner spends on other test files does not count against them (issue #1780).
