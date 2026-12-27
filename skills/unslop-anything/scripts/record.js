@@ -95,7 +95,9 @@ function callee(expression) {
       // a try block, or Swift's do block, names the call inside it
       .replace(/^(?:try|do)\s*\{\s*/, "")
       .replace(/^(?:(?:await|return|void|try)\s+|try[?!]\s*)+/, "")
-      .replace(/^Task(?:\.detached)?\s*(?:\([^()]*\))?\s*\{\s*/, "");
+      .replace(/^Task(?:\.detached)?\s*(?:\([^()]*\))?\s*\{\s*/, "")
+      // [weak self] in and @MainActor in open the closure
+      .replace(/^(?:@[A-Z]\w*\s+|\[[\w\s,=.]*\]\s*)+(?:\(\s*\)\s*)?in\s+/, "");
     body = pastSwiftCondition(body);
   }
   // #1555: a conditional body names the call inside it, not the if: { if (enabled) { vm.open() } }
