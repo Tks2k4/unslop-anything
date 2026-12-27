@@ -41,6 +41,18 @@ test("record uses the effective literal destination of object-valued router link
   );
 });
 
+test("record reads the function a React form action calls", () => {
+  const src = `export const Page = () => (
+  <form className="p-4" action={createPost}>
+    <button formAction={async (data) => { await removePost(data); }}>Remove</button>
+    <Card action={menu} />
+    <Form method="post" action="/login" />
+  </form>
+);`;
+
+  assert.deepStrictEqual(values(src, "page.tsx"), ["handler action createPost", "handler formAction removePost", "link /login"]);
+});
+
 test("record reads href on JSX tags but ignores examples in JavaScript strings", () => {
   const source = `const message = 'Use href="/old docs" or href="/old" here';
 const view = <a title='href="/fake docs"' href={"/real docs"}>Docs</a>;`;
@@ -383,7 +395,7 @@ test("record reads htmx attributes as links (issue #1755)", () => {
 
 test("record reads where a form posts as a link", () => {
   const forms = '<form method="post" action="/login">\n<button formAction="/drafts">Save draft</button>\n</form>\n<form action={save}></form>\n<form action={"/pay/" + id}></form>\n<form action="#"></form>\n<div data-action="open"></div>\n';
-  assert.deepStrictEqual(values(forms, "a.tsx"), ["link /drafts", "link /login"]);
+  assert.deepStrictEqual(values(forms, "a.tsx"), ["handler action save", "link /drafts", "link /login"]);
   assert.deepStrictEqual(values('<form action="/api/subscribe" method="POST"></form>\n', "a.html"), ["link /api/subscribe"]);
   assert.deepStrictEqual(values('<template><form :action="\'/login\'"></form><button v-bind:formAction="\'/save\'">Save</button></template>\n', "Login.vue"), ["link /login", "link /save"]);
   assert.deepStrictEqual(values('<form [action]="\'/login\'"></form><button [attr.formaction]=\'"/save"\'>Save</button>\n', "login.component.html"), ["link /login", "link /save"]);
