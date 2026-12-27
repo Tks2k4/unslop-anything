@@ -1661,6 +1661,11 @@ func more() { openURL(URL(string: "https://\\(server)/more")!) }
 `;
 
   assert.deepStrictEqual(values(src, "Bar.swift").filter((v) => v.startsWith("link")), ["link https://a.com/api", "link https://a.com/docs", "link https://a.com/rate", "link https://a.com/terms"]);
+  assert.deepStrictEqual(values('openURL(URL(string: "https://a.com/base")! .appending(path: id))', "Bar.swift"), []);
+
+  const started = Date.now();
+  values(`openURL(URL(string: "https://a.com")${" ".repeat(100000)}x`, "Bar.swift");
+  assert.ok(Date.now() - started < 2000, "blank space after a Swift URL should not stall record");
 });
 
 test("record keeps whole static paths next to casts, line ends and Dart arguments, and skips computed ones", () => {

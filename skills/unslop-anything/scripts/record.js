@@ -972,11 +972,11 @@ function extract(text, file) {
     // is required; a plain `let refreshable = ...` is not a handler
     if (stack === "swift") {
       // Link("Docs", destination: URL(string: "https://...")!), openURL(URL(string: ...)!) and UIApplication's open
-      each(/\b(?:Link\s*\((?:[^()"]|"[^"\n]*"){0,200}?\bdestination\s*:|openURL\s*\(|UIApplication\s*\.\s*shared\s*\.\s*open\s*\()\s*URL\s*\(\s*string\s*:\s*"([^"\s\\]+)"\s*\)(?!\s*[!?]?\s*\.)/, (m) => add("link", m[1], m.index));
-      // #1630: UIKit's addTarget(self, action: #selector(logIn), for: ...) and UIBarButtonItem's action:,
-      // by method name: #selector(self.logIn) and #selector(resetPassword(_:)) record logIn and resetPassword
+      each(/\b(?:Link\s*\((?:[^()"]|"[^"\n]*"){0,200}?\bdestination\s*:|openURL\s*\(|UIApplication\s*\.\s*shared\s*\.\s*open\s*\()\s*URL\s*\(\s*string\s*:\s*"([^"\s\\]+)"\s*\)(?!\s*(?:[!?]\s*)?\.)/, (m) => add("link", m[1], m.index));
       // .onTapGesture(count: 2, perform: like) names its action, as .onDelete does
       each(/\.\s*(onTapGesture|onLongPressGesture)\s*\((?:[^(){}"]|\([^(){}"]*\)){0,200}?\bperform\s*:\s*(?=[A-Za-z_{])/, (m) => handler(m[1], m.index + m[0].length, m.index));
+      // #1630: UIKit's addTarget(self, action: #selector(logIn), for: ...) and UIBarButtonItem's action:,
+      // by method name: #selector(self.logIn) and #selector(resetPassword(_:)) record logIn and resetPassword
       each(/\baction\s*:\s*#selector\s*\(\s*(?:[A-Za-z_]\w*\s*\.\s*)*([A-Za-z_]\w*)/, (m) => add("handler", `action ${m[1]}`, m.index));
       // #1802: TextField, SecureField, TextEditor and .searchable bind their value as text: $email, as
       // v-model does on the web; a text: with no $ binding, or on any other call, is not a field.
