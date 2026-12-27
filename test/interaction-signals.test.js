@@ -61,3 +61,10 @@ test("quoted markup examples are not live controls or claims", () => {
     assert.deepEqual(lines(id, "<script>" + fixture + "</script>", "a.html"), [], id);
   }
 });
+
+test("review labels ignore code examples and literal JSX status roles", () => {
+  assert.deepEqual(lines("invented-stat", "<pre><code><span>99.99% uptime</span></code></pre>", "a.html"), []);
+  assert.deepEqual(lines("status-dot", "<pre><span>● Online</span></pre>", "a.html"), []);
+  assert.deepEqual(lines("status-dot", '<span role={ "status" }>● Online</span>'), []);
+  assert.deepEqual(lines("status-dot", '<span role={"status" + suffix}>● Online</span>'), [1]);
+});

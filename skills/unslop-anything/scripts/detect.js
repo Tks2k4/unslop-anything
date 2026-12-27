@@ -5694,8 +5694,8 @@ function reviewLabels(code, stack, pattern) {
     const open = code.lastIndexOf("<", start - 1);
     if (stack === "js" && (unquoted ??= blankLiterals(code, stack, true))[open] !== "<") continue;
     const attrs = code.slice(open, start);
-    if (renderedConditionally(code, open, attrs)) continue;
-    if (ownTagAttribute(attrs, /\s(?:data-source|data-demo|aria-live)(?=[\s=>])|\srole\s*=\s*["']status["']/i)) continue;
+    if (insideCodeSampleFast(code, open) || renderedConditionally(code, open, attrs)) continue;
+    if (ownTagAttribute(attrs, /\s(?:data-source|data-demo|aria-live)(?=[\s=>])|\srole\s*=\s*(?:["']status["']|\{\s*["']status["']\s*\})/i)) continue;
     hits.push(start + text.search(/\S/));
   }
   return hits;

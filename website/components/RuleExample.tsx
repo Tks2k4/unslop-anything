@@ -9,7 +9,8 @@ function Screen({ id, text }: { id: string; text: string }) {
         {id === 'icon-tile' && <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4ZM10 20q2 2 4 0" /></svg>}
         {id === 'default-lucide' && text === 'Delivery by noon' && <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 17H2V5h13v12H8m7-9h4l3 5v4h-2m-5 0h1"/><circle cx="6" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg>}
         {id === 'focus-removed' ? <>Cancel <span>Save</span></> :
-          id === 'accent-word' && text.includes(',') ? <>Bread, <span>reimagined</span></> :
+          id === 'accent-word' && text === 'Bread, reimagined' ? <>Bread, <span>reimagined</span></> :
+          id === 'hover-scale' ? text.split('\n').map(line => <span key={line}>{line}</span>) :
           id === 'token-sprawl' ? text.split(/ +/).map((size, i) => <span key={i} style={{borderRadius: size + 'px'}}>{size}</span>) :
           <>{first}{lines.map((line) => <span key={line}>{line}</span>)}</>}
       </div>

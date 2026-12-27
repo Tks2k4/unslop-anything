@@ -129,8 +129,8 @@
 .rule-example[data-rule="placeholder-label"] #rx-fix span { font-size: 1.25rem; }
 .rule-example[data-rule="hover-scale"] .rx-sample { background: transparent; padding: 0; }
 .rule-example[data-rule="hover-scale"] .rx-sample span { background: white; padding: .7rem; border: 1px solid #ccc; }
-.rule-example[data-rule="hover-scale"] #rx-problem span { transform: scale(1.05); }
-.rule-example[data-rule="hover-scale"] #rx-fix span { background: #e8e8e8; }
+.rule-example[data-rule="hover-scale"] #rx-problem span:first-child { transform: scale(1.05); }
+.rule-example[data-rule="hover-scale"] #rx-fix span:first-child { background: #e8e8e8; }
 /* unslop-anything-ignore glow-shadow */
 .rule-example[data-rule="decorative-pulse"] #rx-problem .rx-sample { color: #ba0000; text-shadow: 0 0 12px #ff5454; }
 .rule-example[data-rule="reduced-motion"] #rx-problem .rx-sample { transform: translateX(65%); }

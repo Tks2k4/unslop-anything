@@ -111,7 +111,7 @@ Already unslopped and want a direction? Name a style and the doctor treats the a
 | --- | --- |
 | [01 · A perfect uptime number](https://unslop-anything.dev/rules/invented-stat/) | Can you trace the value to a measurement? |
 | [02 · A green dot on every row](https://unslop-anything.dev/rules/status-dot/) | Does the indicator tell you anything the label leaves out? |
-| [03 · A card that only works with a mouse](https://unslop-anything.dev/rules/clickable-div/) | Tab to the action and activate it with the keyboard. |
+| [03 · A card that only works with a mouse](https://unslop-anything.dev/rules/clickable-div/) | Use the arrow keys to compare the markup for the card and the button. |
 | [04 · A page that locks zoom](https://unslop-anything.dev/rules/zoom-disabled/) | Can you enlarge the text on a phone? |
 
 [Browse the illustrated rules](https://unslop-anything.dev/rules/) · [Name the problem in your next review](skills/unslop-anything/reference/vocabulary.md)
