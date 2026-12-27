@@ -1370,6 +1370,21 @@ test("record --check without a record, an unknown option, and a missing target a
   });
 });
 
+test("record keeps a handler that starts with an early return", () => {
+  const handler = (body) => values(`<button onClick={() => { ${body} }}>x</button>`, "Bar.tsx");
+
+  assert.deepStrictEqual(handler("if (busy) { return; } save();"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("if (!user) {\n return\n }\n const id = user.id;\n const name = user.name;\n try { await open(id); } catch {}"), ["handler onClick open"]);
+  assert.deepStrictEqual(handler("if (busy) { return null; }\n if (!ok) return;\n save();"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("if (busy) { return; } else { save(); }"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("if (ok) { return save(); }"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("if (busy) return; else save();"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("if (busy) { return; } elsewhere();"), ["handler onClick elsewhere"]);
+  assert.deepStrictEqual(handler("if (busy) return; !save();"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("if (busy) { return; }"), []);
+  assert.deepStrictEqual(values("Button(onPressed: () { if (busy) { return; } _save(); });", "page.dart"), ["handler onPressed _save"]);
+});
+
 test("record names the call in an arrow handler that declares its return type", () => {
   const tsx = `<Button onPress={(): void => navigation.goBack()} />
 <form onSubmit={async (e: FormEvent): Promise<void> => { e.preventDefault(); login(); }} />

@@ -113,8 +113,15 @@ function callee(expression) {
   while (/^(?:if|while|for(?:\s+await)?)\s*\(/.test(body)) {
     const end = closeParen(body, body.indexOf("("));
     if (end === -1) break;
-    body = body.slice(end).replace(/^\s*(?:\{\s*)?/, "").replace(/^return(?:@[A-Za-z_$][\w$]*)?\s*(?:;|\r?\n)\s*/, "").replace(/^(?:await|return|void)\s+/, "");
-    body = afterDeclaration(body);
+    body = body.slice(end).replace(/^\s*(?:\{\s*)?/, "")
+      // if (busy) { return; } save(); goes on after the block, or in its else
+      .replace(/^return(?:@[A-Za-z_$][\w$]*)?(?:\s+(?:null|undefined|true|false))?[ \t]*(?:;|\r?\n|(?=\}))\s*(?:\}\s*)?(?:else\b\s*\{?\s*)?(?=[!A-Za-z_$(])/, "")
+      // nothing follows the early return
+      .replace(/^return\s*;[\s;}]*$/, "");
+    for(let prev = ""; prev !== body; ) {
+      prev = body;
+      body = afterDeclaration(body.replace(/^(?:try\s*\{\s*)?(?:(?:await|return|void)\s+)?/, ""));
+    }
   }
   // canEdit && save() names save, as the body of an if does
   const guard = GUARD.exec(body.slice(0, 500))?.[0] ?? "";
