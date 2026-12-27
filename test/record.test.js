@@ -999,6 +999,22 @@ test("record reads the fields form libraries name: Controller, FormField, Field 
   assert.ok(Date.now() - started < 2000, "hostile form tags should not stall record");
 });
 
+test("record reads the binding of SwiftUI's toggles, pickers and sliders", () => {
+  const src = `Toggle("Compact", isOn: $isCompact.animation())
+Toggle(isOn: $filter.showBoosts) { Text("Boosts") }
+Picker("Size", selection: $size) { Text("S") }
+DatePicker("Day", selection: $day, displayedComponents: .date)
+Slider(value: $volume, in: 0...1)
+TextField("Age", value: $age, format: .number)
+TabView(selection: $tab) { Home() }
+TextField("Use value: $example", text: $email)
+Toggle("Move", isOn: $settings.animation)
+Toggle("Fixed", isOn: .constant(true))
+`;
+
+  assert.deepStrictEqual(values(src, "Bar.swift"), ["field age", "field day", "field email", "field filter.showBoosts", "field isCompact", "field settings.animation", "field size", "field volume"]);
+});
+
 test("record reads the name of a form tag that has type arguments", () => {
   const src = `<Form>
   <Form.Item<FieldType> label="Username" name="username" />
