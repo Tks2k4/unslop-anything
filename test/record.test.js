@@ -1450,6 +1450,23 @@ test("record keeps a handler that starts with an early return", () => {
   assert.deepStrictEqual(values("Button(onPressed: () { if (busy) { return; } _save(); });", "page.dart"), ["handler onPressed _save"]);
 });
 
+test("record names the work after a guard that throws", () => {
+  assert.deepStrictEqual(values(`<button onClick={async () => {
+  if (!user) {
+    throw new Error("Sign in; then try again");
+  }
+
+  await save(user);
+}} />
+<button onClick={() => { if (!ready) throw new Error("wait"); start(); }} />
+<button onClick={() => { if (bad) { throw error } else { send() } }} />
+<button onClick={async () => { try { if (!id) { throw new Error("no id") } await remove(id); } catch (e) { report(e) } }} />
+<button onClick={() => { if (broken) { throw new Error("broken") } }} />`, "a.tsx"), [
+    "handler onClick save", "handler onClick start", "handler onClick send", "handler onClick remove", "handler onClick throw",
+  ].sort());
+  assert.deepStrictEqual(values(`TextButton(onPressed: () { if (id == null) { throw StateError('no id'); } remove(id); })`, "a.dart"), ["handler onPressed remove"]);
+});
+
 test("record names the call in an arrow handler that declares its return type", () => {
   const tsx = `<Button onPress={(): void => navigation.goBack()} />
 <form onSubmit={async (e: FormEvent): Promise<void> => { e.preventDefault(); login(); }} />
