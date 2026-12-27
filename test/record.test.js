@@ -1102,6 +1102,13 @@ test("record reads Phoenix templates without recording wiring inside their comme
   });
 });
 
+test("record reads the events of a Phoenix template", () => {
+  const src = `<.form for={@form} phx-change="validate" phx-submit="save"><.input field={@form[:email]} phx-debounce="blur" /></.form>
+<button phx-click={JS.push("inc")} phx-value-id="1">Add</button><div phx-click-away="close"></div>`;
+
+  assert.deepStrictEqual(values(src, "user.html.heex"), ["handler phx-change validate", "handler phx-click JS.push", "handler phx-click-away close", "handler phx-submit save"]);
+});
+
 test("record --check counts a deleted file and a duplicate that lost one copy", () => {
   withProject({ "a.html": '<a href="/x">1</a>\n<a href="/x">2</a>\n', "b.html": "<p>b</p>\n" }, (root) => {
     assert.strictEqual(run(root, []).status, 0);
