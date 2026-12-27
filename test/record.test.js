@@ -826,6 +826,20 @@ test("record reads native handlers, test tags and routes", () => {
   assert.ok(cpuMs(swiftStarted) < 2000, "hostile Swift closures and actions should not stall record");
 });
 
+test("record names the call in a Compose lambda that names its parameter", () => {
+  const src = `Switch(checked = on, onCheckedChange = { checked -> vm.setOn(checked) })
+TextField(value = name, onValueChange = { text: String -> vm.rename(text) })
+Checkbox(checked = done, onCheckedChange = { vm.toggle(it) })
+Button(onClick = { vm.save() }) { Text("Save") }`;
+
+  assert.deepStrictEqual(values(src, "Bar.kt"), [
+    "handler onCheckedChange vm.setOn",
+    "handler onCheckedChange vm.toggle",
+    "handler onClick vm.save",
+    "handler onValueChange vm.rename",
+  ]);
+});
+
 test("record does not rescan unclosed SwiftUI Button actions (issue #1560)", () => {
   for (const [prefix, count] of [["Button {", 100000], ['Button("a") { ', 50000]]) {
     const src = prefix.repeat(count) + "\nButton { viewModel.save { done() } }";
