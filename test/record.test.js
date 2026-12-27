@@ -667,6 +667,31 @@ test("record names the call that && guards, not the flag in front of it", () => 
   assert.deepStrictEqual(handler("() => save('x') + ' && fake()'"), ["handler onClick save"]);
 });
 
+test("record names the work of a declared async or useCallback handler", () => {
+  const src = `const onFinish = async (values: Record<string, any>): Promise<void> => {
+  await submit(values);
+};
+const onOpen = useCallback(() => {
+  setOpen(true);
+}, []);
+const onPick = React.useCallback<(id: string) => void>(async (id) => pick(id), [pick]);
+const onDrop = async function (e) { upload(e); };
+const onSend = async (e): Promise<{ ok: boolean }> => send(e);
+const onLogin = async (event) => {
+  event.preventDefault();
+  await login();
+};
+const onEmpty = async () => {};
+const onScroll = useCallback((e) => {
+  'worklet'
+  track(e);
+}, []);
+`;
+
+  assert.deepStrictEqual(values(src, "Form.tsx"), ["handler onDrop upload", "handler onFinish submit", "handler onLogin login", "handler onOpen setOpen", "handler onPick pick", "handler onScroll track", "handler onSend send"]);
+  assert.deepStrictEqual(values("<script>\n  const onsubmit = async (event) => {\n    event.preventDefault();\n    await send();\n  };\n</script>", "Form.svelte"), ["handler onsubmit send"]);
+});
+
 test("record ignores Angular-looking text inside a regex literal (issue #1801)", () => {
   assert.deepStrictEqual(values("const pattern = /{ redirectTo: 'orders' }/;", "app.routes.ts"), []);
 });
