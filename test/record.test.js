@@ -580,6 +580,24 @@ test("record ignores Angular-looking text inside a regex literal (issue #1801)",
   assert.deepStrictEqual(values("const pattern = /{ redirectTo: 'orders' }/;", "app.routes.ts"), []);
 });
 
+test("record names the handler of a Lit event binding", () => {
+  const src = "const view = html`<button @click=${this._save}>Save</button>\n" +
+    '<x-menu @item-picked="${(e) => this.pick(e.detail)}"></x-menu>\n' +
+    "<input @input=${async () => { await this.search(); }}>\n" +
+    "<a @click=${this.path ? nothing : this._edit}></a>\n" +
+    "<slot @resize=${\n  // sent once it is drawn\n  this._show\n}></slot>`;";
+
+  assert.deepStrictEqual(values(src, "view.ts"), [
+    "handler @click this._edit",
+    "handler @click this._save",
+    "handler @input this.search",
+    "handler @item-picked this.pick",
+    "handler @resize this._show",
+  ]);
+  assert.deepStrictEqual(values("<Button onClick={nothing} />", "Bar.tsx"), ["handler onClick nothing"]);
+  assert.deepStrictEqual(values('<button @click="$emit(\'close\')">x</button>', "Bar.vue"), ["handler @click $emit"]);
+});
+
 test("record keeps Angular redirects after a regex containing a quote (issue #1801)", () => {
   assert.deepStrictEqual(values('const quote = /"/; const routes = [{ redirectTo: "/orders" }];', "app.routes.ts"), ["link /orders"]);
 });
