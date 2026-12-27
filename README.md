@@ -16,6 +16,7 @@ A skill for your coding agent that finds what makes an app look generated and fi
   <a href="https://github.com/erkamyaman/unslop-anything/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/erkamyaman/unslop-anything/test.yml?branch=main&label=tests" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
   <a href="https://github.com/erkamyaman/unslop-anything"><img src="https://img.shields.io/github/stars/erkamyaman/unslop-anything?style=social" alt="GitHub stars"></a>
+  <a href="CONTRIBUTORS.md"><img src="https://img.shields.io/badge/contributors-thank_you-ffdb60?labelColor=111111" alt="Contributors"></a>
 </p>
 
 <p align="center"><a href="https://unslop-anything.dev">unslop-anything.dev</a> has the docs, every rule with an example, and a playground for your own code.</p>
