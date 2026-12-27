@@ -281,6 +281,10 @@ function jsMarkup(code, allowJsx) {
   return { tags, ends, opaque, source: parts.join("") };
 }
 
+// `disabled ? undefined : save` wires save, so the flag and an empty first branch are read past.
+// An arrow or an assignment before the `?` means the ternary belongs to the handler's own work.
+const FLAG = /^(?:[^;{}?,()[\]=!<>]|\([^()]*\)|\[[^[\]]*\]|(?:={2,3}|[!<>]={1,2})(?!=)|[!<>](?!=)|\?[.?])+\?(?![.?:])\s*(?:(?:undefined|null)\s*:\s*)?/;
+
 // valueAfter stops at a Dart closure's parameter list, so read past it here (issue #1355)
 function closureBody(code, at) {
   const head = /^\([^()]*\)\s*(?:async\s*)?(?:=>|\{)\s*/.exec(code.slice(at, at + 200));
@@ -619,11 +623,13 @@ function extract(text, file) {
   const handlerAttr = new RegExp(String.raw`(?<![\w.:-])(${stack === "web" ? `${handlerNames}|on[a-z]{4,}` : handlerNames})\s*=\s*`);
   if (stack === "js" || stack === "web") each(handlerAttr, (m) => {
     const value = valueAfter(code, m.index + m[0].length);
-    const name = value == null ? null : callee(value);
-    if (name) add("handler", `${m[1]} ${name}`, m.index);
+    const name = value == null ? null : callee(value.trim().replace(FLAG, ""));
+    if (name && !/^(?:undefined|null)$/.test(name)) add("handler", `${m[1]} ${name}`, m.index);
   });
   if (stack === "swift" || stack === "kotlin" || stack === "dart") {
-    const handler = (label, at, index) => {
+    const handler = (label, start, index) => {
+      const flag = stack === "dart" && FLAG.exec(code.slice(start, start + 200));
+      const at = flag ? start + flag[0].length : start;
       const value = closureBody(code, at) ?? valueAfter(code, at);
       const name = value == null ? null : callee(value.replace(/^\(\)\s*(?:=>|\{)?\s*/, ""));
       if (name && !/^(?:true|false|null|nil)$/.test(name)) add("handler", `${label} ${name}`, index);

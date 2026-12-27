@@ -993,6 +993,34 @@ test("record runs from the CLI and honours --file", () => {
   });
 });
 
+test("record names the handler a condition picks, not the flag before it", () => {
+  const tsx = `<Button onClick={disabled ? undefined : save} />
+<Button onClick={status === "busy" ? undefined : () => send()} />
+<Button onClick={canEdit(user) ? edit : undefined} />
+<Button onClick={user?.id ? openProfile : null} />
+<Button onClick={flags[0] ? start : undefined} />
+<Button onClick={handlers[enabled ? "save" : "cancel"]} />
+<Button onClick={toggle} />`;
+  assert.deepStrictEqual(values(tsx, "Bar.tsx"), [
+    "handler onClick edit",
+    "handler onClick handlers",
+    "handler onClick openProfile",
+    "handler onClick save",
+    "handler onClick send",
+    "handler onClick start",
+    "handler onClick toggle",
+  ]);
+  assert.deepStrictEqual(values('<Item @click="label = done ? first : second" />', "Bar.vue"), ["handler @click label"]);
+  const dart = `ElevatedButton(onPressed: _loading ? null : _submit, child: x);
+TextButton(onPressed: _valid ? () => vm.save() : null, child: x);
+TextButton(onPressed: _close, child: wide ? null : icon);`;
+  assert.deepStrictEqual(values(dart, "a.dart"), [
+    "handler onPressed _close",
+    "handler onPressed _submit",
+    "handler onPressed vm.save",
+  ]);
+});
+
 test("record --check strips UTF-8 BOM when reading the wiring record", () => {
   withProject({ "a.html": '<a href="/x">x</a>\n' }, (root) => {
     assert.strictEqual(run(root, ["."]).status, 0);
