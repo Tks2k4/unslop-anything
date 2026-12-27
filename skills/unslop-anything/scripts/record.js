@@ -697,6 +697,10 @@ function extract(text, file) {
   }
   each(/(?<![\w$.])(?:window\.)?history\s*\.\s*(?:pushState|replaceState)\s*\([^,()]+,[^,()]+,\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   each(/(?<![\w$.])window\s*\.\s*open\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  // React Native: Linking.openURL("https://...") and Expo's WebBrowser.openBrowserAsync("https://...")
+  if(stack === "js") {
+    each(/(?<![\w$.])(?:Linking\s*\.\s*openURL|WebBrowser\s*\.\s*openBrowserAsync)\s*\(\s*(["'`])([^"'`\s]+)\1(?=\s*[,)])/, (m) => add("link", m[2], m.index));
+  }
   const linkExpressions = [];
   if (stack === "js" && code.includes("redirectTo")) angularRedirects(code, file, add);
 
