@@ -675,7 +675,7 @@ function extract(text, file) {
   // Mantine's named PasswordInput, NumberInput and MultiSelect are fields too (issue #1798).
   let fieldUnclosed = false;
   let fieldEnd = -1;
-  each(/<(?:(?:input|select|textarea|Input|Select|Textarea|TextField|TextInput|Checkbox|CheckboxGroup|Radio|RadioGroup|Switch)\b|(?:PasswordInput|NumberInput|MultiSelect)\b(?!-|\s*\.)|(?:FormField|Controller|Field|FastField|Form\.Item|Form\.Control|Form\.Select|Form\.Check|a-form-item)\b(?![.-]))/, (m) => {
+  each(/<(?:(?:input|select|textarea|Input|Select|Textarea|TextField|TextInput|Checkbox|CheckboxGroup|Radio|RadioGroup|Switch)\b|(?:PasswordInput|NumberInput|MultiSelect)\b(?!-|\s*\.)|(?:FormField|Controller|Field|FastField|[a-z]\w*\.(?:App)?Field|Form\.Item|Form\.Control|Form\.Select|Form\.Check|a-form-item)\b(?![.-]))/, (m) => {
     if(fieldUnclosed || m.index < fieldEnd) return;
 
     const tag = routeTagProps(code, m.index + m[0].length, "name");
@@ -684,7 +684,11 @@ function extract(text, file) {
       return;
     }
 
-    fieldEnd = tag.end;
+    // a TanStack field draws its input in the children prop, so the tags in it are read too
+    if(!/^<[a-z]\w*\./.test(m[0])) {
+      fieldEnd = tag.end;
+    }
+
     const f = /(?:^|\s)(?:(?:v-bind:|:)?name|\[(?:attr\.)?name\])\s*=\s*(?:\{?\s*["'`]([^"'`]+)["'`]|"\s*'([^']+)'\s*"|'\s*"([^"]+)"\s*')/.exec(tag.top);
     if(f) add("field", f[1] ?? f[2] ?? f[3], m.index);
   });

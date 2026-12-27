@@ -909,6 +909,18 @@ test("record reads Android click attributes, not examples in layout text (issue 
   });
 });
 
+test("record reads TanStack Form's form.Field and form.AppField", () => {
+  const src = `<form onSubmit={submit}>
+  <form.Field name="firstName" children={(field) => <Text field={field} />} />
+  <form.AppField name="email">{render}</form.AppField>
+  <form.Field name="people" children={() => <input name="nickname" />} />
+  <form.FieldGroup name="not-a-field" />
+  <form.Subscribe selector={pick} />
+</form>`;
+
+  assert.deepStrictEqual(values(src, "Form.tsx"), ["field email", "field firstName", "field nickname", "field people", "handler onSubmit submit"]);
+});
+
 test("record skips comments and interpolated values", () => {
   assert.deepStrictEqual(values('// <a href="/old">x</a>\n<a href={`/u/${id}`}>u</a>\n', "a.tsx"), []);
   // A Liquid JS or CSS asset keeps its comments too (issue #1538)
