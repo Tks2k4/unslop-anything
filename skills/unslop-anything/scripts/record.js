@@ -115,7 +115,7 @@ function callee(expression) {
     if (end === -1) break;
     body = body.slice(end).replace(/^\s*(?:\{\s*)?/, "")
       // if (busy) { return; } save(); goes on after the block, or in its else
-      .replace(/^return(?:@[A-Za-z_$][\w$]*)?(?:\s+(?:null|undefined|true|false))?[ \t]*(?:;|\r?\n|(?=\}))\s*(?:\}\s*)?(?:else\b\s*\{?\s*)?(?=[!A-Za-z_$(])/, "")
+      .replace(/^(?:continue|return(?:@[A-Za-z_$][\w$]*)?(?:\s+(?:null|undefined|true|false))?)[ \t]*(?:;|\r?\n|(?=\}))\s*(?:\}\s*)?(?:else\b\s*\{?\s*)?(?=[!A-Za-z_$(])/, "")
       // nothing follows the early return
       .replace(/^return\s*;[\s;}]*$/, "");
     for(let prev = ""; prev !== body; ) {
