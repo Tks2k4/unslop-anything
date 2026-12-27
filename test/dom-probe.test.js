@@ -1343,7 +1343,15 @@ test("the DOM probe reads every label of a control", (t) => {
     value: "",
     ...props,
   });
+  const nestedLabel = (visibility) => ({
+    getAttribute: () => null,
+    visibility,
+    textContent: "Email",
+    childNodes: [{ nodeType: 1, textContent: "Email", visibility: "hidden", getAttribute: () => null }],
+  });
   const controls = [
+    control("INPUT", { id: "hidden-label" }, { labels: [nestedLabel("hidden")] }),
+    control("INPUT", { id: "hidden-child" }, { labels: [nestedLabel("visible")] }),
     control("INPUT", { id: "switch", type: "checkbox" }, { labels: [{ textContent: " " }, { textContent: "Airplane mode" }] }),
     control("INPUT", { id: "invalid", type: "constructor" }),
     control("INPUT", { id: "icon", type: "checkbox" }, { labels: [
@@ -1352,7 +1360,7 @@ test("the DOM probe reads every label of a control", (t) => {
     ] }),
     control("INPUT", { id: "bare", type: "checkbox" }, { labels: [{ textContent: "" }, { textContent: " " }] }),
   ];
-  globalThis.getComputedStyle = () => ({});
+  globalThis.getComputedStyle = (node) => ({ visibility: node.visibility });
   globalThis.document = {
     querySelector: () => null,
     getElementById: () => null,
@@ -1365,7 +1373,7 @@ test("the DOM probe reads every label of a control", (t) => {
     delete globalThis.document;
   });
 
-  assert.deepStrictEqual(require(probePath)().noName, ["<input id=invalid>", "<input id=icon>", "<input id=bare>"]);
+  assert.deepStrictEqual(require(probePath)().noName, ["<input id=hidden-child>", "<input id=invalid>", "<input id=icon>", "<input id=bare>"]);
 });
 
 test("the DOM probe leaves decorative or otherwise named images out of imgNoAlt", (t) => {

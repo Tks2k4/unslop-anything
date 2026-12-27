@@ -48,7 +48,7 @@ function closeParen(text, at) {
 // or around an object literal or another arrow stay
 function withoutParens(body) {
   let inner = body;
-  while(/^\((?!\s*(?:\{|(?:async\s+)?function\b|(?:async\s*)?(?:[A-Za-z_$][\w$]*|\([^()]*\))\s*=>))/.test(inner)) {
+  while(/^\((?!\s*(?:\{|(?:async\s+)?function(?![\w$])|(?:async\s*)?(?:[A-Za-z_$][\w$]*|\([^()]*\))\s*=>))/.test(inner)) {
     const end = closeParen(inner, 0);
     if(end === -1 || !/^[\s;}]*$/.test(inner.slice(end))) {
       break;
@@ -582,7 +582,13 @@ function extract(text, file) {
     }
   };
 
-  each(/(?<![\w:-])(?:href|to|routerLink|:href|:to|v-bind:href|v-bind:to)\s*=\s*(?:(["'`])([^"'`\s{}]+)\1|\{\s*(["'`])([^"'`\s{}]+)\3(?!\s*[+.]))/, (m) => add("link", m[2] ?? m[4], m.index));
+  // In JavaScript, confirm href candidates against the JSX attribute walk below.
+  const jsxHrefs = new Map();
+  const addHref = (m, url) => {
+    if (stack === "js" && m[0].startsWith("href")) jsxHrefs.set(m.index, url);
+    else add("link", url, m.index);
+  };
+  each(/(?<![\w:-])(?:href|to|routerLink|:href|:to|v-bind:href|v-bind:to)\s*=\s*(?:(["'`])([^"'`\s{}]+)\1|\{\s*(["'`])([^"'`\s{}]+)\3(?!\s*[+.]))/, (m) => addHref(m, m[2] ?? m[4]));
   each(/(?<![\w:-])(?:(?:v-bind:|:)(?:href|to)|\[(?:attr\.)?href\])\s*=\s*(?:"\s*'([^'\s{}]+)'\s*"|'\s*"([^"\s{}]+)"\s*')/, (m) => add("link", m[1] ?? m[2], m.index));
   // a phone number or a file name can hold a space: href="tel:+1 555 123 4567", href="/My CV.pdf"
   if (stack === "js" || stack === "web") {
@@ -590,7 +596,7 @@ function extract(text, file) {
       const url = m[1] ?? m[2] ?? m[3] ?? m[4];
       // '<a href="#' + id + '">' is put together from strings, so its value is not known
       if(/\s/.test(url) && !/["']\s*[+.]|[+.]\s*["']/.test(url)) {
-        add("link", url, m.index);
+        addHref(m, url);
       }
     });
   }
@@ -940,6 +946,7 @@ function extract(text, file) {
         if (markup[j] !== "=") continue;
         j++;
         while (j < markup.length && /\s/.test(markup[j])) j++;
+        if (name === "href" && jsxHrefs.has(nameStart)) add("link", jsxHrefs.get(nameStart), nameStart);
         const q = markup[j];
         const boundLink = /^(?:v-bind:|:)(?:href|to)$/.test(name);
         if (q === '"' || q === "'" || q === "`") {

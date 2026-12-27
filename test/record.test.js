@@ -41,6 +41,13 @@ test("record uses the effective literal destination of object-valued router link
   );
 });
 
+test("record reads href on JSX tags but ignores examples in JavaScript strings", () => {
+  const source = `const message = 'Use href="/old docs" or href="/old" here';
+const view = <a title='href="/fake docs"' href={"/real docs"}>Docs</a>;`;
+  assert.deepStrictEqual(values(source, "a.tsx"), ["link /real docs"]);
+  assert.deepStrictEqual(values('const html = \`<a href="/old docs">Docs</a>\`;', "a.js"), []);
+});
+
 test("record reads an href that holds a space", () => {
   const html = `<a href="tel:+1 555 123 4567">Call</a>
 <a href='files/My CV.pdf'>CV</a>
@@ -1036,6 +1043,7 @@ test("record --check rejects wrong JSON shapes without replacing the file (issue
 });
 
 test("record names the call in a handler body wrapped in parentheses", () => {
+  assert.deepStrictEqual(values("<Button onClick={() => (function$())} />", "Bar.tsx"), ["handler onClick function$"]);
   const tsx = `<Button onClick={() => (save())} />
 <Button onClick={async () => (await vm.load())} />
 <Button onClick={() => (isOpen = false)} />

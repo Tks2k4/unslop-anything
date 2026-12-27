@@ -65,7 +65,10 @@
     };
     // a drawn switch often has an empty label for its track and another one with the words
     var labelText = function (e, tr) {
-      return [].map.call(e.labels || [], function (l) { return tr(said(l)); }).filter(Boolean).join(" ");
+      return [].map.call(e.labels || [], function (l) {
+        // A hidden native label contributes its whole subtree, unlike a visible label with a hidden icon.
+        return tr(l.getAttribute && hiddenIn(l) ? l.textContent : said(l));
+      }).filter(Boolean).join(" ");
     };
     var name = function (e) {
       var ids = (e.getAttribute("aria-labelledby") || "").match(/\S+/g) || [];
