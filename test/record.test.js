@@ -1034,6 +1034,17 @@ test("record reads Android click attributes, not examples in layout text (issue 
   });
 });
 
+test("record reads the name of a Blade input component", () => {
+  const src = `<x-input-label for="email" />
+<x-text-input id="email" type="email" name="email" :value="old('email', $user->email)" required />
+<x-forms.select name="size"><option>S</option></x-forms.select>
+<x-checkbox :name="$name" />
+<x-input-error name="not-a-field" />
+`;
+
+  assert.deepStrictEqual(values(src, "login.blade.php").filter((v) => v.startsWith("field")), ["field email", "field size"]);
+});
+
 test("record reads TanStack Form's form.Field and form.AppField", () => {
   const src = `<form onSubmit={submit}>
   <form.Field name="firstName" children={(field) => <Text field={field} />} />

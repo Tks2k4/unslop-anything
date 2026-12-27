@@ -772,6 +772,18 @@ function extract(text, file) {
   // and Formik's object form names it too: getFieldProps({ name: "terms", type: "checkbox" }). The string must be the
   // whole name, so a computed path ("users." + i) records nothing.
   each(/\b(?:getInputProps\s*\(|getFieldProps\s*\(\s*(?:\{\s*name\s*:\s*)?)\s*["'`]([^"'`]+)["'`](?=\s*[,)}])/, (m) => add("field", m[1], m.index));
+  // Laravel wraps its fields in components: <x-text-input name="email" />, <x-forms.select name="size">
+  if(/\.blade\.php$/i.test(file)) {
+    let unclosed = false;
+    each(/<x-(?:[\w-]+(?:\.|::))*(?:[\w]+-)*(?:input|select|textarea|checkbox|radio|toggle)(?=[\s/>])/, (m) => {
+      const tag = unclosed ? null : routeTagProps(code, m.index + m[0].length, "name");
+      unclosed = !tag;
+      const name = tag && /(?:^|\s)name\s*=\s*(["'])([^"'{}$]+)\1/.exec(tag.top);
+      if(name) {
+        add("field", name[2], m.index);
+      }
+    });
+  }
   // VeeValidate's hook form of the same field: useField("email") (issue #1803).
   each(/\buseField\s*\(\s*["'`]([^"'`]+)["'`]\s*[,)]/, (m) => add("field", m[1], m.index));
 
