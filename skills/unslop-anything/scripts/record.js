@@ -202,6 +202,34 @@ function valueAfter(code, at) {
   return bare ? bare[1] : null;
 }
 
+// const onSubmit = async (values) => { ... } and useCallback((id) => { ... }, []) are named by their body
+function declaredBody(code, at) {
+  const open = /^\s*(?:(?:React\s*\.\s*)?use(?:NonReactive)?Callback\s*(?:<(?:[^<>()]|=>|\([^()]*\)|<[^<>()]*>){0,200}>\s*)?\(\s*(?:async\b\s*)?|async\b\s*)(?:function\b\s*[\w$]*\s*)?(?=\(|[A-Za-z_$][\w$]*\s*=>)/.exec(code.slice(at, at + 400));
+  if(!open) {
+    return null;
+  }
+
+  const from = at + open[0].length;
+  const end = code[from] === "(" ? closeParen(code, from) : from + /^[\w$]+/.exec(code.slice(from, from + 200))[0].length;
+  const head = end === -1 ? null : /^\s*(?::(?:[^=;{}]|\{[^{}]*\}(?=\s*[>|&,\]=]))*?)?(?:=>\s*|(?=\{(?![^{}]*\}\s*[>|&,\]=])))/.exec(code.slice(end, end + 300));
+  if(!head) {
+    return null;
+  }
+
+  const start = end + head[0].length;
+  // callee reads past an e.preventDefault() of the handler's own parameter
+  const param = /^\(?\s*([A-Za-z_$][\w$]*)/.exec(code.slice(from, from + 200));
+  const arrow = param ? `(${param[1]}) => ` : "";
+  if(code[start] !== "{") {
+    return arrow + code.slice(start, start + 200);
+  }
+
+  const body = valueAfter(code, start) ?? code.slice(start + 1, start + BRACE_LIMIT);
+
+  // 'worklet' and "use server" only say where it runs
+  return arrow + body.replace(/^\s*(["'])(?:worklet|use \w+)\1[\s;]*/, "");
+}
+
 // Lit binds an event to a template expression, @click=${this.save} or @click="${this.save}"
 function pastTemplateSign(code, at) {
   const sign = /^["']?\$(?=\{)/.exec(code.slice(at, at + 3));
@@ -783,7 +811,7 @@ function extract(text, file) {
   if (stack === "js" || stack === "web") each(handlerAttr, (m) => {
     const at = m.index + m[0].length;
     const start = pastTemplateSign(code, at);
-    const value = start === at ? valueAfter(code, at) : litValue(code, start);
+    const value = start === at ? declaredBody(code, at) ?? valueAfter(code, at) : litValue(code, start);
     const name = value == null ? null : callee(value.trim().replace(FLAG, ""));
     if (name && !/^(?:undefined|null)$/.test(name)) add("handler", `${m[1]} ${name}`, m.index);
   });
