@@ -99,6 +99,8 @@ function callee(expression) {
       // [weak self] in and @MainActor in open the closure
       .replace(/^(?:@[A-Z]\w*\s+|\[[\w\s,=.]*\]\s*)+(?:\(\s*\)\s*)?in\s+/, "");
     body = pastSwiftCondition(body);
+    // setTimeout(() => save(), 100) and startTransition(async () => { await save() }) only say when it runs
+    body = body.replace(/^(?:(?:React|ReactDOM|window)\s*\.\s*)?(?:startTransition|flushSync|setTimeout|requestAnimationFrame|queueMicrotask)\s*\(\s*(?:async\s*)?\(\s*\)\s*=>\s*\{?\s*(?=[A-Za-z_$])/, "");
   }
   // #1555: a conditional body names the call inside it, not the if: { if (enabled) { vm.open() } }
   while (/^if\s*\(/.test(body)) {
