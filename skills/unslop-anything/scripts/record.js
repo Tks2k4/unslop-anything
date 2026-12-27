@@ -173,6 +173,20 @@ function valueAfter(code, at) {
   return bare ? bare[1] : null;
 }
 
+// Lit binds an event to a template expression, @click=${this.save} or @click="${this.save}"
+function pastTemplateSign(code, at) {
+  const sign = /^["']?\$(?=\{)/.exec(code.slice(at, at + 3));
+
+  return sign ? at + sign[0].length : at;
+}
+
+// comments stay inside a template, and nothing is how Lit leaves an attribute out
+function litValue(code, at) {
+  return valueAfter(code, at)
+    ?.replace(/^(?:\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/))+/, "")
+    .replace(/(?<![\w$.])nothing(?![\w$.(])/g, "undefined");
+}
+
 // #1560: Pair braces once so unclosed Button actions do not rescan each other.
 function braceEnds(code) {
   const ends = new Map();
@@ -704,7 +718,9 @@ function extract(text, file) {
   const handlerNames = String.raw`on[A-Z]\w*\$?|@[a-z][\w.:-]*|v-on:[a-z][\w.-]*|x-on:[a-z][\w.:-]*|${wire}|on:[a-z][\w|]*|\([a-z][\w.]*\)`;
   const handlerAttr = new RegExp(String.raw`(?<![\w.:-])(${stack === "web" ? `${handlerNames}|on[a-z]{4,}` : handlerNames})\s*=\s*`);
   if (stack === "js" || stack === "web") each(handlerAttr, (m) => {
-    const value = valueAfter(code, m.index + m[0].length);
+    const at = m.index + m[0].length;
+    const start = pastTemplateSign(code, at);
+    const value = start === at ? valueAfter(code, at) : litValue(code, start);
     const name = value == null ? null : callee(value.trim().replace(FLAG, ""));
     if (name && !/^(?:undefined|null)$/.test(name)) add("handler", `${m[1]} ${name}`, m.index);
   });
