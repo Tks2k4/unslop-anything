@@ -181,7 +181,8 @@ function afterDeclaration(body) {
   // the = of a default in { id = 1 } or of an arrow type is not the assignment
   const head = /^(?:const|let|var|final|val)\s(?:\{(?:[^{}]|\{[^{}]*\})*\}|\[[^[\]]*\]|=>|[^=;{[])*=\s*/.exec(body);
   if(!head) {
-    return body;
+    // let status: Status is filled in by the work that follows
+    return body.replace(/^(?:let|var)\s+[A-Za-z_$][\w$]*[ \t]*(?::(?:[^=;\n{}]|\{[^{}]*\})+)?(?:;|\r?\n)\s*/, "");
   }
 
   const end = statementEnd(body);

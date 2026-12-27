@@ -1446,6 +1446,14 @@ TextButton(onPressed: _close, child: wide ? null : icon);`;
   ]);
 });
 
+test("record names the work after a declaration without a value", () => {
+  assert.deepStrictEqual(values('Button("Send") { Task { do { let status: Status\n  status = try await send() } } }', "Bar.swift"), ["handler action status"]);
+  assert.deepStrictEqual(values("<button onClick={async () => { let res; try { res = await save(); } catch {} }}>x</button>", "Bar.tsx"), ["handler onClick res"]);
+  assert.deepStrictEqual(values("<button onClick={() => { let user: { name: string; id: number } | undefined; load(user); }}>x</button>", "Bar.tsx"), ["handler onClick load"]);
+  assert.deepStrictEqual(values("<button onClick={() => { let res\r\n  save() }}>x</button>", "Bar.tsx"), ["handler onClick save"]);
+  assert.deepStrictEqual(values("<button onClick={() => { let timer: number | undefined;\n  start(timer); }}>x</button>", "Bar.tsx"), ["handler onClick start"]);
+});
+
 test("record --check strips UTF-8 BOM when reading the wiring record", () => {
   withProject({ "a.html": '<a href="/x">x</a>\n' }, (root) => {
     assert.strictEqual(run(root, ["."]).status, 0);
