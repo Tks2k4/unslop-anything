@@ -60,6 +60,9 @@ function withoutParens(body) {
   return inner;
 }
 
+// the conditions before the last && of a handler, canEdit && save(); a condition stays on one line
+const GUARD = /^(?:(?:"[^"\n]*"|'[^'\n]*'|[^\n;{}?,()[\]=!<>&|"'`]|\([^()\n]*\)|\[[^[\]\n]*\]|\?\.|[=!<>]=+(?!=)|[!<>](?!=))+?(?:\n\s*)?&&\s*(?!\s))+(?=[A-Za-z_$(])/;
+
 function callee(expression) {
   let body = expression
     .trim()
@@ -97,6 +100,14 @@ function callee(expression) {
     body = body.slice(end).replace(/^\s*(?:\{\s*)?/, "").replace(/^return(?:@[A-Za-z_$][\w$]*)?\s*(?:;|\r?\n)\s*/, "").replace(/^(?:await|return|void)\s+/, "");
     body = afterDeclaration(body);
   }
+  // canEdit && save() names save, as the body of an if does
+  const guard = GUARD.exec(body.slice(0, 500))?.[0] ?? "";
+  const guarded = withoutParens(body.slice(guard.length)).replace(/^(?:(?:await|return|void)\s+)+/, "");
+  // save() && ready does its work first
+  if(!guard.includes("(") || /^[\w$.?]+\s*\(/.test(guarded)) {
+    body = guarded;
+  }
+
   // #1412: a Kotlin method reference keeps its method, vm::save and ::logOut
   const ref = /^((?:[A-Za-z_$][\w$.]*)?::[A-Za-z_$][\w$]*)/.exec(body);
   if(ref) {
