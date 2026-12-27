@@ -38,7 +38,9 @@ Works in Claude Code, Codex, Cursor, OpenCode, Gemini CLI and GitHub Copilot ([i
 
 We built a cluttered dispatch app called Relay and ran Deep Clean on it. Both versions use the same eight deliveries. Calls are simulated.
 
-[![Recording of Relay on two phones. On the left, scroll past two charts and open shipment 1080. On the right, the first screen shows the 47-minute delay and Call Maya.](docs/relay.gif)](https://unslop-anything.dev/examples/#relay)
+| Before · find the late driver | After · act on the delay |
+| --- | --- |
+| [![Relay home with the first shipment below the charts](website/public/img/relay/home-before-mobile.jpg)](https://unslop-anything.dev/relay/before/) | [![Relay home with the most delayed delivery and Call Maya in the first row](website/public/img/relay/home-after-mobile.jpg)](https://unslop-anything.dev/relay/after/) |
 
 The original tells you **two deliveries are late**. To find out by how much, you open each shipment and compare the due time with the ETA. The redesign sorts by delay and puts **Call Maya** next to **47 min late**. Search, filters and shipment details still work.
 
@@ -102,6 +104,17 @@ Already unslopped and want a direction? Name a style and the doctor treats the a
 ![Spine, a made-up reading app, in four styles: material-you, ios-native, monochrome, and editorial, each with the same brand teal on the Renew button](docs/styles/gallery.png)
 
 <sub>Four styles so far. [The gallery](docs/styles/), with what each one keeps and how to add one.</sub>
+
+## Try four fixes in your browser
+
+| What looks wrong? | What to check |
+| --- | --- |
+| [01 · A perfect uptime number](https://unslop-anything.dev/rules/invented-stat/) | Can you trace the value to a measurement? |
+| [02 · A green dot on every row](https://unslop-anything.dev/rules/status-dot/) | Does the indicator tell you anything the label leaves out? |
+| [03 · A card that only works with a mouse](https://unslop-anything.dev/rules/clickable-div/) | Tab to the action and activate it with the keyboard. |
+| [04 · A page that locks zoom](https://unslop-anything.dev/rules/zoom-disabled/) | Can you enlarge the text on a phone? |
+
+[Browse the illustrated rules](https://unslop-anything.dev/rules/) · [Name the problem in your next review](skills/unslop-anything/reference/vocabulary.md)
 
 ## What it looks for
 
@@ -245,6 +258,8 @@ Run `npx unslop-anything` again to update. As a plugin, `/plugin marketplace upd
 If you added the hook, run `npx unslop-anything hook --remove` first (`npx unslop-anything hook --remove --project` in each project where you added it there). Then, to remove the skill, delete the `unslop-anything` folder from your agent's skills folder (the table above says where), or `/plugin uninstall unslop-anything@unslop-anything` and `codex plugin remove unslop-anything@unslop-anything`, or `hermes plugins remove unslop-anything`. None of these removes `.unslop-anything/` from your project. That folder keeps the report each review saves in `.unslop-anything/visits/`, plus your chart and `config.json` if you made them, so delete it yourself if you don't want them.
 
 ## Prior art
+
+[Gökhan Kurt’s UI lessons](https://x.com/gkurttech/status/2136014514784989589) inspired the short, one-change comparisons. The examples here use our own fixtures.
 
 The doctor trained under good people. [Impeccable](https://github.com/pbakaus/impeccable) by Paul Bakaus showed that a deterministic detector and design vocabulary beat a longer prompt. [Hallmark](https://github.com/Nutlope/hallmark) by Together AI showed the value of a floor that never bends, defaults you can only waive on the record, and a fresh-eyed reviewer at the end. [Unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)) showed that deciding how much to change comes before changing anything, and that richness belongs in the content, not the chrome. [idnd](https://github.com/agnogad/i-dont-know-design) by agnogad lists this skill as prior art and gave something back: its linter caught emoji standing in for icons next to numbers ("🔥 0-day streak") that ours missed, and its fix-cost ladder and its list of what is Critical on sight are in the treatment now. unslop-anything is for the screens they leave to others: native mobile apps, and the parts of a web app people use every day.
 
