@@ -644,6 +644,7 @@ test("record names a call through a cast or a non-null assertion", () => {
   assert.deepStrictEqual(handler("input.current!.click()"), ["handler onClick input.current.click"]);
   assert.deepStrictEqual(handler("(input.current as HTMLInputElement).focus()"), ["handler onClick input.current.focus"]);
   assert.deepStrictEqual(handler("{ (window as any).openChat() }"), ["handler onClick window.openChat"]);
+  assert.deepStrictEqual(handler("( input.current as unknown as HTMLInputElement ).focus()"), ["handler onClick input.current.focus"]);
   assert.deepStrictEqual(values("Button(onPressed: () => form.currentState!.save(), child: x);", "page.dart"), ["handler onPressed form.currentState.save"]);
 });
 
