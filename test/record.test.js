@@ -56,6 +56,13 @@ test("record keeps JSX links yielded from generators", () => {
   assert.deepStrictEqual(values(source, "a.tsx"), ["link /docs"]);
 });
 
+test("comparisons after names ending in yield or return keep later router links visible", () => {
+  for (const name of ["πyield", "𐐀return", "obj. yield", "obj?. return", "a$yield", "a\u200cyield"]) {
+    const source = `const x = ${name} <limit > 0; router.navigate({to: "/real"});`;
+    assert.deepStrictEqual(values(source, "a.tsx"), ["link /real"], name);
+  }
+});
+
 test("record reads an href that holds a space", () => {
   const html = `<a href="tel:+1 555 123 4567">Call</a>
 <a href='files/My CV.pdf'>CV</a>

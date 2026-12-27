@@ -1800,7 +1800,12 @@ function jsxCanStart(text, i) {
   while (j >= 0 && /\s/.test(text[j])) j--;
   if (j < 0 || "(,=:?&|{[!".includes(text[j])) return true;
   if (text[j] === ">" && text[j - 1] === "=") return true;
-  return /(?:^|[^\w$.])(?:return|yield)$/.test(text.slice(Math.max(0, j - 6), j + 1));
+  // Allow two UTF-16 units for the identifier character before the keyword.
+  const keyword = /(?<![\p{ID_Continue}$\u200c\u200d])(?:return|yield)$/u.exec(text.slice(Math.max(0, j - 7), j + 1));
+  if (!keyword) return false;
+  j -= keyword[0].length;
+  while (j >= 0 && /\s/.test(text[j])) j--;
+  return text[j] !== "." || text.endsWith("...", j + 1);
 }
 
 // Index just past the JSX element starting at `at`, children included, or -1.
