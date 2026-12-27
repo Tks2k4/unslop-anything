@@ -1,3 +1,4 @@
+import QuizRecovery from '../components/QuizRecovery'
 import Relay from '../components/Relay'
 import Fernly from '../components/Fernly'
 import { builds } from '../content/data.mjs'
@@ -46,6 +47,8 @@ export default function Examples() {
           <Shot label="After" src="/img/quizhub-after-top.avif" width={750} height={1120} alt="The top of the QuizHub setup screen after: a plain title, a search field and the tests in a simple list" />
         </div>
       </section>
+
+      <QuizRecovery />
 
       <section id="twelve" className="border-t border-line">
         <div className="wrap section">

@@ -49,7 +49,15 @@ The **free MIT skill** fixes the screens you name. **[Deep Clean](https://unslop
 > [!IMPORTANT]
 > **No crypto token.** This project has no coin or token, and never will. Any token using its name or mine (for example on pump.fun) is not mine: I did not create it, I don't endorse it, and I take no money from it. Don't buy it.
 
-## A real run
+## What happens when the topic list fails?
+
+| Original | Free skill | After retry |
+| --- | --- | --- |
+| ![An empty topic menu](website/public/img/recovery/before.jpg) | ![Load error and Try again](website/public/img/recovery/after.jpg) | ![Science and Nature selected with 15 questions](website/public/img/recovery/retry.jpg) |
+
+We made the same request fail on both screens. After the fix, we could retry and start a quiz without reloading. [See the browser test](docs/examples/quizhub/#replaying-the-failure) · [Inspect the patch](docs/examples/quizhub/treatment.diff)
+
+## QuizHub setup screen
 
 We ran it on [QuizHub](https://github.com/ramkrishnajha5/QuizHub), an open-source quiz app, and changed nothing by hand:
 
