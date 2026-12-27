@@ -1162,6 +1162,22 @@ Button(onClick = { vm.save() }) { Text("Save") }`;
   ]);
 });
 
+test("record reads the menu, refresh and keyboard listeners of an Android view", () => {
+  assert.deepStrictEqual(values(`toolbar.setNavigationOnClickListener { finish() }
+toolbar.setOnMenuItemClickListener { item: MenuItem -> viewModel.open(item) }
+swipe.setOnRefreshListener { viewModel.reload() }
+swipe.setOnRefreshListener(SwipeRefreshLayout.OnRefreshListener { sync() })
+search.setOnEditorActionListener { _, _, _ -> submit() }
+search.setOnFocusChangeListener { _, _ -> }
+dialog.setOnDismissListener(null)
+popup.apply { setOnDismissListener(::onClosed) }
+fun setOnRefreshListener(listener: Listener) { this.listener = listener }
+player.setOnPreparedListener { start() }`, "Home.kt"), [
+    "handler setNavigationOnClickListener finish", "handler setOnDismissListener ::onClosed", "handler setOnEditorActionListener submit",
+    "handler setOnMenuItemClickListener viewModel.open", "handler setOnRefreshListener sync", "handler setOnRefreshListener viewModel.reload",
+  ]);
+});
+
 test("record skips a mobile handler name that is only mentioned", () => {
   assert.deepStrictEqual(values("import androidx.compose.ui.semantics.onClick\nimport androidx.compose.ui.semantics.semantics\n", "Card.kt"), []);
   assert.deepStrictEqual(values("ForEach(Action.allCases) { action in\n  Text(action.title)\n}", "Bar.swift"), []);
