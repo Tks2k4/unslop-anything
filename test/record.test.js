@@ -549,6 +549,21 @@ test("record keeps Angular redirects after a regex containing a quote (issue #18
   assert.deepStrictEqual(values('const quote = /"/; const routes = [{ redirectTo: "/orders" }];', "app.routes.ts"), ["link /orders"]);
 });
 
+test("record names the work after preventDefault() on an inline handler's own event", () => {
+  const handlers = (src, file) => values(src, file).filter((v) => v.startsWith("handler"));
+
+  assert.deepStrictEqual(
+    handlers(`<a href="/logout" onclick="event.preventDefault(); document.getElementById('out').submit();">Log out</a>`, "nav.html"),
+    ["handler onclick document.getElementById"],
+  );
+  assert.deepStrictEqual(handlers('<button (click)="$event.stopPropagation(); open()">x</button>', "bar.component.html"), ["handler (click) open"]);
+  assert.deepStrictEqual(handlers('<template><a @click="$event.preventDefault(); $event.stopPropagation(); go()">x</a></template>', "Bar.vue"), ["handler @click go"]);
+  assert.deepStrictEqual(handlers('<a onclick="event.preventDefault()">x</a>', "nav.html"), ["handler onclick event.preventDefault"]);
+  assert.deepStrictEqual(handlers('<a onclick="event.preventDefault();;">x</a>', "nav.html"), ["handler onclick event.preventDefault"]);
+  assert.deepStrictEqual(handlers('<a onclick="event.preventDefault();; save()">x</a>', "nav.html"), ["handler onclick save"]);
+  assert.deepStrictEqual(handlers('<a onclick="event.preventDefault(); /* later */">x</a>', "nav.html"), ["handler onclick event.preventDefault"]);
+});
+
 test("record keeps Angular redirects after regex character classes and division (issue #1801)", () => {
   assert.deepStrictEqual(values('const quote = /["/]/g; const ratio = total / count; const routes = [{ redirectTo: "/cart" }];', "app.routes.ts"), ["link /cart"]);
 });
