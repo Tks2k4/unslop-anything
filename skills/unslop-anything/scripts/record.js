@@ -863,6 +863,15 @@ function extract(text, file) {
       const route = args && (args[1] ?? args[2] ?? args[3] ?? args[4]);
       if (route) add("link", route, m.index);
     });
+    // MaterialPageRoute(builder: (_) => const OrderPage()); a widget that only wraps the page is not one
+    each(/\b(?:Material|Cupertino)PageRoute\s*(?:<[^()]{0,80}>\s*)?\((?:[^(){}]|\([^()]*\)){0,200}?\bbuilder\s*:\s*\([^()]*\)\s*(?:=>|\{\s*return\b)\s*(?:const\s+)?([A-Z]\w*)\s*\(/, (m) => {
+      if(!/^(?:Scaffold|SafeArea|Material|Theme|Builder|(?:Will)?PopScope|\w*Provider|ProviderScope)$/.test(m[1])) {
+        add("link", m[1], m.index);
+      }
+    });
+    // auto_route's context.pushRoute(const OrderRoute()) and go_router's OrderRoute(id: 1).go(context)
+    each(/\.\s*(?:push|pushRoute|replace|replaceRoute|navigate|navigateTo|popAndPush|pushAndPopUntil)\s*(?:<[^()]{0,80}>\s*)?\(\s*(?:const\s+)?(?!(?:(?:Material|Cupertino)Page|(?:Raw|Cupertino)?Dialog|ModalBottomSheet|CupertinoModalPopup)Route\b)([A-Z]\w*Route)\s*\(/, (m) => add("link", m[1], m.index));
+    each(/(?<![\w$.])([A-Z]\w*Route)\s*\((?:[^()]|\([^()]*\)){0,200}\)\s*\.\s*(?:go|push|replace|pushReplacement)\s*(?:<[^()]{0,80}>\s*)?\(\s*context\s*,?\s*\)/, (m) => add("link", m[1], m.index));
     // url_launcher opens a page with launchUrl(Uri.parse('https://...')) or launchUrlString('https://...')
     each(/(?<![\w$])(?:launchUrl\s*\(\s*Uri\s*\.\s*parse|launchUrlString)\s*\(\s*(?:"([^"\s$\\]+)"|'([^'\s$\\]+)')(?=\s*[,)](?!\s*\.))/, (m) => add("link", m[1] ?? m[2], m.index));
     // #1769: GetX navigates by route name with Get.toNamed, offNamed, offAllNamed and offAndToNamed;
