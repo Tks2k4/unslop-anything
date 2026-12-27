@@ -743,6 +743,17 @@ test("record names the handler of a Lit event binding", () => {
   assert.deepStrictEqual(values('<button @click="$emit(\'close\')">x</button>', "Bar.vue"), ["handler @click $emit"]);
 });
 
+test("record reads the handlers jQuery adds", () => {
+  assert.deepStrictEqual(values(`$("#save").on("click", save);
+$(document).on("click", ".remove", function (e) { e.preventDefault(); removeRow(this); });
+jQuery('form').submit(() => send());
+$menu.on('mouseenter focusin', open);
+$("#name").addClass("ready").on("focus", { hint: 1 }, showHint).on("blur", "[data-a=\\"b\\"]", () => { check(this); });
+$("#save").click();
+$("#save").on("click", ".row", null);
+emitter.on("click", ignored);`, "page.js"), ["handler blur check", "handler click removeRow", "handler click save", "handler focus showHint", "handler mouseenter focusin open", "handler submit send"]);
+});
+
 test("record names a handler that calls a #private member", () => {
   const src = "html`<form @submit=${(e: Event) => { e.preventDefault(); this.#form.api.handleSubmit(); }}>\n" +
     "<button @click=${this.#reset}>Reset</button></form>`;";

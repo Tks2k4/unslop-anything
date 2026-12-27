@@ -278,6 +278,22 @@ function valueAfter(code, at) {
   return bare ? bare[1] : null;
 }
 
+// where each call of a chain like $("#save").addClass("on").on("click", save) starts
+function chainedCalls(code, from) {
+  const starts = [];
+  const call = /\s*\.\s*\w+\s*(?=\()/y;
+  for(let at = from; at !== -1 && starts.length < 20; at = closeParen(code, call.lastIndex)) {
+    call.lastIndex = at;
+    if(!call.test(code)) {
+      break;
+    }
+
+    starts.push(at);
+  }
+
+  return starts;
+}
+
 // const onSubmit = async (values) => { ... } and useCallback((id) => { ... }, []) are named by their body
 function declaredBody(code, at) {
   const open = /^\s*(?:(?:React\s*\.\s*)?use(?:NonReactive)?Callback\s*(?:<(?:[^<>()]|=>|\([^()]*\)|<[^<>()]*>){0,200}>\s*)?\(\s*(?:async\b\s*)?|async\b\s*)(?:function\b\s*[\w$]*\s*)?(?=\(|[A-Za-z_$][\w$]*\s*=>)/.exec(code.slice(at, at + 400));
@@ -1145,6 +1161,22 @@ function extract(text, file) {
     }
     return lo > 0 && at < js.opaque[lo - 1][1];
   };
+  // $("#save").on("click", save), $(document).on("click", ".remove", remove) and $("form").submit(send)
+  if((stack === "js" || stack === "web") && /\$|\bjQuery\b/.test(code)) {
+    const element = /(?:(?<![\w$.])(?:\$|jQuery)\s*\((?:[^()"'\n]|"[^"\n]*"|'[^'\n]*'|\([^()\n]*\)){0,200}\)|(?<![\w$.])\$[A-Za-z_]\w*)(?=\s*\.)/;
+    const event = /\s*\.\s*(?:on\s*\(\s*(["'])([\w:. -]+)\1\s*,\s*(?:(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')\s*,\s*)?(?:\{[^{}]{0,300}\}\s*,\s*)?|(click|dblclick|submit|change|key(?:down|up|press)|focus|blur)\s*\(\s*)(?=[A-Za-z_$(])/y;
+    each(element, (m) => {
+      for(const from of chainedCalls(code, m.index + m[0].length)) {
+        event.lastIndex = from;
+        const bound = event.exec(code);
+        const at = event.lastIndex;
+        const name = bound && callee(declaredBody(code, at) ?? code.slice(at, at + 400));
+        if(name && !/^(?:undefined|null|true|false|function|async)$/.test(name)) {
+          add("handler", `${bound[2] ?? bound[3]} ${name}`, from);
+        }
+      }
+    });
+  }
   // React Native: Linking.openURL("https://...") and Expo's WebBrowser.openBrowserAsync("https://...")
   if(js) {
     each(/(?<![\w$.])(?:Linking\s*\??\.\s*openURL|WebBrowser\s*\??\.\s*openBrowserAsync)\s*\(\s*(["'`])((?:(?!\1)\S)+)\1(?=\s*[,)])/, (m) => {
