@@ -1,3 +1,5 @@
+import measured from '../content/measured.json'
+import QuizRecovery from '../components/QuizRecovery'
 import Relay from '../components/Relay'
 import Fernly from '../components/Fernly'
 import { builds } from '../content/data.mjs'
@@ -47,11 +49,29 @@ export default function Examples() {
         </div>
       </section>
 
+      <QuizRecovery />
+
       <section id="twelve" className="border-t border-line">
         <div className="wrap section">
           <h2 className="title">Twelve screens by Claude Opus 5.5.</h2>
           <p className="intro">We asked for four apps, three times each, from plain briefs without a word about style. Not one purple gradient came back. Then we treated all twelve.</p>
           <p className="intro">Most of what it fixed doesn’t show in a picture: an Add button on top of a Water button, buttons cut off at 200% zoom, text too pale to read, no focus ring.</p>
+          <table className="scores mt-8" id="measurements">
+            <caption>First run in Chrome. Open an app to compare the screenshots.</caption>
+            <thead><tr><th scope="col">What we measured</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+            <tbody>
+              {measured.map(({ id, name, label, before, after, unit }) => (
+                <tr key={id}>
+                  <th scope="row"><a className="link tap" href={`#${id}`}>{name}</a><span className="block font-normal text-muted">{label}</span></th>
+                  <td className="tabular-nums">{before}{unit}</td>
+                  <td className="tabular-nums font-bold">{after}{unit}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <a className="link tap" href={`${source}/opus-5.5/measure.cjs`}>Reproduce these measurements</a>
+          <details className="mt-6">
+            <summary className="cursor-pointer font-bold">Scanner scores for all twelve screens</summary>
           <table className="scores mt-10">
             <caption>Scores out of 24, before and after, and what the scanner found. The scores are the skill’s own rating, worked out from the code.</caption>
             <thead>
@@ -71,6 +91,7 @@ export default function Examples() {
               </tbody>
             ))}
           </table>
+          </details>
         </div>
       </section>
 

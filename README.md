@@ -49,7 +49,15 @@ The **free MIT skill** fixes the screens you name. **[Deep Clean](https://unslop
 > [!IMPORTANT]
 > **No crypto token.** This project has no coin or token, and never will. Any token using its name or mine (for example on pump.fun) is not mine: I did not create it, I don't endorse it, and I take no money from it. Don't buy it.
 
-## A real run
+## What happens when the topic list fails?
+
+| Original | Free skill | After retry |
+| --- | --- | --- |
+| ![An empty topic menu](website/public/img/recovery/before.jpg) | ![Load error and Try again](website/public/img/recovery/after.jpg) | ![Science and Nature selected with 15 questions](website/public/img/recovery/retry.jpg) |
+
+We made the same request fail on both screens. After the fix, we could retry and start a quiz without reloading. [See the browser test](docs/examples/quizhub/#replaying-the-failure) · [Inspect the patch](docs/examples/quizhub/treatment.diff)
+
+## QuizHub setup screen
 
 We ran it on [QuizHub](https://github.com/ramkrishnajha5/QuizHub), an open-source quiz app, and changed nothing by hand:
 
@@ -75,6 +83,8 @@ The doctor called all twelve light cases, so it didn't redesign them. Most of wh
 | Fernly, plant care (iPhone) | 16→19, 13→20, 16→21 | 3→1, 1→0, 4→0 |
 | Dockline, freight dispatch (web app) | 15→19, 15→18, 15→19 | 4→1, 12→0, 8→2 |
 | Nine Loaves, a bakery (website) | 14→20, 14→18, 14→19 | 4→0, 5→1, 5→0 |
+
+On a 390px phone, Nine Loaves went from 909px wide to 390px. In Dockline, all 40 load IDs became keyboard-focusable buttons. [See all four measurements](https://unslop-anything.dev/examples/#measurements) · [Run the Chrome checks](docs/examples/opus-5.5/measure.cjs)
 
 What it caught that a screenshot hides: in one Fernly run the floating Add button sat on top of a plant's Water button. In one Dockline run the page couldn't scroll below 1200px, so at 200% zoom the Call and Text buttons were cut off, the load rows couldn't be reached with Tab, and a once-a-minute clock refresh threw keyboard focus away. Across the runs: text below 4.5:1 contrast, touch targets under 44pt, no focus ring, icon buttons with no label, and closed sheets still in the focus order.
 

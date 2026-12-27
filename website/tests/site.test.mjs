@@ -347,3 +347,16 @@ test('the Relay player can request the first two bytes and seek to the end', asy
   }
   assert.equal((await get(url, { range: 'bytes=' + clip.length + '-' })).status, 416)
 })
+
+test('QuizHub shows the failed request, recovery action and result', async () => {
+  const page = read('examples/index.html')
+  assert.ok(page.includes('id="retry"'))
+  assert.ok(page.includes('replaying-the-failure'))
+  for (const stage of ['before', 'after', 'retry']) {
+    const src = '/img/recovery/' + stage + '.jpg'
+    assert.ok(page.includes(src))
+    const res = await get(src)
+    assert.equal(res.status, 200)
+    assert.match(res.headers.get('content-type'), /^image\/jpeg/)
+  }
+})
