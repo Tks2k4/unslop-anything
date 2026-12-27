@@ -125,6 +125,13 @@ other.navigate({ to: "/not-a-router" });`;
   assert.deepStrictEqual(values(ts, "nav.ts"), ["link /later", "link /plans", "link /user/[id]", "link Profile"]);
 });
 
+test("record reads a registered field whose name is cast", () => {
+  const src = `const A = () => <form><input {...register("email" as const)} /><input {...register("city" as Path<Values>, { required: true })} />
+<input {...register(\`items.\${i}.name\` as const)} /><input {...register("a" + b)} /></form>;`;
+
+  assert.deepStrictEqual(values(src, "Form.tsx"), ["field city", "field email"]);
+});
+
 test("record sees real JSX in template substitutions without scanning raw template text", () => {
   const tsx = [
     'const view = `<Link to={{ path: "/raw" }} /> path: "/raw-route"',
