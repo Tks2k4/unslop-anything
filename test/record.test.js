@@ -350,6 +350,18 @@ const routes = [{ path: "/real-route" }];`, "Nav.tsx"),
   assert.ok(Date.now() - started < 2000, "hostile Route tags should not stall record");
 });
 
+test("record reads Laravel links made with route() and url()", () => {
+  const src = `<a href="{{ route('home') }}">Home</a>
+<x-nav-link :href="route('posts.show', $post)" :active="request()->routeIs('posts.show')">Post</x-nav-link>
+<form method="POST" action='{{ url("/login") }}'></form>
+<a href="{{ url('/orders') }}/archive">Archive</a>
+<a href="{{ $url }}">More</a>
+<a href="{{ route('posts.' . $kind) }}">Kind</a>
+`;
+
+  assert.deepStrictEqual(values(src, "nav.blade.php"), ["link route('home')", "link route('posts.show')", "link url('/login')", "link url('/orders')/archive"]);
+});
+
 test("record reads htmx attributes as links (issue #1755)", () => {
   // #1794: quoted and unquoted endpoints each produce one link.
   assert.deepStrictEqual(
