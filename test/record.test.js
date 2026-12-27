@@ -326,7 +326,7 @@ const routes = [{ path: "/real-route" }];`, "Nav.tsx"),
   // Alpine's x-on:click, Livewire's wire:click and Qwik's onClick$ (issue #1628); Livewire's own directives are not handlers
   assert.deepStrictEqual(
     values('<button @click="save()">Save</button>\n<button x-on:click="publish()">Publish</button>\n<form x-on:submit.prevent="send()"></form>\n<button wire:click="archive">Archive</button>\n<input wire:model="email" wire:key="row" wire:loading.attr="disabled">\n', "index.html"),
-    ["handler @click save", "handler wire:click archive", "handler x-on:click publish", "handler x-on:submit.prevent send"],
+    ["field email", "handler @click save", "handler wire:click archive", "handler x-on:click publish", "handler x-on:submit.prevent send"],
   );
   assert.deepStrictEqual(values("export const Cart = component$(() => <button onClick$={() => checkout()}>Pay</button>);\n", "Cart.tsx"), ["handler onClick$ checkout"]);
   assert.deepStrictEqual(
@@ -623,6 +623,18 @@ test("record names the work after preventDefault() on an inline handler's own ev
 
 test("record keeps Angular redirects after regex character classes and division (issue #1801)", () => {
   assert.deepStrictEqual(values('const quote = /["/]/g; const ratio = total / count; const routes = [{ redirectTo: "/cart" }];', "app.routes.ts"), ["link /cart"]);
+});
+
+test("record reads fields bound with wire:model and x-model", () => {
+  const src = `<input type="email" wire:model.live.debounce.300ms="form.email">
+<x-text-input wire:model="password" />
+<input type="checkbox" x-model="open">
+<select x-model.number='filters[0].size'></select>
+<input wire:model="{{ $name }}">
+<div wire:loading wire:target="save"></div>
+`;
+
+  assert.deepStrictEqual(values(src, "login.blade.php").filter((v) => v.startsWith("field")), ["field filters[0].size", "field form.email", "field open", "field password"]);
 });
 
 test("record reads an Angular field bound with [formControl]", () => {

@@ -765,6 +765,10 @@ function extract(text, file) {
   });
   each(/(?<![\w-])(?:formControlName|v-model(?::[\w-]+)?(?:\.[\w]+)*|\[\(ngModel\)\]|bind:value|bind:checked|bind:group)\s*=\s*\{?\s*["'`]?([\w$.[\]]+)/, (m) => add("field", m[1], m.index));
   each(/(?<![\w-])\[formControlName\]\s*=\s*(?:"\s*'([^'\s{}]+)'\s*"|'\s*"([^"\s{}]+)"\s*')/, (m) => add("field", m[1] ?? m[2], m.index));
+  // Livewire's wire:model.live="email" and Alpine's x-model="open" bind a field the same way
+  if(stack === "web") {
+    each(/(?<![\w:.-])(?:wire:model|x-model)(?:\.[\w-]+)*\s*=\s*(["'])\s*([A-Za-z_$][\w$.[\]]*)\s*\1/, (m) => add("field", m[2], m.index));
+  }
   // a standalone control has no name, so the bound expression is what must stay
   each(/(?<![\w-])\[formControl\]\s*=\s*(?:"([^"]+)"|'([^']+)')/, (m) => add("field", m[1] ?? m[2], m.index));
   each(/\bregister\(\s*["'`]([^"'`]+)["'`](?=\s*[,)])/, (m) => add("field", m[1], m.index));
