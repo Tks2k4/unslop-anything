@@ -954,6 +954,18 @@ test("record --check without a record, an unknown option, and a missing target a
   });
 });
 
+test("record names the call in an arrow handler that declares its return type", () => {
+  const tsx = `<Button onPress={(): void => navigation.goBack()} />
+<form onSubmit={async (e: FormEvent): Promise<void> => { e.preventDefault(); login(); }} />
+<Button onPress={(id: string) => remove(id)} />
+<Button onPress={() => ({ type: "none" })} />`;
+  assert.deepStrictEqual(values(tsx, "Form.tsx"), [
+    "handler onPress navigation.goBack",
+    "handler onPress remove",
+    "handler onSubmit login",
+  ]);
+});
+
 test("record --check reports invalid JSON without replacing it (issue #1278)", () => {
   const file = ".unslop-anything/wiring.json";
   const invalid = '{"version": 1, "items": [';

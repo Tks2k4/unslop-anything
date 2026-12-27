@@ -48,7 +48,8 @@ function callee(expression) {
   let body = expression
     .trim()
     .replace(/^async\s+/, "")
-    .replace(/^(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*=>\s*\{?\s*/, "")
+    // a typed arrow, (): void => goBack(), is read past its return type
+    .replace(/^(?:\([^()]*\)(?:\s*:[^=(){}]+(?==>))?|[A-Za-z_$][\w$]*)\s*=>\s*\{?\s*/, "")
     .replace(/^function\s*\w*\s*\([^()]*\)\s*\{\s*/, "")
     .replace(/^\{\s*/, "");
   // #1626: a leading e.preventDefault(); or event.stopPropagation(); on the handler's own
