@@ -96,7 +96,7 @@ test("record reads Compose's type-safe routes", () => {
   dialog<Settings> { SettingsDialog() }
 }
 fun open() = navController.navigate(route = Settings, navOptions)
-fun go(id: Int) = navController.navigate(R.id.home)
+fun go(id: Int) = navController?.navigate(R.id.home)
 fun old(id: Int) = navController.navigate(Screen.Detail.createRoute(id))
 `;
 
