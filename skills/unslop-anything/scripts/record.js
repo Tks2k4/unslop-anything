@@ -1315,7 +1315,11 @@ function extract(text, file) {
   };
   // TanStack Router: export const Route = createFileRoute("/posts/$postId")({ ... })
   if(stack === "js") {
-    each(/(?<![\w$.])(?:createFileRoute|createLazyFileRoute)\s*\(\s*(["'`])([^"'`\s]*)\1(?=\s*[,)])/, (m) => add("route", m[2], m.index));
+    each(/(?<![\w$.])(?:createFileRoute|createLazyFileRoute)\s*\(\s*(["'`])([^"'`\s]*)\1(?=\s*[,)])/, (m) => {
+      if(!inJsOpaque(m.index)) {
+        add("route", m[2], m.index);
+      }
+    });
   }
   tagRoutes(/<Route\b(?=[\s/>])/, "path");
   tagRoutes(/<[A-Za-z_$][\w$]*\.Screen(?=[\s/>])/, "name");
