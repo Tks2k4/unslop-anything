@@ -807,6 +807,11 @@ function extract(text, file) {
       // a method declaration after its return type or keyword, void onDismissed(int d) { ... } or
       // fun onClick(v: View) { ... }, is not a callback passed to a widget
       if (code[at] === "(" && !/[:=]/.test(m[0]) && /[\w$>?\]]\s+$/.test(code.slice(Math.max(0, m.index - 40), m.index))) return;
+      // import androidx.compose.ui.semantics.onClick, or { action in ... }: a name with no value after it
+      if(!/[:=]/.test(m[0]) && /[A-Za-z_]/.test(code[at])) {
+        return;
+      }
+
       if (m[1] === "clickable" || m[1] === "onLongClick") {
         // #1555: clickable is the Modifier call (Modifier.clickable { ... }), not a plain name like a Boolean parameter
         if (m[1] === "clickable" && !/\.\s*$/.test(code.slice(Math.max(0, m.index - 20), m.index))) return;
