@@ -1119,6 +1119,14 @@ function extract(text, file) {
       if(p) add("route", p[1], m.index);
     }, markup);
   };
+  // TanStack Router: export const Route = createFileRoute("/posts/$postId")({ ... })
+  if(stack === "js") {
+    each(/(?<![\w$.])(?:createFileRoute|createLazyFileRoute)\s*\(\s*(["'`])([^"'`\s]*)\1(?=\s*[,)])/, (m) => {
+      if(!inJsOpaque(m.index)) {
+        add("route", m[2], m.index);
+      }
+    });
+  }
   tagRoutes(/<Route\b(?=[\s/>])/, "path");
   tagRoutes(/<[A-Za-z_$][\w$]*\.Screen(?=[\s/>])/, "name");
   // Nested JSX can put earlier spans after later ones, and link spans can overlap.

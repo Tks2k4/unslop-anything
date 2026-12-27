@@ -393,6 +393,13 @@ test("record reads where a form posts as a link", () => {
   assert.ok(Date.now() - started < 2000, "hostile form actions should not stall record");
 });
 
+test("record reads the path of a TanStack file route", () => {
+  assert.deepStrictEqual(values('export const Route = createFileRoute("/posts/$postId")({ component: Post });', "posts.$postId.tsx"), ["route /posts/$postId"]);
+  assert.deepStrictEqual(values("export const Route = createLazyFileRoute('/_app/about')({ component: About });", "about.lazy.tsx"), ["route /_app/about"]);
+  assert.deepStrictEqual(values("const make = (path) => createFileRoute(path)({});", "make.ts"), []);
+  assert.deepStrictEqual(values("const example = 'createFileRoute(\"/example\")';", "docs.ts"), []);
+});
+
 test("record reads router calls without picking up ordinary push and replace calls (issue #1279)", () => {
   const source = [
     'name.replace("-", "_");',
