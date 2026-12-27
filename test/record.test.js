@@ -66,9 +66,11 @@ const mail = () => Linking.openURL('mailto:hi@a.com');
 const terms = async () => { await WebBrowser.openBrowserAsync("https://a.com/terms", { controlsColor }); };
 const user = () => Linking.openURL(\`https://a.com/\${id}\`);
 const other = () => Linking.openURL("https://a.com/" + id);
+const book = () => Linking?.openURL("https://a.com/o'reilly");
+const example = "Linking.openURL('https://a.com/example')";
 `;
 
-  assert.deepStrictEqual(values(src, "links.ts"), ["link https://a.com/help", "link https://a.com/terms", "link mailto:hi@a.com"]);
+  assert.deepStrictEqual(values(src, "links.ts"), ["link https://a.com/help", "link https://a.com/o'reilly", "link https://a.com/terms", "link mailto:hi@a.com"]);
 });
 
 test("record reads location.href assignments in a script", () => {
