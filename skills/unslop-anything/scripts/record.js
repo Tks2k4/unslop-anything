@@ -1117,21 +1117,6 @@ function extract(text, file) {
     each(/(?<![\w:.-])(?:(?:v-bind:|:)(?:action|formAction|formaction)|\[(?:attr\.)?(?:action|formaction)\])\s*=\s*(?:"\s*'([^'\s{}#][^'\s{}]*)'\s*"|'\s*"([^"\s{}#][^"\s{}]*)"\s*')/, (m) => add("link", m[1] ?? m[2], m.index));
   }
 
-  // React runs a function from <form action={createPost}> and <button formAction={remove}>;
-  // on other components an action is often an element
-  if(stack === "js") {
-    each(/(?<![\w:.-])(action|formAction)\s*=\s*(?=\{\s*[A-Za-z_$(])/, (m) => {
-      if(m[1] === "action" && !/<[Ff]orm\s[^<]*$/.test(code.slice(Math.max(0, m.index - 500), m.index))) {
-        return;
-      }
-
-      const name = callee((valueAfter(code, m.index + m[0].length) ?? "").trim());
-      if(name && !/^(?:undefined|null)$/.test(name)) {
-        add("handler", `${m[1]} ${name}`, m.index);
-      }
-    });
-  }
-
   if (stack === "web" || stack === "js") {
     each(/(?<![\w:.-])id\s*=\s*(?:(["'`])([^"'`\s{}$]+)\1|\{\s*(["'`])([^"'`\s{}$]+)\3\s*\})/, (m) => add("id", m[2] ?? m[4], m.index));
     each(/(?<![\w:.-])(?:(?:v-bind:|:)id|\[(?:attr\.)?id\])\s*=\s*(?:"\s*'([^'\s{}$]+)'\s*"|'\s*"([^"\s{}$]+)"\s*')/, (m) => add("id", m[1] ?? m[2], m.index));
@@ -1181,6 +1166,22 @@ function extract(text, file) {
       add("link", m[1], m.index);
     });
   }
+  // React runs a function from <form action={createPost}> and <button formAction={remove}>;
+  // on other components an action is often an element
+  if(js) {
+    each(/(?<![\w:.-])(action|formAction)\s*=\s*(?=\{\s*[A-Za-z_$(])/, (m) => {
+      const onForm = m[1] !== "action" || /<[Ff]orm\s[^<]*$/.test(code.slice(Math.max(0, m.index - 2000), m.index));
+      if(!onForm || inJsOpaque(m.index)) {
+        return;
+      }
+
+      const name = callee((valueAfter(code, m.index + m[0].length) ?? "").trim().replace(FLAG, ""));
+      if(name && !/^(?:undefined|null)$/.test(name)) {
+        add("handler", `${m[1]} ${name}`, m.index);
+      }
+    });
+  }
+
   if (stack === "web" || stack === "js") {
     // no prototype, so `constructor=x` or `toString=x` is not read as a kind
     const kinds = Object.assign(Object.create(null), { href: "link", action: "link", formaction: "link", id: "id" });

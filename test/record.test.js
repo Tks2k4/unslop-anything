@@ -45,12 +45,14 @@ test("record reads the function a React form action calls", () => {
   const src = `export const Page = () => (
   <form className="p-4" action={createPost}>
     <button formAction={async (data) => { await removePost(data); }}>Remove</button>
+    <button formAction={busy ? undefined : publish}>Publish</button>
     <Card action={menu} />
     <Form method="post" action="/login" />
   </form>
-);`;
+);
+const example = "<form action={old}>";`;
 
-  assert.deepStrictEqual(values(src, "page.tsx"), ["handler action createPost", "handler formAction removePost", "link /login"]);
+  assert.deepStrictEqual(values(src, "page.tsx"), ["handler action createPost", "handler formAction publish", "handler formAction removePost", "link /login"]);
 });
 
 test("record reads href on JSX tags but ignores examples in JavaScript strings", () => {
