@@ -63,6 +63,27 @@ function withoutParens(body) {
 // the conditions before the last && of a handler, canEdit && save(); a condition stays on one line
 const GUARD = /^(?:(?:"[^"\n]*"|'[^'\n]*'|[^\n;{}?,()[\]=!<>&|"'`]|\([^()\n]*\)|\[[^[\]\n]*\]|\?\.|[=!<>]=+(?!=)|[!<>](?!=))+?(?:\n\s*)?&&\s*(?!\s))+(?=[A-Za-z_$(])/;
 
+// setTimeout(() => save(), 100) and startTransition(async () => { await save() }) only say when it runs
+function deferredWork(body) {
+  const lead = /^(?:(?:React|ReactDOM|window)\s*\.\s*)?(?:startTransition|flushSync|setTimeout|requestAnimationFrame|queueMicrotask)\s*(\(\s*(?:async\s*)?(?:\(\s*(?:[A-Za-z_$][\w$]*\s*)?\)|[A-Za-z_$][\w$]*)\s*=>\s*\{?\s*)(?=[A-Za-z_$])/.exec(body);
+  if(!lead) {
+    return body;
+  }
+
+  const end = closeParen(body, lead[0].length - lead[1].length);
+  if(end === -1) {
+    return body.slice(lead[0].length);
+  }
+
+  // without the closing parenthesis and the delay before it
+  const work = body.slice(lead[0].length, end - 1);
+  if(lead[1].includes("{")) {
+    return work.slice(0, work.lastIndexOf("}"));
+  }
+
+  return work.replace(/,\s*[\w$.]+(?:\([^()]*\))?$/, "");
+}
+
 function callee(expression) {
   let body = expression
     .trim()
@@ -94,6 +115,7 @@ function callee(expression) {
       .replace(/^(?:(?:await|return|void|try)\s+|try[?!]\s*)+/, "")
       .replace(/^Task(?:\.detached)?\s*(?:\([^()]*\))?\s*\{\s*/, "");
     body = pastSwiftCondition(body);
+    body = deferredWork(body);
   }
   // #1555: a conditional body names the call inside it, not the if: { if (enabled) { vm.open() } }
   while (/^if\s*\(/.test(body)) {

@@ -580,6 +580,20 @@ test("record ignores Angular-looking text inside a regex literal (issue #1801)",
   assert.deepStrictEqual(values("const pattern = /{ redirectTo: 'orders' }/;", "app.routes.ts"), []);
 });
 
+test("record names the work a handler puts off", () => {
+  const handler = (body) => values(`const a = <button onClick={() => ${body}}>x</button>;`, "Bar.tsx");
+
+  assert.deepStrictEqual(handler("setTimeout(() => inputRef.current?.focus(), 100)"), ["handler onClick inputRef.current.focus"]);
+  assert.deepStrictEqual(handler("{ startTransition(async () => {\n    const res = await save(id);\n  }); }"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("requestAnimationFrame(() => { open(); })"), ["handler onClick open"]);
+  assert.deepStrictEqual(handler("requestAnimationFrame((time) => draw(time))"), ["handler onClick draw"]);
+  assert.deepStrictEqual(handler("setTimeout(() => ready && (save()), 100)"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("setTimeout(() => ready && (save()), delay())"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("setTimeout(() => { return (save()); }, delay())"), ["handler onClick save"]);
+  assert.deepStrictEqual(handler("setTimeout(close, 100)"), ["handler onClick setTimeout"]);
+  assert.deepStrictEqual(handler("setTimeout(() => {}, 100)"), ["handler onClick setTimeout"]);
+});
+
 test("record names the handler of a Lit event binding", () => {
   const src = "const view = html`<button @click=${this._save}>Save</button>\n" +
     '<x-menu @item-picked="${(e) => this.pick(e.detail)}"></x-menu>\n' +
