@@ -933,9 +933,10 @@ test("record reads the action of a SwiftUI gesture given as perform", () => {
 Text("b").onTapGesture(count: 2, perform: vm.like)
 Text("c").onLongPressGesture(minimumDuration: 1, perform: { vm.remove() })
 Text("d").onTapGesture(count: 2) { zoom() }
+Text("e").onTapGesture(count: [Mode.perform: taps][mode] ?? 2, perform: share)
 `;
 
-  assert.deepStrictEqual(values(src, "Bar.swift"), ["handler onLongPressGesture vm.remove", "handler onTapGesture open", "handler onTapGesture vm.like", "handler onTapGesture zoom"]);
+  assert.deepStrictEqual(values(src, "Bar.swift"), ["handler onLongPressGesture vm.remove", "handler onTapGesture open", "handler onTapGesture share", "handler onTapGesture vm.like", "handler onTapGesture zoom"]);
 });
 
 test("record reads native handlers, test tags and routes", () => {
