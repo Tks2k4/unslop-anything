@@ -47,6 +47,39 @@ test("the DOM probe leaves a link inside a sentence out of small targets (issue 
   assert.deepStrictEqual(require(probePath)().small, ["OK 30x19"]);
 });
 
+test("the DOM probe knows the default name of a submit or reset input", (t) => {
+  const control = (tagName, attrs, props) => ({
+    tagName,
+    getAttribute: (key) => attrs[key] ?? null,
+    getBoundingClientRect: () => ({ width: 90, height: 40, right: 90 }),
+    querySelectorAll: () => [],
+    outerHTML: `<${tagName.toLowerCase()} id=${attrs.id}>`,
+    textContent: "",
+    value: "",
+    ...props,
+  });
+  const controls = [
+    control("INPUT", { id: "submit", type: "submit" }),
+    control("INPUT", { id: "reset", type: "reset" }),
+    control("INPUT", { id: "empty", type: "submit", value: "" }),
+    control("INPUT", { id: "button", type: "button" }),
+  ];
+  globalThis.getComputedStyle = () => ({});
+  globalThis.document = {
+    querySelector: () => null,
+    getElementById: () => null,
+    documentElement: { scrollWidth: 0 },
+    body: { querySelectorAll: (selector) => selector.startsWith("button,") ? controls : [] },
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  t.after(() => {
+    delete globalThis.getComputedStyle;
+    delete globalThis.document;
+  });
+
+  assert.deepStrictEqual(require(probePath)().noName, ["<input id=empty>", "<input id=button>"]);
+});
+
 test("the DOM probe measures an open aria-modal dialog instead of the page behind it", (t) => {
   const area = (controls, visibility = "visible") => ({
     tagName: "DIV",
