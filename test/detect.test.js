@@ -4917,6 +4917,15 @@ test("clickable-div reads a clickable FAST card", () => {
   assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
 });
 
+test("clickable-div reads a clickable Card.Root", () => {
+  const rulesFor = (src) => scanSource(src, "Home.tsx", { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<Card.Root onClick={go}>Inbox</Card.Root>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<Card.Root>Inbox</Card.Root>\n"), []);
+  assert.deepStrictEqual(rulesFor('<Card.Root as="button" onClick={go}>Inbox</Card.Root>\n'), []);
+  assert.deepStrictEqual(rulesFor('<Card.Root as="a" href="/inbox" onClick={go}>Inbox</Card.Root>\n'), []);
+  assert.deepStrictEqual(rulesFor("<Card.Body onClick={go}>Inbox</Card.Body>\n"), ["clickable-div"]);
+});
+
 test("clickable-div reads a dotted sub-component with a handler", () => {
   const rulesFor = (src) => scanSource(src, "List.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<List.Item onClick={() => open(id)}>Open</List.Item>\n"), ["clickable-div"]);
