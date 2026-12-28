@@ -953,6 +953,10 @@ function extract(text, file) {
   // The string must be the whole URL, so "/users/" + id records nothing, and
   // another object's visit is not Turbolinks'.
   each(/(?<![\w$.]|\.\s+)(?:window\s*\.\s*)?Turbolinks\s*\.\s*visit\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  // Barba.js moves the page with barba.go("/about").
+  // The string must be the whole URL, so "/users/" + id records nothing, and
+  // another object's go is not Barba's.
+  each(/(?<![\w$.]|\.\s+)barba\s*\.\s*go\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
   each(/(?<![\w$.]|\.\s+)(?:navigate|redirect)\s*\(\s*\{\s*(?:to|pathname)\s*:\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   // React Navigation also takes StackActions.push("Order"), navigation.popTo("Cart") and <Link screen="Help">
   if(stack === "js") {
