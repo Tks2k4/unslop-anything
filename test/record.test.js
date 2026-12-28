@@ -500,6 +500,16 @@ test("record reads htmx attributes as links (issue #1755)", () => {
   assert.deepStrictEqual(values('<a href="/orders">x</a>\n', "a.html"), ["link /orders"]);
 });
 
+test("record reads the actions of a Stimulus controller", () => {
+  assert.deepStrictEqual(values(`<button data-action="click->cart#add">Add</button>
+<input data-action="input->filter#run keydown.esc->filter#clear:prevent">
+<button data-action="play">Play</button>`, "cart.html"), [
+    "handler data-action click->cart#add", "handler data-action input->filter#run", "handler data-action keydown.esc->filter#clear:prevent",
+  ]);
+  assert.deepStrictEqual(values(`<%= f.submit "Copy", data: { controller: "clipboard", action: "clipboard#copy" } %>
+<%= form_with url: x, action: "create" do %><% end %>`, "copy.html.erb"), ["handler data-action clipboard#copy"]);
+});
+
 test("record names the call inside a loop", () => {
   const handler = (body) => values(`const a = <button onClick={async () => { ${body} }}>x</button>;`, "Bar.tsx");
 

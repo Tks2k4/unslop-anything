@@ -1265,6 +1265,18 @@ function extract(text, file) {
     });
   }
 
+  // Stimulus runs data-action="click->cart#add"; a Rails helper takes it as data: { action: "cart#add" }
+  if(stack === "web") {
+    const stimulus = (m) => {
+      for(const [action] of m[2].matchAll(/(?<!\S)(?:[\w:.@+-]+->)?[\w-]+#[\w$]+(?::[!\w]+)*(?!\S)/g)) {
+        add("handler", `data-action ${action}`, m.index);
+      }
+    };
+    each(/(?<![\w:.-])data-action\s*=\s*(["'])([^"']*)\1/, stimulus);
+    if(/\.erb$/i.test(file)) {
+      each(/(?<![\w:.-])(?:action:|:action\s*=>|["']data-action["']\s*(?:=>|:))\s*(["'])([^"'\n]*)\1/, stimulus);
+    }
+  }
   each(/(?<![\w-])(?:data-testid|data-test-id|data-test|data-cy|data-qa|data-e2e|testID|testId)\s*=\s*(?:(["'`])([^"'`]+)\1|\{\s*(["'`])([^"'`]+)\3\s*\})/, (m) => add("testid", m[2] ?? m[4], m.index));
   each(/(?<![\w-])(?:v-bind:|:)(?:data-testid|data-test-id|data-test|data-cy|data-qa|data-e2e|testID|testId)\s*=\s*(?:"\s*'([^'\n]+)'\s*"|'\s*"([^"\n]+)"\s*')/, (m) => add("testid", m[1] ?? m[2], m.index));
   each(/(?<![\w-])\[attr\.(?:data-testid|data-test-id|data-test|data-cy|data-qa|data-e2e)\]\s*=\s*(?:"\s*'([^'\n]+)'\s*"|'\s*"([^"\n]+)"\s*')/, (m) => add("testid", m[1] ?? m[2], m.index));
