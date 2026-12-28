@@ -818,8 +818,8 @@ function extract(text, file) {
   // the path is new URL's first argument and must be the whole of it, so a variable or
   // "/account/" + id records nothing, and another object's redirect is still not read
   each(/(?<![\w$.])NextResponse\s*\.\s*(?:redirect|rewrite)\s*\(\s*new\s+URL\s*\(\s*["'`](\/[^"'`\s]*)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  each(/(?<![\w$.])(?:window\.)?location\s*\.\s*(?:assign|replace)\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
-  each(/(?<![\w$.])(?:window\.)?location\s*=(?!=)\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  each(/(?<![\w$.])(?:(?:window|document)\s*\.\s*)?location\s*\.\s*(?:assign|replace)\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  each(/(?<![\w$.])(?:(?:window|document)\s*\.\s*)?location\s*=(?!=)\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   // in markup the href pattern above already reads it; in a script that one only counts on a JSX tag
   if(stack === "js") {
     each(/(?<![\w$.]|\.\s+)(?:(?:window|document|globalThis)\s*\.\s*)?location\s*\.\s*href\s*=(?!=)\s*(["'`])([^"'`\s]+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
