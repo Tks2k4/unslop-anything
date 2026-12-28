@@ -935,6 +935,11 @@ function extract(text, file) {
   each(/(?<![\w:-])\[routerLink\]\s*=\s*(?:"\s*'([^'\s{}]+)'\s*"|'\s*"([^"\s{}]+)"\s*')/, (m) => add("link", m[1] ?? m[2], m.index));
   each(/(?:\b(?:navigate|navigateByUrl|navigateTo|createUrlTree)|(?<![\w$])(?:\$?\w*[Rr]outer|navigation|history)\s*\??\.\s*(?:push|replace))\s*\(\s*\[?\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   each(/(?<![\w$.]|\.\s+)(?:navigate|redirect)\s*\(\s*\{\s*(?:to|pathname)\s*:\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  // React Navigation also takes StackActions.push("Order"), navigation.popTo("Cart") and <Link screen="Help">
+  if(stack === "js") {
+    each(/(?<![\w$.])(?:(?:Stack|Tab|Drawer)Actions\s*\.\s*(?:push|replace|popTo|jumpTo)|navigation\s*\??\.\s*(?:popTo|jumpTo|replaceParams))\s*\(\s*(["'`])([^"'`\s$]+)\1(?=\s*[,)])/, (m) => add("link", m[2], m.index));
+    each(/<(?:Link|Button)\s(?:[^<>"'{}]|"[^"\n]*"|\{[^{}]*\}){0,300}?(?<![\w:.-])screen\s*=\s*(?:\{\s*)?(["'])([^"'\n]+)\1/, (m) => add("link", m[2], m.index));
+  }
   // #1768: SvelteKit's redirect(303, "/login") passes the status first, and Next.js also has permanentRedirect.
   // A member call is not one even with a space after the dot (res. redirect), and the path must be the
   // whole argument, so "/account/" + id records no prefix. #1795: a typed route cast, "/login" as Route, still is one.

@@ -1377,6 +1377,16 @@ test("record keeps a Swift action that opens with a capture list", () => {
   assert.deepStrictEqual(action("Task { @MainActor [weak vm] in\n  try await vm?.save()\n}"), ["handler action vm.save"]);
 });
 
+test("record reads the actions React Navigation dispatches", () => {
+  assert.deepStrictEqual(values(`navigation.dispatch(StackActions.push("Order", { id }));
+navigation.dispatch(StackActions.replace('Home'));
+navigation.dispatch(TabActions.jumpTo("Feed"));
+navigation.popTo("Cart");
+navigation.dispatch(StackActions.pop(2));
+navigation.dispatch(StackActions.push(name));
+const a = <Link screen="Help" params={{ id: 1 }}>Help</Link>;`, "Menu.tsx"), ["link Cart", "link Feed", "link Help", "link Home", "link Order"]);
+});
+
 test("record names the call in a Compose lambda that names its parameter", () => {
   const src = `Switch(checked = on, onCheckedChange = { checked -> vm.setOn(checked) })
 TextField(value = name, onValueChange = { text: String -> vm.rename(text) })
