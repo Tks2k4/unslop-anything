@@ -974,9 +974,10 @@ function extract(text, file) {
     each(/<(?:Link|Button)\s(?:[^<>"'{}]|"[^"\n]*"|\{[^{}]*\}){0,300}?(?<![\w:.-])screen\s*=\s*(?:\{\s*)?(["'])([^"'\n]+)\1/, (m) => add("link", m[2], m.index));
   }
   // #1768: SvelteKit's redirect(303, "/login") passes the status first, and Next.js also has permanentRedirect.
+  // Remix's redirectDocument is the same call with a full document navigation.
   // A member call is not one even with a space after the dot (res. redirect), and the path must be the
   // whole argument, so "/account/" + id records no prefix. #1795: a typed route cast, "/login" as Route, still is one.
-  each(/(?<![\w$.]|\.\s+)(?:redirect|permanentRedirect)\s*\(\s*(?:\d{3}\s*,\s*)?["'`](\/[^"'`\s]*)["'`](?=\s*(?:(?:as|satisfies)\s+[\w$]+(?:\.[\w$]+)*(?:\s*<(?:[^<>()]|<[^<>()]*>)*>)?\s*)?[,)])/, (m) => add("link", m[1], m.index));
+  each(/(?<![\w$.]|\.\s+)(?:redirect|permanentRedirect|redirectDocument)\s*\(\s*(?:\d{3}\s*,\s*)?["'`](\/[^"'`\s]*)["'`](?=\s*(?:(?:as|satisfies)\s+[\w$]+(?:\.[\w$]+)*(?:\s*<(?:[^<>()]|<[^<>()]*>)*>)?\s*)?[,)])/, (m) => add("link", m[1], m.index));
   // Astro.redirect("/login") is a member call, so the redirect pattern above skips it on purpose
   // (res.redirect is Express). The path must be the whole argument.
   each(/(?<![\w$.]|\.\s+)Astro\s*\.\s*redirect\s*\(\s*["'`](\/[^"'`\s]*)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
