@@ -780,8 +780,8 @@ function extract(text, file) {
     if (stack === "js" && m[0].startsWith("href")) jsxHrefs.set(m.index, url);
     else add("link", url, m.index);
   };
-  each(/(?<![\w:-])(?:href|to|routerLink|:href|:to|v-bind:href|v-bind:to)\s*=\s*(?:(["'`])([^"'`\s{}]+)\1|\{\s*(["'`])([^"'`\s{}]+)\3(?!\s*[+.]))/, (m) => addHref(m, m[2] ?? m[4]));
-  each(/(?<![\w:-])(?:(?:v-bind:|:)(?:href|to)|\[(?:attr\.)?href\])\s*=\s*(?:"\s*'([^'\s{}]+)'\s*"|'\s*"([^"\s{}]+)"\s*')/, (m) => add("link", m[1] ?? m[2], m.index));
+  each(/(?<![\w:-])(?:href|to|routerLink|:href|:to|v-bind:href|v-bind:to|x-bind:href|x-bind:to)\s*=\s*(?:(["'`])([^"'`\s{}]+)\1|\{\s*(["'`])([^"'`\s{}]+)\3(?!\s*[+.]))/, (m) => addHref(m, m[2] ?? m[4]));
+  each(/(?<![\w:-])(?:(?:v-bind:|x-bind:|:)(?:href|to)|\[(?:attr\.)?href\])\s*=\s*(?:"\s*'([^'\s{}]+)'\s*"|'\s*"([^"\s{}]+)"\s*')/, (m) => add("link", m[1] ?? m[2], m.index));
   // a phone number or a file name can hold a space: href="tel:+1 555 123 4567", href="/My CV.pdf"
   if (stack === "js" || stack === "web") {
     each(/(?<![\w:.-])href\s*=\s*(?:"([^"`<>{}\n]+)"|'([^'`<>{}\n]+)'|\{\s*(?:"([^"`<>{}\n]+)"|'([^'`<>{}\n]+)')\s*\})/, (m) => {
