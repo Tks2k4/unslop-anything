@@ -1263,6 +1263,15 @@ test("record reads Ionic navigateForward as a link", () => {
   assert.deepStrictEqual(links('nav.navigateForward("/users/" + id);\n', "nav.ts"), []);
 });
 
+test("record reads shell.openExternal as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('shell.openExternal("https://a.com/docs");\n', "main.js"), ["https://a.com/docs"]);
+  assert.deepStrictEqual(links('require("electron").shell.openExternal("https://a.com/help");\n', "main.js"), ["https://a.com/help"]);
+  assert.deepStrictEqual(links('openExternal("https://a.com/x");\n', "main.js"), []);
+  assert.deepStrictEqual(links('shell.openExternal("https://a.com/" + id);\n', "main.js"), []);
+  assert.deepStrictEqual(links('shell.openPath("/tmp");\n', "main.js"), []);
+});
+
 test("record reads Nuxt's navigateTo and SvelteKit's goto as links", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('const go = () => navigateTo("/checkout");\n', "pages/cart.vue"), ["/checkout"]);
