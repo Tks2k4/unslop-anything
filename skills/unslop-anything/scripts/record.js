@@ -923,6 +923,10 @@ function extract(text, file) {
       each(/(?<![\w:.-])(?:turbo_frame:|["']?turbo-frame["']?\s*(?::|=>))\s*(?::([a-z_]\w*)|(["'])([\w:.-]+)\2)/, (m) => add("link", `turbo-frame ${m[1] ?? m[3]}`, m.index));
     }
   }
+  // htmx.ajax("GET", "/users") names the same endpoint as hx-get="/users".
+  // The URL must be the whole argument, so "/users/" + id records nothing, and
+  // another object's ajax is not htmx's.
+  each(/(?<![\w$.]|\.\s+)htmx\s*\.\s*ajax\s*\(\s*["'`](?:get|post|put|patch|delete)["'`]\s*,\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/i, (m) => add("link", m[1], m.index));
   // a bound [routerLink] value starting with `[` is Angular's array form, read below (issue #1623)
   each(/(?<![\w:-])\[routerLink\]\s*=\s*(?:(["'`])([^"'`\s{}[][^"'`\s{}]*)\1|\{\s*(["'`])([^"'`\s{}[][^"'`\s{}]*)\3(?!\s*[+.]))/, (m) => add("link", m[2] ?? m[4], m.index));
   // Phoenix writes a checked path, navigate={~p"/orders"}, and binds an input to a form, field={@form[:email]}
