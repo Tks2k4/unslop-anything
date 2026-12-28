@@ -4664,6 +4664,18 @@ test("clickable-div reads a clickable MUI Avatar", () => {
   assert.deepStrictEqual(rulesFor("<ListItemButton onClick={go}>x</ListItemButton>\n"), []);
 });
 
+test("clickable-div reads a clickable MUI ListItem", () => {
+  const rulesFor = (src) => scanSource(src, "Nav.tsx", { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<ListItem onClick={go}>Inbox</ListItem>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<ListItem>Inbox</ListItem>\n"), []);
+  // ListItemButton stays a real control, and the v4 button prop still makes ListItem one.
+  assert.deepStrictEqual(rulesFor("<ListItemButton onClick={go}>Inbox</ListItemButton>\n"), []);
+  assert.deepStrictEqual(rulesFor("<ListItem button onClick={go}>Inbox</ListItem>\n"), []);
+  assert.deepStrictEqual(rulesFor('<ListItem component="button" onClick={go}>Inbox</ListItem>\n'), []);
+  assert.deepStrictEqual(rulesFor('<ListItem component="a" href="/inbox" onClick={go}>Inbox</ListItem>\n'), []);
+  assert.deepStrictEqual(rulesFor('<ListItem component="div" onClick={go}>Inbox</ListItem>\n'), ["clickable-div"]);
+});
+
 test("clickable-div reads a dotted sub-component with a handler", () => {
   const rulesFor = (src) => scanSource(src, "List.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<List.Item onClick={() => open(id)}>Open</List.Item>\n"), ["clickable-div"]);
