@@ -1118,6 +1118,11 @@ function extract(text, file) {
     each(/(?<![\w:.-])(?:(?:v-bind:|:)(?:action|formAction|formaction)|\[(?:attr\.)?(?:action|formaction)\])\s*=\s*(?:"\s*'([^'\s{}#][^'\s{}]*)'\s*"|'\s*"([^"\s{}#][^"\s{}]*)"\s*')/, (m) => add("link", m[1] ?? m[2], m.index));
   }
 
+  // <button data-bs-target="#cart"> and <button popovertarget="cart"> open the element with that id
+  if(stack === "web" || stack === "js") {
+    each(/(?<![\w:.-])(?:data-(?:bs-)?target\s*=\s*(["'])(#[\w:.-]+)\1|(?:popover[tT]arget|command[fF]or)\s*=\s*(?:\{\s*)?(["'])([\w:.-]+)\3)/, (m) => add("link", m[2] ?? `#${m[4]}`, m.index));
+  }
+
   if (stack === "web" || stack === "js") {
     each(/(?<![\w:.-])id\s*=\s*(?:(["'`])([^"'`\s{}$]+)\1|\{\s*(["'`])([^"'`\s{}$]+)\3\s*\})/, (m) => add("id", m[2] ?? m[4], m.index));
     each(/(?<![\w:.-])(?:(?:v-bind:|:)id|\[(?:attr\.)?id\])\s*=\s*(?:"\s*'([^'\s{}$]+)'\s*"|'\s*"([^"\s{}$]+)"\s*')/, (m) => add("id", m[1] ?? m[2], m.index));
