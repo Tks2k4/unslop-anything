@@ -167,6 +167,18 @@ test("record does not guess destinations from competing link keys or later gener
   assert.deepStrictEqual(values(vue, "Nav.vue"), []);
 });
 
+test("record reads the dialogs and sheets Flutter opens", () => {
+  assert.deepStrictEqual(values(`void ask(BuildContext context) {
+  showDialog(context: context, builder: (_) => const DeleteDialog());
+  showDialog<bool>(context: context, barrierDismissible: false, builder: (context) {
+    return LeaveDialog(order: order);
+  });
+  showModalBottomSheet<void>(context: context, builder: (c) => FilterSheet(filter: f));
+  showDialog(context: context, builder: (_) => AlertDialog(title: t));
+  showDialog(context: context, builder: build);
+}`, "ask.dart"), ["link DeleteDialog", "link FilterSheet", "link LeaveDialog"]);
+});
+
 test("record reads the object form of router.navigate and navigation.navigate", () => {
   const ts = `router.navigate({ pathname: "/user/[id]", params: { id } });
 router.navigate({ to: "/plans" });

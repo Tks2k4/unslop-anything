@@ -865,6 +865,12 @@ function extract(text, file) {
     });
     // url_launcher opens a page with launchUrl(Uri.parse('https://...')) or launchUrlString('https://...')
     each(/(?<![\w$])(?:launchUrl\s*\(\s*Uri\s*\.\s*parse|launchUrlString)\s*\(\s*(?:"([^"\s$\\]+)"|'([^'\s$\\]+)')(?=\s*[,)](?!\s*\.))/, (m) => add("link", m[1] ?? m[2], m.index));
+    // showDialog(builder: (_) => const DeleteDialog()); Flutter's own widgets name no screen
+    each(/\bshow(?:Adaptive|Cupertino|General)?(?:Dialog|ModalBottomSheet|ModalPopup|BottomSheet)\s*(?:<[^()]{0,80}>\s*)?\((?:[^(){}]|\([^()]*\)){0,300}?\b(?:builder|pageBuilder)\s*:\s*\([^()]*\)\s*(?:=>|\{\s*return\b)\s*(?:const\s+)?([A-Z]\w*)\s*\(/, (m) => {
+      if(!/^(?:(?:Alert|Simple|CupertinoAlert)?Dialog|CupertinoActionSheet|Scaffold|SafeArea|Material|Theme|\w*Builder|(?:Will)?PopScope|\w*Provider|ProviderScope|Consumer|Column|Row|Stack|Center|Align|Padding|Container|SizedBox|Wrap|ListView|DraggableScrollableSheet|FractionallySizedBox)$/.test(m[1])) {
+        add("link", m[1], m.index);
+      }
+    });
     // #1769: GetX navigates by route name with Get.toNamed, offNamed, offAllNamed and offAndToNamed;
     // Get.to(SettingsPage()) takes a widget and names no route. Another object's Get (x.Get, x. Get) is not
     // GetX's; the string must be the whole argument ('/a' '/b' is one concatenated path) and a `$`
