@@ -937,6 +937,10 @@ function extract(text, file) {
   // an expression like "base + '/edit'" is not
   each(/(?<![\w:-])\[routerLink\]\s*=\s*(?:"\s*'([^'\s{}]+)'\s*"|'\s*"([^"\s{}]+)"\s*')/, (m) => add("link", m[1] ?? m[2], m.index));
   each(/(?:\b(?:navigate|navigateByUrl|navigateTo|createUrlTree)|(?<![\w$])(?:\$?\w*[Rr]outer|navigation|history)\s*\??\.\s*(?:push|replace))\s*\(\s*\[?\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  // Inertia visits a page with router.visit, Inertia.visit and this.$inertia.visit.
+  // The string must be the whole URL, so "/users/" + id records nothing, and
+  // another object's visit (supervisor.visit) is not Inertia's.
+  each(/(?<![\w$.]|\.\s+)(?:router|Inertia|(?:this\s*\.\s*)?\$inertia)\s*\.\s*visit\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
   each(/(?<![\w$.]|\.\s+)(?:navigate|redirect)\s*\(\s*\{\s*(?:to|pathname)\s*:\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   // React Navigation also takes StackActions.push("Order"), navigation.popTo("Cart") and <Link screen="Help">
   if(stack === "js") {
