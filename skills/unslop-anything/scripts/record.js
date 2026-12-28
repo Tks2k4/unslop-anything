@@ -957,6 +957,10 @@ function extract(text, file) {
   // The string must be the whole URL, so "/users/" + id records nothing, and
   // another object's go is not Barba's.
   each(/(?<![\w$.]|\.\s+)barba\s*\.\s*go\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  // jQuery-pjax loads a page with $.pjax({ url: "/users" }).
+  // The string must be the whole URL, so "/users/" + id records nothing, and
+  // another object's pjax is not jQuery's.
+  each(/(?<![\w$.]|\.\s+)\$\s*\.\s*pjax\s*\(\s*\{(?:[^{}]*?,\s*)*\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
   each(/(?<![\w$.]|\.\s+)(?:navigate|redirect)\s*\(\s*\{\s*(?:to|pathname)\s*:\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   // React Navigation also takes StackActions.push("Order"), navigation.popTo("Cart") and <Link screen="Help">
   if(stack === "js") {
