@@ -4676,6 +4676,18 @@ test("clickable-div reads a clickable MUI ListItem", () => {
   assert.deepStrictEqual(rulesFor('<ListItem component="div" onClick={go}>Inbox</ListItem>\n'), ["clickable-div"]);
 });
 
+test("clickable-div reads a clickable Ionic item", () => {
+  const rulesFor = (src, file = "Menu.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<IonItem onClick={go}>Inbox</IonItem>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<IonItem>Inbox</IonItem>\n"), []);
+  assert.deepStrictEqual(rulesFor("<IonItem button onClick={go}>Inbox</IonItem>\n"), []);
+  assert.deepStrictEqual(rulesFor('<IonItem href="/inbox" onClick={go}>Inbox</IonItem>\n'), []);
+  assert.deepStrictEqual(rulesFor('<IonItem routerLink="/inbox" onClick={go}>Inbox</IonItem>\n'), []);
+  assert.deepStrictEqual(rulesFor('<ion-item @click="go">Inbox</ion-item>\n', "menu.vue"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<ion-item button @click="go">Inbox</ion-item>\n', "menu.vue"), []);
+  assert.deepStrictEqual(rulesFor('<ion-item href="/inbox" @click="go">Inbox</ion-item>\n', "menu.vue"), []);
+});
+
 test("clickable-div reads a dotted sub-component with a handler", () => {
   const rulesFor = (src) => scanSource(src, "List.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<List.Item onClick={() => open(id)}>Open</List.Item>\n"), ["clickable-div"]);
