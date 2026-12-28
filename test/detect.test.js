@@ -4887,6 +4887,16 @@ test("clickable-div reads a clickable TDesign card", () => {
   assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
 });
 
+test("clickable-div reads a clickable PrimeVue card", () => {
+  const rulesFor = (src, file = "home.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<p-card @click="go">Inbox</p-card>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<p-card>Inbox</p-card>\n"), []);
+  assert.deepStrictEqual(rulesFor("<PCard onClick={go}>Inbox</PCard>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<PCard>Inbox</PCard>\n", "Home.tsx"), []);
+  assert.deepStrictEqual(rulesFor('<p-card-title @click="go">Inbox</p-card-title>\n'), []);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
+});
+
 test("clickable-div reads a dotted sub-component with a handler", () => {
   const rulesFor = (src) => scanSource(src, "List.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<List.Item onClick={() => open(id)}>Open</List.Item>\n"), ["clickable-div"]);
