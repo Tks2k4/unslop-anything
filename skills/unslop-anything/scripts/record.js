@@ -801,6 +801,10 @@ function extract(text, file) {
   // #1767: htmx reads the data- prefixed form too (data-hx-post), which keeps the markup valid HTML;
   // a longer attribute name (x.data-hx-post, x-hx-post) is not htmx's
   each(/(?<![\w:.-])(?:data-)?hx-(?:get|post|put|patch|delete)\s*=\s*(?:(["'`])([^"'`\s{}]+)\1|\{\s*(["'`])([^"'`\s{}]+)\3(?!\s*[+.]))/, (m) => add("link", m[2] ?? m[4], m.index));
+  // htmx.ajax("GET", "/users") names the same endpoint as hx-get="/users".
+  // The URL must be the whole argument, so "/users/" + id records nothing, and
+  // another object's ajax is not htmx's.
+  each(/(?<![\w$.]|\.\s+)htmx\s*\.\s*ajax\s*\(\s*["'`](?:get|post|put|patch|delete)["'`]\s*,\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/i, (m) => add("link", m[1], m.index));
   // a bound [routerLink] value starting with `[` is Angular's array form, read below (issue #1623)
   each(/(?<![\w:-])\[routerLink\]\s*=\s*(?:(["'`])([^"'`\s{}[][^"'`\s{}]*)\1|\{\s*(["'`])([^"'`\s{}[][^"'`\s{}]*)\3(?!\s*[+.]))/, (m) => add("link", m[2] ?? m[4], m.index));
   // #1623: [routerLink]="['/orders', id]" links to its first quoted segment
