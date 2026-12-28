@@ -1436,11 +1436,24 @@ test("record reads Phoenix templates without recording wiring inside their comme
   });
 });
 
+test("record reads the links and fields of a Phoenix template", () => {
+  assert.deepStrictEqual(values(`<.link navigate={~p"/orders"}>Orders</.link>
+<.link patch={~p"/orders/new"}>New</.link>
+<.link href={~p"/help#contact"}>Help</.link>
+<.link navigate="/about">About</.link>
+<.link navigate={~p"/orders/#{order}"}>Computed</.link><.link patch={@back}>Back</.link>
+<.input field={@form[:email]} type="email" />
+<.link href={"/terms"}>Terms</.link>
+<.input field={f[:name]} label="Name" />`, "index.html.heex"), [
+    "link /orders", "link /orders/new", "link /help#contact", "link /about", "link /terms", "field email", "field name",
+  ].sort());
+});
+
 test("record reads the events of a Phoenix template", () => {
   const src = `<.form for={@form} phx-change="validate" phx-submit="save"><.input field={@form[:email]} phx-debounce="blur" /></.form>
 <button phx-click={JS.push("inc")} phx-value-id="1">Add</button><div phx-click-away="close"></div>`;
 
-  assert.deepStrictEqual(values(src, "user.html.heex"), ["handler phx-change validate", "handler phx-click JS.push", "handler phx-click-away close", "handler phx-submit save"]);
+  assert.deepStrictEqual(values(src, "user.html.heex"), ["field email", "handler phx-change validate", "handler phx-click JS.push", "handler phx-click-away close", "handler phx-submit save"]);
 });
 
 test("record --check counts a deleted file and a duplicate that lost one copy", () => {
