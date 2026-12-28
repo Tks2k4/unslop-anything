@@ -1363,6 +1363,17 @@ test("record names the method called after a Dart lookup", () => {
   assert.deepStrictEqual(handler("() => Navigator.pop(context)"), ["handler onPressed Navigator.pop"]);
 });
 
+test("record reads route() in the Vue and React pages of Laravel", () => {
+  assert.deepStrictEqual(values(`<script setup>
+form.post(route('login'));
+router.visit('/help');
+router.delete(route('orders.destroy', order.id));
+</script>
+<template><Link :href="route('home')">Home</Link><a v-bind:href="route('orders.show', id)">Order</a></template>`, "Menu.vue"), ["link /help", "link route('home')", "link route('login')", "link route('orders.destroy')", "link route('orders.show')"]);
+  assert.deepStrictEqual(values(`post(route("login"));
+const a = <Link href={route("orders.show", order.id)}>Order</Link>;`, "Menu.jsx"), ["link route('login')", "link route('orders.show')"]);
+});
+
 test("record reads Phoenix templates without recording wiring inside their comments (issue #1766)", () => {
   const template = "lib/shop_web/controllers/page_html/home.html.heex";
   const src = `<section>
