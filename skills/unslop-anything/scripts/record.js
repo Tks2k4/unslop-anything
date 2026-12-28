@@ -883,7 +883,7 @@ function extract(text, file) {
     const tail = String.raw`([^"'\s{}<>]+)?`;
     // {% url 'home' as link %} only fills a variable, and 'home'|add:x is computed
     each(new RegExp(String.raw`${linkAttr}\{%-?\s*url\s+(["'])([^"'\n]+)\1(?=[\s%-])(?!(?:(?!%\})[^\n]){0,300}?\sas\s+\w+\s*-?%\})(?:(?!%\})[^\n]){0,300}%\}${tail}`), (m) => add("link", `url '${m[2]}'${m[3] ?? ""}`, m.index));
-    each(new RegExp(String.raw`${linkAttr}\{\{-?\s*url_for\s*\(\s*(["'])([^"'\n]+)\1\s*[,)][^{}\n]{0,300}\}\}${tail}`), (m) => add("link", `url_for('${m[2]}')${m[3] ?? ""}`, m.index));
+    each(new RegExp(String.raw`${linkAttr}\{\{-?\s*url_for\s*\(\s*(["'])([^"'\n]+)\1\s*[,)][^{}]{0,300}\}\}${tail}`), (m) => add("link", `url_for('${m[2]}')${m[3] ?? ""}`, m.index));
   }
   // Laravel names the page: href="{{ route('home') }}", :href="route('home')", action="{{ url('/login') }}"
   // and Inertia pages write href={route("home")} and form.post(route('login'))
@@ -893,7 +893,7 @@ function extract(text, file) {
   }
   // Rails builds its links and forms in Ruby: <%= link_to "Home", root_path %>, <%= button_to "Delete", order_path(order) %>
   if(/\.html\.erb$/i.test(file)) {
-    each(/<%(?!#|%)[-=]*((?:(?!<%)[\s\S])*?)-?%>/, (tag) => {
+    each(/<%(?!#|%)[-=]{0,2}((?:(?!<%)[\s\S])*?)-?%>/, (tag) => {
       const hasBlock = /\bdo\s*(?:\|[^|]*\|\s*)?$/.test(tag[1]);
       const ruby = tag[1].replace(/\bdo\s*(?:\|[^|]*\|\s*)?$/, "").replace(/\s(?:if|unless)\s[^"'\n]{0,200}$/, "");
       const start = tag.index + tag[0].indexOf(tag[1]);
@@ -918,7 +918,7 @@ function extract(text, file) {
     each(/<turbo-frame\s(?:[^<>"']|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src\s*=\s*(["'])([^"'\s<>{}]+)\1/, (m) => add("link", m[2], m.index));
     each(/(?<![\w:.-])data-turbo-frame\s*=\s*(["'])([\w:.-]+)\1/, (m) => add("link", `turbo-frame ${m[2]}`, m.index));
     if(/\.erb$/i.test(file)) {
-      each(/\bturbo_frame_tag\b(?:(?!%>)[^\n]){0,300}?\bsrc:\s*(?:([a-z]\w*_(?:path|url))\b|(["'])([^"'\s#]+)\2)/, (m) => add("link", m[1] ?? m[3], m.index));
+      each(/\bturbo_frame_tag\b(?:(?!%>)[\s\S]){0,300}?\bsrc:\s*(?:([a-z]\w*_(?:path|url))\b|(["'])([^"'\s#]+)\2)/, (m) => add("link", m[1] ?? m[3], m.index));
       each(/(?<![\w:.-])(?:turbo_frame:|["']?turbo-frame["']?\s*(?::|=>))\s*(?::([a-z_]\w*)|(["'])([\w:.-]+)\2)/, (m) => add("link", `turbo-frame ${m[1] ?? m[3]}`, m.index));
     }
   }
@@ -959,7 +959,7 @@ function extract(text, file) {
   // jQuery-pjax loads a page with $.pjax({ url: "/users" }).
   // The string must be the whole URL, so "/users/" + id records nothing, and
   // another object's pjax is not jQuery's.
-  each(/(?<![\w$.]|\.\s+)\$\s*\.\s*pjax\s*\(\s*\{(?:[^{}]*?,\s*)*\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
+  each(/(?<![\w$.]|\.\s+)\$\s*\.\s*pjax\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
   // Ionic NavController.navigateForward("/login") is a page change.
   // The string must be the whole URL, so "/users/" + id records nothing.
   each(/(?<![\w$])navigateForward\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
@@ -988,7 +988,7 @@ function extract(text, file) {
   each(/(?<![\w$.])(?:(?:window|document)\s*\.\s*)?location\s*=(?!=)\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   // Symfony names the page: href="{{ path('order_list') }}", action="{{ url('login') }}#form"
   if(/\.twig$/i.test(file)) {
-    each(/(?<![\w:.-])(?:href|action|formaction|(?:data-)?hx-(?:get|post|put|patch|delete))\s*=\s*["']\s*\{\{-?\s*(path|url)\s*\(\s*(["'])([^"'\n]+)\2\s*[,)](?:(?!\}\})[^\n]){0,300}\}\}([^"'\s{}<>]+(?![^"'\s<>]))?/, (m) => add("link", `${m[1]}('${m[3]}')${m[4] ?? ""}`, m.index));
+    each(/(?<![\w:.-])(?:href|action|formaction|(?:data-)?hx-(?:get|post|put|patch|delete))\s*=\s*["']\s*\{\{-?\s*(path|url)\s*\(\s*(["'])([^"'\n]+)\2\s*[,)](?:(?!\}\})[\s\S]){0,300}\}\}([^"'\s{}<>)][^"'\s{}<>]*(?![^"'\s<>]))?/, (m) => add("link", `${m[1]}('${m[3]}')${m[4] ?? ""}`, m.index));
   }
   // in markup the href pattern above already reads it; in a script that one only counts on a JSX tag
   if(stack === "js") {
@@ -1046,7 +1046,7 @@ function extract(text, file) {
     each(/(?<![\w$])(?:launchUrl\s*\(\s*Uri\s*\.\s*parse|launchUrlString)\s*\(\s*(?:"([^"\s$\\]+)"|'([^'\s$\\]+)')(?=\s*[,)](?!\s*\.))/, (m) => add("link", m[1] ?? m[2], m.index));
     // showDialog(builder: (_) => const DeleteDialog()); Flutter's own widgets name no screen
     each(/\bshow(?:Adaptive|Cupertino|General)?(?:Dialog|ModalBottomSheet|ModalPopup|BottomSheet)\s*(?:<[^()]{0,80}>\s*)?\((?:[^(){}]|\([^()]*\)){0,300}?\b(?:builder|pageBuilder)\s*:\s*\([^()]*\)\s*(?:=>|\{\s*return\b)\s*(?:const\s+)?([A-Z]\w*)\s*\(/, (m) => {
-      if(!/^(?:(?:Alert|Simple|CupertinoAlert)?Dialog|CupertinoActionSheet|Scaffold|SafeArea|Material|Theme|\w*Builder|(?:Will)?PopScope|\w*Provider|ProviderScope|Consumer|Column|Row|Stack|Center|Align|Padding|Container|SizedBox|Wrap|ListView|DraggableScrollableSheet|FractionallySizedBox)$/.test(m[1])) {
+      if(!/^(?:(?:Alert|Simple|CupertinoAlert)?Dialog|CupertinoActionSheet|Scaffold|SafeArea|Material|Theme|\w*Builder|(?:Will)?PopScope|\w*Provider|ProviderScope|Consumer|Column|Row|Stack|Center|Align|Padding|Container|SizedBox|Wrap|ListView|DraggableScrollableSheet|FractionallySizedBox|SingleChildScrollView|GestureDetector|InkWell|Card|ClipRRect|BackdropFilter|AnimatedPadding|AnimatedContainer|DecoratedBox|ConstrainedBox|Intrinsic\w+|Form|Text)$/.test(m[1])) {
         add("link", m[1], m.index);
       }
     });
@@ -1060,7 +1060,7 @@ function extract(text, file) {
   // replace(R.id.container, CartFragment()), replace<CartFragment>(R.id.container) and CartDialog().show(fragmentManager, tag)
   if(stack === "kotlin") {
     const manager = String.raw`(?:\w+\s*\.\s*)?\w*[fF]ragmentManager\b`;
-    each(/(?<![\w$])(?:replace|add)\s*(?:<\s*([A-Z]\w*)\s*>\s*\(\s*(?:R\.id\.|\w+\.id\b|[a-z]\w*Id\b)|\(\s*(?:R\.id\.\w+|[\w.]+\.id|[a-z]\w*Id)\s*,\s*([A-Z]\w*)\s*(?:\.\s*newInstance\s*)?\()/, (m) => add("link", m[1] ?? m[2], m.index));
+    each(/(?<![\w$])(?:replace|add)\s*(?:<\s*([A-Z]\w*)\s*>\s*\(\s*(?:R\.id\.|\w+\.id\b|[a-z]\w*Id\b)|\(\s*(?:R\.id\.\w+\s*,|(?:[\w.]+\.id|[a-z]\w*Id)\s*,(?=\s*[A-Z]\w*Fragment\b))\s*([A-Z]\w*)\s*(?:\.\s*newInstance\s*)?\()/, (m) => add("link", m[1] ?? m[2], m.index));
     each(new RegExp(String.raw`(?<![\w$.])([A-Z]\w*(?:Fragment|Dialog|Sheet))\s*(?:\.\s*\w+\s*)?\((?:[^()]|\([^()]*\)){0,300}\)\s*\.\s*show(?:Now)?\s*\(\s*${manager}`), (m) => add("link", m[1], m.index));
   }
   // react-hook-form's Controller, shadcn's FormField, Formik's Field and Ant Design's Form.Item name the field too;
@@ -1152,7 +1152,7 @@ function extract(text, file) {
   if(/\.html\.erb$/i.test(file)) {
     const kinds = String.raw`\w+_field|text_area|rich_text_area|check_box|checkbox|radio_button|file_field|(?:grouped_|time_zone_)?(?:collection_)?select|collection_(?:check_boxes|radio_buttons)|input|(?:date|time|datetime)_select`;
     const field = new RegExp(String.raw`(?<![\w.:"'@])(?:@?[a-z_]\w*\.(?:${kinds})|(?:\w+_field|text_area|check_box|radio_button|select)_tag)(?:\s*\(\s*|\s+)(?::([a-z_]\w*)|(["'])([^"'#\n]+)\2)(?=\s*(?:[,)]|$|(?:do|if|unless)\b))`, "g");
-    each(/<%(?!#|%)[-=]*((?:(?!<%)[\s\S])*?)-?%>/, (tag) => {
+    each(/<%(?!#|%)[-=]{0,2}((?:(?!<%)[\s\S])*?)-?%>/, (tag) => {
       // a field named in a comment is not there
       const ruby = tag[1].replace(/(["'])(?:(?!\1)[^\\]|\\[\s\S])*\1?|#[^\n]*/g, (part) => (part[0] === "#" ? " ".repeat(part.length) : part));
       for(const m of ruby.matchAll(field)) {
@@ -1388,7 +1388,7 @@ function extract(text, file) {
   // NavigationLink(destination: OrderView()), NavigationLink("Orders", value: Route.orders) and
   // NavigationLink { OrderView() } label: { ... }; a variable names no screen
   if(stack === "swift") {
-    const screen = String.raw`((?:[A-Z]\w*\.)*(?:[A-Z]\w*(?=\s*[({])|[A-Z]\w*\.[a-z]\w*(?![\w.]|\s*\.)))`;
+    const screen = String.raw`(?!(?:[VHZ]Stack|Lazy[VH]\w+|Text|Image|List|Form|ScrollView|GeometryReader|Color|Button|Navigation\w+|Group|AnyView)\s*[({])((?:[A-Z]\w*\.)*(?:[A-Z]\w*(?=\s*[({])|[A-Z]\w*\.[a-z]\w*(?![\w.]|\s*\.)))`;
     each(new RegExp(String.raw`\bNavigationLink\s*\((?:[^()"{}]|"[^"\n]*"|\([^()\n]*\)){0,200}?\b(?:destination|value)\s*:\s*(?:\{\s*)?${screen}`), (m) => add("link", m[1], m.index));
     each(new RegExp(String.raw`\bNavigationLink\s*(?:\(\s*"[^"\n]*"\s*\)\s*\{\s*${screen}|\{\s*${screen}(?=[\s\S]{0,2000}?\}\s*label\s*:))`), (m) => add("link", m[1] ?? m[2], m.index));
   }
@@ -1438,7 +1438,8 @@ function extract(text, file) {
   if(stack === "js" || stack === "web") {
     each(/(?<=[\w$\])]\s*)(?<!\bthis\s*)\.\s*(on(?:click|dblclick|submit|change|input|key(?:down|up|press)|focus|blur|paste|drop))\s*=(?!=)\s*/, (m) => {
       const at = m.index + m[0].length;
-      const name = callee(declaredBody(code, at) ?? code.slice(at, at + 400));
+      const work = code.slice(at, at + 400).replace(/^((?:async\s+)?function[^()]*\([^()]*\))\s*(?=\{)/, "$1 ");
+      const name = callee(declaredBody(code, at) ?? work.slice(0, statementEnd(work)));
       if(name && !/^(?:undefined|null|true|false|function|async)$/.test(name)) {
         add("handler", `${m[1]} ${name}`, m.index);
       }
@@ -1491,7 +1492,8 @@ function extract(text, file) {
         event.lastIndex = from;
         const bound = event.exec(code);
         const at = event.lastIndex;
-        const name = bound && callee(declaredBody(code, at) ?? code.slice(at, at + 400));
+        const end = closeParen(code, code.indexOf("(", from));
+        const name = bound && callee(declaredBody(code, at) ?? code.slice(at, end === -1 ? at + 400 : Math.min(at + 400, end - 1)));
         if(name && !/^(?:undefined|null|true|false|function|async)$/.test(name)) {
           add("handler", `${bound[2] ?? bound[3]} ${name}`, from);
         }
@@ -1507,7 +1509,7 @@ function extract(text, file) {
     });
     // Share.share({ url: "https://..." }) on iOS. A message-only share is not a page,
     // and another object's share is not React Native's.
-    each(/(?<![\w$.])Share\s*\??\.\s*share\s*\(\s*\{(?:[^{}]*?,\s*)*\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => {
+    each(/(?<![\w$.])Share\s*\??\.\s*share\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => {
       if(!inJsOpaque(m.index) && !/\$\{/.test(m[2])) {
         add("link", m[2], m.index);
       }

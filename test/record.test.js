@@ -83,6 +83,7 @@ rows[0].onchange = async () => { await reload(); };
 button.onclick = null;
 if(button.onclick === save) { stop(); }
 this.onclick = options.onclick;`, "page.js"), ["handler onchange reload", "handler onclick dialog.close", "handler onclick save", "handler onsubmit send"]);
+  assert.deepStrictEqual(values("a.onclick = () => {};\nsetTimeout(() => boot(), 10);\nb.onclick = function ()\n{\n  save();\n};", "page.js"), ["handler onclick save"]);
 });
 
 test("record reads the URL Share.share opens", () => {
@@ -97,6 +98,9 @@ const example = "Share.share({ url: 'https://a.com/example' })";
 `;
 
   assert.deepStrictEqual(values(src, "share.ts"), ["link https://a.com/both", "link https://a.com/invite", "link https://a.com/o'reilly"]);
+  const started = Date.now();
+  assert.deepStrictEqual(values(`Share.share({ message: "${"word, ".repeat(40)}" });`, "share.ts"), []);
+  assert.ok(Date.now() - started < 3000, "a long message should not stall record");
 });
 
 test("record reads location.href assignments in a script", () => {
@@ -232,6 +236,7 @@ test("record reads the dialogs and sheets Flutter opens", () => {
   showDialog(context: context, builder: (_) => AlertDialog(title: t));
   showDialog(context: context, builder: build);
 }`, "ask.dart"), ["link DeleteDialog", "link FilterSheet", "link LeaveDialog"]);
+  assert.deepStrictEqual(values("showModalBottomSheet(context: context, builder: (c) => SingleChildScrollView(child: form));", "ask.dart"), []);
 });
 
 test("record reads the object form of router.navigate and navigation.navigate", () => {
@@ -327,6 +332,7 @@ test("record reads the fragments an Android activity shows", () => {
     Toast.makeText(this, "x", 1).show()
   }
 }`, "Shop.kt"), ["link CartFragment", "link FilterSheet", "link HelpFragment", "link LoginDialog", "link OrdersFragment"]);
+  assert.deepStrictEqual(values("users.replace(user.id, User(name))\nitems.add(itemId, Item())", "Users.kt"), []);
 });
 
 test("record skips regex text when finding JavaScript routes and JSX tags", () => {
@@ -513,6 +519,7 @@ test("record reads the links a Symfony template makes with path()", () => {
 <form action="{{- url('login') -}}" method="post"></form>
 <a href="{{ path(route) }}">Computed</a>
 <p>{{ path('not_a_link') }}</p>`, "menu.html.twig"), ["link path('cart')", "link path('order_list')", "link path('order_show')#items", "link url('login')"]);
+  assert.deepStrictEqual(values(`<a href="{{ path('list', {\n  page: 2,\n}) }}">2</a><a href="{{ path('find', {q: {id: 1}}) }}">1</a>`, "menu.html.twig"), ["link path('find')", "link path('list')"]);
 });
 
 test("record reads Laravel links made with route() and url()", () => {
@@ -548,6 +555,9 @@ test("record reads the links and forms of a Rails view", () => {
     "link orders_path", "link edit_order_path", "link account_path", "link https://example.com/docs", "link Routes.order_url",
     "link /search", "link profile_path", "link login_path", "link help_path", "link admin_path", "link user_path", "link Routes.edit_path", "link title_path",
   ].sort());
+  const started = Date.now();
+  values(`<%${"=".repeat(100000)}`, "index.html.erb");
+  assert.ok(Date.now() - started < 3000, "a long tag should not stall record");
 });
 
 test("record reads htmx attributes as links (issue #1755)", () => {
@@ -615,6 +625,7 @@ test("record reads the links of a Django or Flask template", () => {
 <p>{% url 'not_a_link' %}</p>`, "page.html"), [
     "link url 'orders:list'", "link url 'orders:detail'#items", "link url 'login'", "link url 'search'", "link url 'offers'", "link url_for('account')#plan",
   ].sort());
+  assert.deepStrictEqual(values(`<a href="{{ url_for(\n  'orders',\n  page=2,\n) }}">Orders</a>`, "page.html"), ["link url_for('orders')"]);
 });
 
 test("record reads where a form posts as a link", () => {
@@ -888,6 +899,9 @@ test("record reads the fields of a Rails form", () => {
 <%= text_field_tag :q, params[:q] %>`, "form.html.erb"), [
     "field name", "field email", "field country", "field terms", "field street", "field q", "field starts_at",
   ].sort());
+  const started = Date.now();
+  values(`<%${"-".repeat(100000)}`, "form.html.erb");
+  assert.ok(Date.now() - started < 3000, "a long tag should not stall record");
 });
 
 test("record names the work a handler puts off", () => {
@@ -951,6 +965,7 @@ $("#name").addClass("ready").on("focus", { hint: 1 }, showHint).on("blur", "[dat
 $("#save").click();
 $("#save").on("click", ".row", null);
 emitter.on("click", ignored);`, "page.js"), ["handler blur check", "handler click removeRow", "handler click save", "handler focus showHint", "handler mouseenter focusin open", "handler submit send"]);
+  assert.deepStrictEqual(values('$("#save").on("click", () => {});\nsetTimeout(() => boot(), 10);', "page.js"), []);
 });
 
 test("record names a handler that calls a #private member", () => {
@@ -1056,6 +1071,7 @@ test("record reads the page a Turbo frame loads", () => {
 <%= turbo_frame_tag "empty" %>
 <%= button_tag "New", data: { turbo_frame: :modal } %>
 <%= button_tag "Top", data: { turbo_frame: "_top" } %>`, "orders.html.erb"), ["link /help", "link order_lines_path", "link turbo-frame _top", "link turbo-frame modal"]);
+  assert.deepStrictEqual(values(`<%= turbo_frame_tag "lines",\n      src: orders_path %>`, "orders.html.erb"), ["link orders_path"]);
 });
 
 test("record keeps static Angular route destinations separate from settings (issue #1801)", () => {
@@ -1252,6 +1268,9 @@ test("record reads $.pjax as a link", () => {
   assert.deepStrictEqual(links('other.pjax({ url: "/x" });\n', "nav.js"), []);
   assert.deepStrictEqual(links('$.pjax({ url: "/users/" + id });\n', "nav.js"), []);
   assert.deepStrictEqual(links('$.pjax({ container: "#main" });\n', "nav.js"), []);
+  const started = Date.now();
+  assert.deepStrictEqual(values(`$.pjax({ ${"a: 1, ".repeat(40)} });`, "nav.js"), []);
+  assert.ok(Date.now() - started < 3000, "many options should not stall record");
 });
 
 test("record reads Ionic navigateForward as a link", () => {
@@ -2209,6 +2228,7 @@ NavigationLink("Help") { HelpView() }
 NavigationLink(value: Route.home.rawValue) { Text("Computed") }
 NavigationLink(value: order) { Text("Computed") }
 NavigationLink(value: order) { Badge(count: 2) }`, "Menu.swift"), ["link HelpView", "link OrderView", "link ProfileView", "link Route.home", "link Route.list", "link SettingsView"]);
+  assert.deepStrictEqual(values('NavigationLink { VStack { OrderView() } } label: { Text("Order") }', "Menu.swift"), []);
 });
 
 test("record reads the URL of a SwiftUI Link and openURL", () => {
