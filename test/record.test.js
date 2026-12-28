@@ -821,6 +821,16 @@ test("record reads an Angular field bound with [formControl]", () => {
   assert.deepStrictEqual(values(src, "search.component.html"), ["field city", "field form.controls['email']", "field phone", "field search"]);
 });
 
+test("record reads the page a Turbo frame loads", () => {
+  assert.deepStrictEqual(values(`<turbo-frame id="orders" src="/orders" loading="lazy"></turbo-frame>
+<div data-turbo-frame="modal"></div>`, "orders.html"), ["id orders", "link /orders", "link turbo-frame modal"]);
+  assert.deepStrictEqual(values(`<%= turbo_frame_tag "lines", src: order_lines_path(@order), loading: :lazy do %><% end %>
+<%= turbo_frame_tag dom_id(@order), src: "/help" %>
+<%= turbo_frame_tag "empty" %>
+<%= button_tag "New", data: { turbo_frame: :modal } %>
+<%= button_tag "Top", data: { turbo_frame: "_top" } %>`, "orders.html.erb"), ["link /help", "link order_lines_path", "link turbo-frame _top", "link turbo-frame modal"]);
+});
+
 test("record keeps static Angular route destinations separate from settings (issue #1801)", () => {
   const file = "app.routes.ts";
   const source = [

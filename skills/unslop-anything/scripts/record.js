@@ -801,6 +801,15 @@ function extract(text, file) {
   // #1767: htmx reads the data- prefixed form too (data-hx-post), which keeps the markup valid HTML;
   // a longer attribute name (x.data-hx-post, x-hx-post) is not htmx's
   each(/(?<![\w:.-])(?:data-)?hx-(?:get|post|put|patch|delete)\s*=\s*(?:(["'`])([^"'`\s{}]+)\1|\{\s*(["'`])([^"'`\s{}]+)\3(?!\s*[+.]))/, (m) => add("link", m[2] ?? m[4], m.index));
+  // <turbo-frame src="/orders"> and <%= turbo_frame_tag "orders", src: orders_path %> load a page; a link names the frame it fills
+  if(stack === "web") {
+    each(/<turbo-frame\s(?:[^<>"']|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src\s*=\s*(["'])([^"'\s<>{}]+)\1/, (m) => add("link", m[2], m.index));
+    each(/(?<![\w:.-])data-turbo-frame\s*=\s*(["'])([\w:.-]+)\1/, (m) => add("link", `turbo-frame ${m[2]}`, m.index));
+    if(/\.erb$/i.test(file)) {
+      each(/\bturbo_frame_tag\b(?:(?!%>)[^\n]){0,300}?\bsrc:\s*(?:([a-z]\w*_(?:path|url))\b|(["'])([^"'\s#]+)\2)/, (m) => add("link", m[1] ?? m[3], m.index));
+      each(/(?<![\w:.-])(?:turbo_frame:|["']?turbo-frame["']?\s*(?::|=>))\s*(?::([a-z_]\w*)|(["'])([\w:.-]+)\2)/, (m) => add("link", `turbo-frame ${m[1] ?? m[3]}`, m.index));
+    }
+  }
   // a bound [routerLink] value starting with `[` is Angular's array form, read below (issue #1623)
   each(/(?<![\w:-])\[routerLink\]\s*=\s*(?:(["'`])([^"'`\s{}[][^"'`\s{}]*)\1|\{\s*(["'`])([^"'`\s{}[][^"'`\s{}]*)\3(?!\s*[+.]))/, (m) => add("link", m[2] ?? m[4], m.index));
   // #1623: [routerLink]="['/orders', id]" links to its first quoted segment
