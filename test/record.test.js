@@ -1628,6 +1628,24 @@ test("record names the call in an arrow handler that declares its return type", 
   ]);
 });
 
+test("record reads the pages Flutter opens without a route name", () => {
+  assert.deepStrictEqual(values(`void open(BuildContext context) {
+  Navigator.push(context, MaterialPageRoute(builder: (_) => const OrderPage()));
+  Navigator.of(context).push(MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'cart'),
+    builder: (context) {
+      return CartPage(items: items);
+    },
+  ));
+  Navigator.push(context, CupertinoPageRoute(builder: (_) => Scaffold(body: child)));
+  context.pushRoute(const SettingsRoute());
+  context.router.replace<bool>(LoginRoute(next: next));
+  ProfileRoute(id: 1).go(context,);
+  context.pushRoute(const HomePageRoute());
+  Navigator.push(context, DialogRoute(builder: build));
+}`, "menu.dart"), ["link CartPage", "link HomePageRoute", "link LoginRoute", "link OrderPage", "link ProfileRoute", "link SettingsRoute"]);
+});
+
 test("record reads the URL that Flutter's launchUrl opens", () => {
   const src = `launchUrl(Uri.parse('https://a.com/docs'), mode: LaunchMode.externalApplication);
 launchUrlString("https://a.com/help");
