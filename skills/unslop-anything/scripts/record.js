@@ -1487,6 +1487,13 @@ function extract(text, file) {
         add("link", m[2], m.index);
       }
     });
+    // Share.share({ url: "https://..." }) on iOS. A message-only share is not a page,
+    // and another object's share is not React Native's.
+    each(/(?<![\w$.])Share\s*\??\.\s*share\s*\(\s*\{(?:[^{}]*?,\s*)*\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => {
+      if(!inJsOpaque(m.index) && !/\$\{/.test(m[2])) {
+        add("link", m[2], m.index);
+      }
+    });
   }
 
   if (js) {

@@ -85,6 +85,20 @@ if(button.onclick === save) { stop(); }
 this.onclick = options.onclick;`, "page.js"), ["handler onchange reload", "handler onclick dialog.close", "handler onclick save", "handler onsubmit send"]);
 });
 
+test("record reads the URL Share.share opens", () => {
+  const src = `const invite = () => Share.share({ url: "https://a.com/invite" });
+const both = () => Share.share({ message: "hi", url: 'https://a.com/both' });
+const opt = () => Share?.share({ url: "https://a.com/o'reilly" });
+const text = () => Share.share({ message: "hi" });
+const user = () => Share.share({ url: \`https://a.com/\${id}\` });
+const other = () => Share.share({ url: "https://a.com/" + id });
+const notRn = () => other.share({ url: "https://a.com/x" });
+const example = "Share.share({ url: 'https://a.com/example' })";
+`;
+
+  assert.deepStrictEqual(values(src, "share.ts"), ["link https://a.com/both", "link https://a.com/invite", "link https://a.com/o'reilly"]);
+});
+
 test("record reads location.href assignments in a script", () => {
   const src = `window.location.href = "/login";
 location.href = '/orders';
