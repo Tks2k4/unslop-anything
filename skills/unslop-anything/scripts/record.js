@@ -154,9 +154,9 @@ function callee(expression) {
   }
 
   // Navigator.of(context).pop() and ref.read(cart.notifier).clear() end in the method that does the work
-  const lookup = /^((?:[A-Za-z_$][\w$]*\.)+(?:of|read))\s*(?:<[^<>()]*>\s*)?\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*[?!]?\.\s*([A-Za-z_$][\w$]*)/.exec(body.slice(0, 500));
+  const lookup = /^((?:[A-Za-z_$][\w$]*\s*\.\s*)+(?:of|read))\s*(?:<[^<>()]*>\s*)?\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*[?!]?\.\s*([A-Za-z_$][\w$]*)/.exec(body.slice(0, 500));
   if(lookup) {
-    return `${lookup[1]}.${lookup[2]}`;
+    return `${lookup[1].replace(/\s+/g, "")}.${lookup[2]}`;
   }
 
   // #1412: a Kotlin method reference keeps its method, vm::save and ::logOut
@@ -165,9 +165,10 @@ function callee(expression) {
     return ref[1];
   }
 
-  const m = /^[!]?\s*([A-Za-z_$][\w$]*(?:\??\.#?[A-Za-z_$][\w$]*)*)/.exec(body) ??
+  // a formatter moves a long chain to new lines, api\n  .orders\n  .save(), which changes nothing
+  const m = /^[!]?\s*([A-Za-z_$][\w$]*(?:(?:[ \t\r]*\n\s*)?\??\.(?:[ \t\r]*\n\s*)?#?[A-Za-z_$][\w$]*)*)/.exec(body) ??
     /(?<![\w$.])((?:(?:React|ReactDOM|window)\.)?(?:for|while|switch|startTransition|flushSync|setTimeout|requestAnimationFrame|queueMicrotask|withAnimation|DispatchQueue\.main\.async|unawaited))\s*[({]/.exec(expression);
-  return m ? m[1].replace(/\?\./g, ".") : null;
+  return m ? m[1].replace(/\s+/g, "").replace(/\?\./g, ".") : null;
 }
 
 // Swift writes conditions without parentheses: if editing { save() } and guard ok else { return }.

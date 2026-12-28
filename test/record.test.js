@@ -1423,6 +1423,32 @@ test("record --check passes when the wiring is kept, even moved to another file,
   });
 });
 
+test("record gives a call chain the same name on one line and on several", () => {
+  assert.deepStrictEqual(values(`IconButton(onPressed: () => context.read<CartCubit>().clear());
+IconButton(
+  onPressed: () {
+    context
+        .read<CartCubit>()
+        .clear();
+  },
+);
+IconButton(onPressed: () => ref
+    .read(cartProvider.notifier)
+    .refresh());`, "cart.dart"), Array(2).fill("handler onPressed context.read.clear").concat("handler onPressed ref.read.refresh"));
+  assert.deepStrictEqual(values(`<button onClick={() => {
+  api.orders
+    .save(order)
+    .then(close);
+}} />
+<button onClick={() =>
+  dialog
+    .current
+    ?.close()
+} />
+<button onClick={() => { cart.
+  items.clear(); }} />`, "a.tsx"), ["handler onClick api.orders.save", "handler onClick cart.items.clear", "handler onClick dialog.current.close"]);
+});
+
 test("record names the method called after a Dart lookup", () => {
   const handler = (body) => values(`TextButton(onPressed: ${body}, child: x);`, "page.dart");
 
