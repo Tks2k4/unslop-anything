@@ -424,6 +424,29 @@ test("record reads Laravel links made with route() and url()", () => {
   assert.deepStrictEqual(values(src, "nav.blade.php"), ["link route('home')", "link route('posts.show')", "link url('/login')", "link url('/orders')/archive"]);
 });
 
+test("record reads the links and forms of a Rails view", () => {
+  assert.deepStrictEqual(values(`<%= link_to "Orders", orders_path, class: "nav" %>
+<%= link_to t(".edit", name: "x"), edit_order_path(@order), data: { turbo: false } %>
+<%= link_to account_path(@account), class: "card" do %><b>Account</b><% end %>
+<%= link_to("Docs", "https://example.com/docs") %>
+<%= button_to "Delete", Routes.order_url(@order), method: :delete %>
+<%= form_with url: "/search", method: :get do |f| %><% end %>
+<%= form_for @user, :url => profile_path do |f| %><% end %>
+<%= form_tag login_path do %><% end %>
+<a href="<%= help_path %>">Help</a>
+<%# link_to "Old", old_path %>
+<%= link_to "Computed", "/orders/#{id}" %><%= link_to @order.name, @order %>
+<%= link_to "Computed", orders_path + suffix %><a href="<%= orders_path ? "/a" : "/b" %>">Computed</a>
+<%= link_to "Edit", Routes.edit_path story %><a href="<%= title_path story %>">Title</a>
+<% if admin? # link_to "Old", old_path %><%= hint "Use link_to('Old', '/old')" %>
+<%= link_to "Admin", admin_path if admin? %>
+<%= "by #{link_to 'Ann', user_path(@ann)}" %>
+<%= form_with model: @order do |f| %><% end %>`, "index.html.erb"), [
+    "link orders_path", "link edit_order_path", "link account_path", "link https://example.com/docs", "link Routes.order_url",
+    "link /search", "link profile_path", "link login_path", "link help_path", "link admin_path", "link user_path", "link Routes.edit_path", "link title_path",
+  ].sort());
+});
+
 test("record reads htmx attributes as links (issue #1755)", () => {
   // #1794: quoted and unquoted endpoints each produce one link.
   assert.deepStrictEqual(

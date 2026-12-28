@@ -742,6 +742,61 @@ function angularRedirects(code, file, add) {
   }
 }
 
+// the arguments of a Ruby call, split at the commas outside brackets and strings
+function rubyArguments(text) {
+  const args = [""];
+  let depth = 0;
+  for(const [part] of text.matchAll(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[\s\S]/g)) {
+    depth += "([{".includes(part) ? 1 : 0;
+    depth -= ")]}".includes(part) ? 1 : 0;
+    // the parenthesis that closes the call
+    if(depth < 0) {
+      break;
+    }
+
+    if(part === "," && depth === 0) {
+      args.push("");
+      continue;
+    }
+
+    args[args.length - 1] += part;
+  }
+
+  return args.map((arg) => arg.trim());
+}
+
+// orders_path, or shop.orders_url of a mounted engine
+const RAILS_ROUTE = /^(?:[A-Za-z_]\w*\.)?[a-z_]\w*_(?:path|url)(?![\w?!])/;
+
+// where link_to "Home", root_path or form_with url: "/search" goes; a computed address is left out
+function railsTarget(method, args, hasBlock) {
+  const isOption = (arg) => /^(?:[A-Za-z_]\w*:(?!:)|["'][^"']*["']:|:\w+\s*=>)/.test(arg);
+  let target = args[0];
+  if(/^form_(?:with|for)$/.test(method)) {
+    target = args.map((arg) => /^(?:url:|:url\s*=>)\s*([\s\S]+)/.exec(arg)?.[1]).find(Boolean);
+  }
+
+  // with a block the text is inside it, so the address comes first
+  if(/_to$|_current$/.test(method) && !hasBlock) {
+    target = args[1];
+  }
+
+  if(!target || isOption(target)) {
+    return null;
+  }
+
+  const helper = RAILS_ROUTE.exec(target)?.[0];
+  if(helper) {
+    const rest = target.slice(helper.length).trim();
+    // orders_path, orders_path(id) or orders_path id
+    const isWhole = rest === "" || (rest[0] === "(" && closeParen(rest, 0) === rest.length) || /^(?!(?:and|or|if|unless|rescue)\b)[\w@:"'][^+?|]*$/.test(rest);
+
+    return isWhole ? helper : null;
+  }
+
+  return /^(["'])((?:\/|#(?![{@$])|[a-z][a-z+.-]*:)(?:(?!\1|#[{@$])[^\\\s])*)\1$/.exec(target)?.[2] ?? null;
+}
+
 // the parameters of a Kotlin lambda: { checked -> vm.set(checked) }, { view, on: Boolean -> ... }
 const KOTLIN_PARAMS = /^\s*(?:[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?(?:,\s*[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?)*)?->/;
 
@@ -803,6 +858,23 @@ function extract(text, file) {
   // Laravel names the page: href="{{ route('home') }}", :href="route('home')", action="{{ url('/login') }}"
   if(/\.blade\.php$/i.test(file)) {
     each(/(?<![\w:-]):?(?:href|action)\s*=\s*["']\s*(?:\{\{\s*)?(route|url)\s*\(\s*(["'])([^"'\n]+)\2\s*[,)](?:\s*\}\}([^"'\s{}]+))?/, (m) => add("link", `${m[1]}('${m[3]}')${m[4] ?? ""}`, m.index));
+  }
+  // Rails builds its links and forms in Ruby: <%= link_to "Home", root_path %>, <%= button_to "Delete", order_path(order) %>
+  if(/\.html\.erb$/i.test(file)) {
+    each(/<%(?!#|%)[-=]*((?:(?!<%)[\s\S])*?)-?%>/, (tag) => {
+      const hasBlock = /\bdo\s*(?:\|[^|]*\|\s*)?$/.test(tag[1]);
+      const ruby = tag[1].replace(/\bdo\s*(?:\|[^|]*\|\s*)?$/, "").replace(/\s(?:if|unless)\s[^"'\n]{0,200}$/, "");
+      const start = tag.index + tag[0].indexOf(tag[1]);
+      // a helper named in a comment or a plain string is not called
+      const calls = ruby.replace(/(["'])(?:(?!\1)[^\\]|\\[\s\S])*(\1?)|#[^\n]*/g, (part, quote, end) => ((quote && !end) || part.includes("#{") ? part : part[0].padEnd(part.length)));
+      for(const call of calls.matchAll(/(?<![\w.:"'])(link_to|link_to_unless_current|button_to|form_with|form_for|form_tag)(?:\s*\(|\s+)/g)) {
+        const target = railsTarget(call[1], rubyArguments(ruby.slice(call.index + call[0].length).slice(0, 1000)), hasBlock);
+        if(target) {
+          add("link", target, start + call.index);
+        }
+      }
+    });
+    each(/(?<![\w:.-])(?:href|action)\s*=\s*["']\s*<%=((?:(?!<%)[^\n])*?)-?%>/, (m) => add("link", railsTarget("href", [m[1].trim()], false), m.index));
   }
   // htmx declares its request endpoint as an attribute (issue #1755): hx-get, hx-post, hx-put,
   // hx-patch and hx-delete. The attribute names the URL exactly as href or action does.
