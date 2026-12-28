@@ -4664,6 +4664,17 @@ test("clickable-div reads a clickable MUI Avatar", () => {
   assert.deepStrictEqual(rulesFor("<ListItemButton onClick={go}>x</ListItemButton>\n"), []);
 });
 
+test("clickable-div reads a clickable Ant Design Vue list item", () => {
+  const rulesFor = (src, file = "menu.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<a-list-item @click="go">Inbox</a-list-item>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<a-list-item>Inbox</a-list-item>\n"), []);
+  assert.deepStrictEqual(rulesFor('<a-list-item href="/inbox" @click="go">Inbox</a-list-item>\n'), []);
+  assert.deepStrictEqual(rulesFor("<AListItem onClick={go}>Inbox</AListItem>\n", "Menu.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<AListItem href="/inbox" onClick={go}>Inbox</AListItem>\n', "Menu.tsx"), []);
+  // A real <a> with href stays a link.
+  assert.deepStrictEqual(rulesFor('<a href="/inbox" @click="go">Inbox</a>\n'), []);
+});
+
 test("clickable-div reads a dotted sub-component with a handler", () => {
   const rulesFor = (src) => scanSource(src, "List.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<List.Item onClick={() => open(id)}>Open</List.Item>\n"), ["clickable-div"]);
