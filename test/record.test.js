@@ -1254,6 +1254,15 @@ test("record reads $.pjax as a link", () => {
   assert.deepStrictEqual(links('$.pjax({ container: "#main" });\n', "nav.js"), []);
 });
 
+test("record reads Ionic navigateForward as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('nav.navigateForward("/login");\n', "nav.ts"), ["/login"]);
+  assert.deepStrictEqual(links('this.nav.navigateForward("/orders");\n', "nav.ts"), ["/orders"]);
+  assert.deepStrictEqual(links('navigateForward("/home");\n', "nav.ts"), ["/home"]);
+  assert.deepStrictEqual(links('navigateForwardTo("/x");\n', "nav.ts"), []);
+  assert.deepStrictEqual(links('nav.navigateForward("/users/" + id);\n', "nav.ts"), []);
+});
+
 test("record reads Nuxt's navigateTo and SvelteKit's goto as links", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('const go = () => navigateTo("/checkout");\n', "pages/cart.vue"), ["/checkout"]);
