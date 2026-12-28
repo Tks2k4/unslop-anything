@@ -138,6 +138,7 @@ function callee(expression) {
       .replace(/^(?:continue|return(?:@[A-Za-z_$][\w$]*)?(?:\s+(?:null|undefined|true|false))?)[ \t]*(?:;|\r?\n|(?=\}))\s*(?:\}\s*)?(?:else\b\s*\{?\s*)?(?=[!A-Za-z_$(])/, "")
       // nothing follows the early return
       .replace(/^return\s*;[\s;}]*$/, "");
+    body = afterThrow(body);
     for(let prev = ""; prev !== body; ) {
       prev = body;
       body = afterDeclaration(body.replace(/^(?:try\s*\{\s*)?(?:(?:await|return|void)\s+)?/, ""));
@@ -260,6 +261,18 @@ function afterDeclaration(body) {
   const rest = body.slice(end).trimStart();
 
   return /^[\s;]*(?:[})]|$)/.test(rest) ? body.slice(head[0].length, end) : rest;
+}
+
+// if (!user) { throw new Error("...") } only stops the handler, so the work comes after it
+function afterThrow(body) {
+  const end = /^throw(?![\w$])/.test(body) ? statementEnd(body) : -1;
+  if(end === -1) {
+    return body;
+  }
+
+  const rest = body.slice(end).replace(/^[\s;]*(?:\}[\s;]*)?(?:else(?![\w$])\s*(?:\{\s*\}|\{)?\s*)?/, "");
+
+  return /^[!A-Za-z_$(]/.test(rest) ? rest : body;
 }
 
 function valueAfter(code, at) {
