@@ -925,6 +925,15 @@ test("record reads past a Swift condition that spans lines or holds a closure", 
   assert.deepStrictEqual(action("if tags.contains(where: { $0.id == tag.id }) { return }\n tags.append(tag)"), ["handler action tags.append"]);
 });
 
+test("record reads Remix redirectDocument as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('return redirectDocument("/login");\n', "route.ts"), ["/login"]);
+  assert.deepStrictEqual(links('redirectDocument("/orders");\n', "route.ts"), ["/orders"]);
+  assert.deepStrictEqual(links('redirect("/login");\n', "route.ts"), ["/login"]);
+  assert.deepStrictEqual(links('res.redirectDocument("/x");\n', "route.ts"), []);
+  assert.deepStrictEqual(links('redirectDocument("/users/" + id);\n', "route.ts"), []);
+});
+
 test("record reads Nuxt's navigateTo and SvelteKit's goto as links", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('const go = () => navigateTo("/checkout");\n', "pages/cart.vue"), ["/checkout"]);
