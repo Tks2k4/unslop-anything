@@ -946,6 +946,16 @@ test("record names a handler that calls a #private member", () => {
   assert.deepStrictEqual(values(src, "view.ts"), ["handler @click this.#reset", "handler @submit this.#form.api.handleSubmit"]);
 });
 
+test("record reads what a Bootstrap or popover button opens", () => {
+  assert.deepStrictEqual(values(`<button data-bs-toggle="modal" data-bs-target="#cart">Cart</button>
+<a data-toggle="collapse" data-target='#menu'>Menu</a>
+<button popovertarget="help">Help</button>
+<button commandfor="ask" command="show-modal">Ask</button>
+<div data-target="tabs.panel" data-bs-target="#{{ id }}"></div>`, "menu.html"), ["link #ask", "link #cart", "link #help", "link #menu"]);
+  assert.deepStrictEqual(values(`const a = <button popoverTarget="help">Help</button>;
+const b = <button commandFor={"ask"} command="show-modal">Ask</button>;`, "Menu.tsx"), ["link #ask", "link #help"]);
+});
+
 test("record keeps Angular redirects after a regex containing a quote (issue #1801)", () => {
   assert.deepStrictEqual(values('const quote = /"/; const routes = [{ redirectTo: "/orders" }];', "app.routes.ts"), ["link /orders"]);
 });
