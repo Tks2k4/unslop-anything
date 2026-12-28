@@ -4812,6 +4812,15 @@ test("clickable-div reads a clickable TDesign list item", () => {
   assert.deepStrictEqual(rulesFor('<TListItem href="/inbox" onClick={go}>Inbox</TListItem>\n', "Menu.tsx"), []);
 });
 
+test("clickable-div reads a clickable NG-ZORRO list item", () => {
+  const rulesFor = (src, file = "menu.component.html") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<nz-list-item (click)="go()">Inbox</nz-list-item>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<nz-list-item>Inbox</nz-list-item>\n"), []);
+  assert.deepStrictEqual(rulesFor('<nz-list-item routerLink="/inbox" (click)="go()">Inbox</nz-list-item>\n'), []);
+  assert.deepStrictEqual(rulesFor('<nz-list-item href="/inbox" (click)="go()">Inbox</nz-list-item>\n'), []);
+  assert.deepStrictEqual(rulesFor('<nz-list-item-meta (click)="go()">Inbox</nz-list-item-meta>\n'), []);
+});
+
 test("clickable-div reads a dotted sub-component with a handler", () => {
   const rulesFor = (src) => scanSource(src, "List.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<List.Item onClick={() => open(id)}>Open</List.Item>\n"), ["clickable-div"]);
