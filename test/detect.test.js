@@ -4674,6 +4674,7 @@ test("clickable-div reads a clickable MUI ListItem", () => {
   assert.deepStrictEqual(rulesFor('<ListItem component="button" onClick={go}>Inbox</ListItem>\n'), []);
   assert.deepStrictEqual(rulesFor('<ListItem component="a" href="/inbox" onClick={go}>Inbox</ListItem>\n'), []);
   assert.deepStrictEqual(rulesFor('<ListItem component="div" onClick={go}>Inbox</ListItem>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<ListItem href="/docs" title="Docs" onClick={close}>Text</ListItem>\n'), []);
 });
 
 test("clickable-div reads a clickable Ionic item", () => {
@@ -4686,6 +4687,8 @@ test("clickable-div reads a clickable Ionic item", () => {
   assert.deepStrictEqual(rulesFor('<ion-item @click="go">Inbox</ion-item>\n', "menu.vue"), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor('<ion-item button @click="go">Inbox</ion-item>\n', "menu.vue"), []);
   assert.deepStrictEqual(rulesFor('<ion-item href="/inbox" @click="go">Inbox</ion-item>\n', "menu.vue"), []);
+  assert.deepStrictEqual(rulesFor('<ion-item :button="true" @click="go">Inbox</ion-item>\n', "menu.vue"), []);
+  assert.deepStrictEqual(rulesFor('<ion-item router-link="/inbox" @click="go">Inbox</ion-item>\n', "menu.vue"), []);
 });
 
 test("clickable-div reads a clickable Element Plus menu item", () => {
@@ -4696,6 +4699,9 @@ test("clickable-div reads a clickable Element Plus menu item", () => {
   assert.deepStrictEqual(rulesFor('<el-menu-item index="1" @click="go">Inbox</el-menu-item>\n'), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor("<ElMenuItem onClick={go}>Inbox</ElMenuItem>\n", "Menu.tsx"), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor('<ElMenuItem route="/inbox" onClick={go}>Inbox</ElMenuItem>\n', "Menu.tsx"), []);
+  // Element Plus gives the items of a horizontal menu focus and keys.
+  assert.deepStrictEqual(rulesFor('<el-menu mode="horizontal"><el-menu-item index="1" @click="go">Inbox</el-menu-item></el-menu>\n'), []);
+  assert.deepStrictEqual(rulesFor('<el-menu mode="horizontal"></el-menu><el-menu><el-menu-item index="1" @click="go">Inbox</el-menu-item></el-menu>\n'), ["clickable-div"]);
 });
 
 test("clickable-div reads a clickable Naive UI list item", () => {
@@ -4724,9 +4730,10 @@ test("clickable-div reads a clickable Vant cell", () => {
   assert.deepStrictEqual(rulesFor("<van-cell>Inbox</van-cell>\n"), []);
   assert.deepStrictEqual(rulesFor('<van-cell to="/inbox" @click="go">Inbox</van-cell>\n'), []);
   assert.deepStrictEqual(rulesFor('<van-cell url="/inbox" @click="go">Inbox</van-cell>\n'), []);
-  assert.deepStrictEqual(rulesFor('<van-cell is-link @click="go">Inbox</van-cell>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<van-cell is-link @click="go">Inbox</van-cell>\n'), []);
   assert.deepStrictEqual(rulesFor("<VanCell onClick={go}>Inbox</VanCell>\n", "Menu.tsx"), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor('<VanCell to="/inbox" onClick={go}>Inbox</VanCell>\n', "Menu.tsx"), []);
+  assert.deepStrictEqual(rulesFor('<van-cell clickable @click="go">Inbox</van-cell>\n'), []);
 });
 
 test("clickable-div reads a clickable Bootstrap list group item", () => {
@@ -4738,6 +4745,10 @@ test("clickable-div reads a clickable Bootstrap list group item", () => {
   assert.deepStrictEqual(rulesFor("<ListGroupItem onClick={go}>Inbox</ListGroupItem>\n"), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor('<b-list-group-item @click="go">Inbox</b-list-group-item>\n', "menu.vue"), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor('<b-list-group-item href="/inbox" @click="go">Inbox</b-list-group-item>\n', "menu.vue"), []);
+  assert.deepStrictEqual(rulesFor('import { ListGroupItem } from "flowbite-react";\n<ListGroupItem onClick={go}>Inbox</ListGroupItem>\n'), []);
+  assert.deepStrictEqual(rulesFor('<ListGroup.Item as="button" onClick={go}>Inbox</ListGroup.Item>\n'), []);
+  assert.deepStrictEqual(rulesFor("<ListGroup.Item as={Link} onClick={go}>Inbox</ListGroup.Item>\n"), []);
+  assert.deepStrictEqual(rulesFor('<b-list-group-item button @click="go">Inbox</b-list-group-item>\n', "menu.vue"), []);
 });
 
 test("clickable-div reads a clickable canvas", () => {
@@ -4748,6 +4759,7 @@ test("clickable-div reads a clickable canvas", () => {
   assert.deepStrictEqual(rulesFor('<canvas @click="pick"></canvas>\n', "map.vue"), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor('<canvas onClick={pick} role="button" tabIndex={0}></canvas>\n'), []);
   assert.deepStrictEqual(rulesFor("<svg onClick={pick}></svg>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<canvas role="application" tabIndex={0} onKeyDown={key} onClick={pick} />\n'), []);
 });
 
 test("clickable-div reads a clickable Ionic card", () => {
@@ -4759,6 +4771,8 @@ test("clickable-div reads a clickable Ionic card", () => {
   assert.deepStrictEqual(rulesFor('<ion-card @click="go">Inbox</ion-card>\n', "home.vue"), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor('<ion-card button @click="go">Inbox</ion-card>\n', "home.vue"), []);
   assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<ion-card [button]="true" (click)="go()">Inbox</ion-card>\n', "home.component.html"), []);
+  assert.deepStrictEqual(rulesFor('<ion-card router-link="/inbox" @click="go">Inbox</ion-card>\n', "home.vue"), []);
 });
 
 test("clickable-div reads a clickable video", () => {
@@ -4769,16 +4783,18 @@ test("clickable-div reads a clickable video", () => {
   assert.deepStrictEqual(rulesFor('<video @click="play"></video>\n', "player.vue"), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor('<video onClick={play} role="button" tabIndex={0}></video>\n'), []);
   assert.deepStrictEqual(rulesFor("<svg onClick={play}></svg>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<video controls onClick={track}></video>\n"), []);
+  assert.deepStrictEqual(rulesFor("<div><video onClick={togglePlay} /><button onClick={togglePlay}>Play</button></div>\n"), []);
 });
 
 test("clickable-div reads a clickable Quasar card", () => {
   const rulesFor = (src, file = "home.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('<q-card @click="go">Inbox</q-card>\n'), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor("<q-card>Inbox</q-card>\n"), []);
-  assert.deepStrictEqual(rulesFor('<q-card clickable @click="go">Inbox</q-card>\n'), []);
-  assert.deepStrictEqual(rulesFor('<q-card to="/inbox" @click="go">Inbox</q-card>\n'), []);
+  assert.deepStrictEqual(rulesFor('<q-card clickable @click="go">Inbox</q-card>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<q-card tag="button" @click="go">Inbox</q-card>\n'), []);
   assert.deepStrictEqual(rulesFor("<QCard onClick={go}>Inbox</QCard>\n", "Home.tsx"), ["clickable-div"]);
-  assert.deepStrictEqual(rulesFor("<QCard clickable onClick={go}>Inbox</QCard>\n", "Home.tsx"), []);
+  assert.deepStrictEqual(rulesFor("<QCard clickable onClick={go}>Inbox</QCard>\n", "Home.tsx"), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
 });
 
@@ -4791,6 +4807,7 @@ test("clickable-div reads a clickable Vuetify card", () => {
   assert.deepStrictEqual(rulesFor("<VCard onClick={go}>Inbox</VCard>\n", "Home.tsx"), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor('<VCard to="/inbox" onClick={go}>Inbox</VCard>\n', "Home.tsx"), []);
   assert.deepStrictEqual(rulesFor('<v-card-title @click="go">Inbox</v-card-title>\n'), []);
+  assert.deepStrictEqual(rulesFor('<v-card tag="button" @click="go">Inbox</v-card>\n'), []);
 });
 
 test("clickable-div reads a clickable Element Plus card", () => {
@@ -4829,6 +4846,7 @@ test("clickable-div reads a clickable Naive UI card", () => {
   assert.deepStrictEqual(rulesFor("<NCard>Inbox</NCard>\n", "Home.tsx"), []);
   assert.deepStrictEqual(rulesFor('<n-card-header @click="go">Inbox</n-card-header>\n'), []);
   assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<n-card tag="button" @click="go">Inbox</n-card>\n'), []);
 });
 
 test("clickable-div reads a clickable Ant Design Vue card", () => {
@@ -4875,6 +4893,7 @@ test("clickable-div reads a clickable Nuxt UI card", () => {
   assert.deepStrictEqual(rulesFor('<u-card @click="go">Inbox</u-card>\n'), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor('<u-card href="/inbox" @click="go">Inbox</u-card>\n'), []);
   assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<UCard as="button" @click="go">Inbox</UCard>\n'), []);
 });
 
 test("clickable-div reads a clickable TDesign card", () => {
@@ -4905,6 +4924,7 @@ test("clickable-div reads a clickable BootstrapVue card", () => {
   assert.deepStrictEqual(rulesFor("<BCard onClick={go}>Inbox</BCard>\n"), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor('<BCard href="/inbox" onClick={go}>Inbox</BCard>\n'), []);
   assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<b-card tag="button" @click="go">Inbox</b-card>\n'), []);
 });
 
 test("clickable-div reads a clickable FAST card", () => {
@@ -5135,6 +5155,7 @@ test("clickable-div reads a clickable MUI TableRow", () => {
   assert.deepStrictEqual(rulesFor('<TableRow component="button" onClick={open}>\n  <TableCell>Open</TableCell>\n</TableRow>\n'), []);
   assert.deepStrictEqual(rulesFor('<TableRow component="a" href="/orders/1" onClick={open}>\n  <TableCell>Open</TableCell>\n</TableRow>\n'), []);
   assert.deepStrictEqual(rulesFor('<tr onClick={open}>\n  <td>Open</td>\n</tr>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<TableRow onClick={toggle} onKeyDown={onKey} aria-selected={on}><TableCell>Open</TableCell></TableRow>\n"), []);
 });
 
 test("clickable-div flags click handlers on table header cells (issue #299)", () => {
