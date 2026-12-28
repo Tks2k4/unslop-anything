@@ -925,6 +925,15 @@ test("record reads past a Swift condition that spans lines or holds a closure", 
   assert.deepStrictEqual(action("if tags.contains(where: { $0.id == tag.id }) { return }\n tags.append(tag)"), ["handler action tags.append"]);
 });
 
+test("record reads $.pjax as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('$.pjax({ url: "/users" });\n', "nav.js"), ["/users"]);
+  assert.deepStrictEqual(links('$.pjax({ container: "#main", url: "/orders" });\n', "nav.js"), ["/orders"]);
+  assert.deepStrictEqual(links('other.pjax({ url: "/x" });\n', "nav.js"), []);
+  assert.deepStrictEqual(links('$.pjax({ url: "/users/" + id });\n', "nav.js"), []);
+  assert.deepStrictEqual(links('$.pjax({ container: "#main" });\n', "nav.js"), []);
+});
+
 test("record reads Nuxt's navigateTo and SvelteKit's goto as links", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('const go = () => navigateTo("/checkout");\n', "pages/cart.vue"), ["/checkout"]);
