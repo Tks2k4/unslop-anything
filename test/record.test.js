@@ -622,6 +622,21 @@ test("record reads the path of a TanStack file route", () => {
   assert.deepStrictEqual(values("const example = 'createFileRoute(\"/example\")';", "docs.ts"), []);
 });
 
+test("record reads the sheets and windows SwiftUI opens", () => {
+  assert.deepStrictEqual(values(`struct Menu: View {
+  var body: some View {
+    content
+      .sheet(isPresented: $settings) { SettingsView() }
+      .sheet(item: $order, onDismiss: reload) { order in
+        NavigationStack { OrderView(order: order) }
+      }
+      .fullScreenCover(isPresented: $camera, content: { CameraView() })
+      .popover(isPresented: $hint) { Text("Hint") }
+      .onAppear { openWindow(id: "main"); openWindow(value: Window.editor(id)) }
+  }
+}`, "Menu.swift"), ["link CameraView", "link OrderView", "link SettingsView", "link Window.editor", "link main"]);
+});
+
 test("record reads router calls without picking up ordinary push and replace calls (issue #1279)", () => {
   const source = [
     'name.replace("-", "_");',

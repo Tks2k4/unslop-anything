@@ -1212,6 +1212,16 @@ function extract(text, file) {
     if (stack === "swift") {
       // Link("Docs", destination: URL(string: "https://...")!), openURL(URL(string: ...)!) and UIApplication's open
       each(/\b(?:Link\s*\((?:[^()"]|"[^"\n]*"){0,200}?\bdestination\s*:|openURL\s*\(|UIApplication\s*\.\s*shared\s*\.\s*open\s*\()\s*URL\s*\(\s*string\s*:\s*"([^"\s\\]+)"\s*\)(?!\s*(?:[!?]\s*)?\.)/, (m) => add("link", m[1], m.index));
+      // .sheet(isPresented: $shown) { SettingsView() }, also inside a NavigationStack, and openWindow(id: "main")
+      const open = String.raw`\.\s*(?:sheet|fullScreenCover|popover)\s*\((?:[^()"{}]|"[^"\n]*"|\([^()\n]*\)){0,300}`;
+      const start = String.raw`\{\s*(?:\w+\s+in\s+)?(?:(?:NavigationStack|NavigationView|NavigationSplitView|Group)\s*\{\s*)?`;
+      each(new RegExp(String.raw`${open}(?:\)\s*|,\s*content\s*:\s*)${start}([A-Z]\w*)\s*[({]`), (m) => {
+        if(!/^(?:[VHZ]Stack|Lazy[VH]\w+|Text|Image|List|Form|ScrollView|GeometryReader|Color|Button|Navigation\w+|Group|AnyView)$/.test(m[1])) {
+          add("link", m[1], m.index);
+        }
+      });
+      each(/(?<![\w$.])openWindow\s*\(\s*id\s*:\s*"([^"\\\n]+)"/, (m) => add("link", m[1], m.index));
+      each(/(?<![\w$.])openWindow\s*\((?:\s*id\s*:[^,()]+,)?\s*value\s*:\s*([A-Z]\w*\.[a-z]\w*)/, (m) => add("link", m[1], m.index));
       // .onTapGesture(count: 2, perform: like) names its action, as .onDelete does
       each(/\.\s*(onTapGesture|onLongPressGesture)\s*\((?:(?:[^(){}"[\]]|\([^(){}"]*\)|\[[^[\]{}"]*\]){0,200}?,)?\s*perform\s*:\s*(?=[A-Za-z_{])/, (m) => handler(m[1], m.index + m[0].length, m.index));
       // #1630: UIKit's addTarget(self, action: #selector(logIn), for: ...) and UIBarButtonItem's action:,
