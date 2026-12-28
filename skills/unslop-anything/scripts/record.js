@@ -1040,6 +1040,18 @@ function extract(text, file) {
     const name = value == null ? null : callee(value.trim().replace(FLAG, ""));
     if (name && !/^(?:undefined|null)$/.test(name)) add("handler", `${m[1]} ${name}`, m.index);
   });
+  // form.addEventListener("submit", save) wires a handler from a script
+  if(stack === "js" || stack === "web") {
+    each(/\.\s*addEventListener\s*(?:\?\.\s*)?\(\s*(["'`])([\w:.-]+)\1\s*,\s*/, (m) => {
+      const start = m.index + m[0].length;
+      const end = closeParen(code, m.index + m[0].indexOf("("));
+      const expression = code.slice(start, end === -1 ? start + 4000 : end - 1);
+      const name = callee(declaredBody(code, start) ?? expression);
+      if(name && !/^(?:undefined|null|function|async)$/.test(name)) {
+        add("handler", `${m[2]} ${name}`, m.index);
+      }
+    });
+  }
   if (stack === "swift" || stack === "kotlin" || stack === "dart") {
     const handler = (label, start, index) => {
       const flag = stack === "dart" && FLAG.exec(code.slice(start, start + 200));

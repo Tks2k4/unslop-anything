@@ -777,6 +777,25 @@ test("record names the work a handler puts off", () => {
   assert.deepStrictEqual(handler("setTimeout(() => { const next = swap(); [a.x, b.x] = next; }, 100)"), ["handler onClick setTimeout"]);
 });
 
+test("record reads handlers added with addEventListener", () => {
+  assert.deepStrictEqual(values(`const form = document.querySelector("form");
+form.addEventListener("submit", save);
+window.addEventListener('keydown', (e) => { if (e.key === "Escape") { close(); } }, { passive: true });
+menu?.addEventListener("click", function (event) { event.preventDefault(); openMenu(); });
+document.addEventListener("scroll", () => {}, true);
+target.addEventListener(name, run);
+form.removeEventListener("submit", save);
+document.addEventListener("DOMContentLoaded", () => {
+  setup();
+  form.addEventListener("reset", clear);
+  ${"render();\n".repeat(500)}
+});
+button.addEventListener("click", async () => {
+  await send();
+});`, "form.js"), ["handler DOMContentLoaded setup", "handler click openMenu", "handler click send", "handler keydown close", "handler reset clear", "handler submit save"]);
+  assert.deepStrictEqual(values(`<script>input.addEventListener("input", search)</script>`, "index.html"), ["handler input search"]);
+});
+
 test("record names the handler of a Lit event binding", () => {
   const src = "const view = html`<button @click=${this._save}>Save</button>\n" +
     '<x-menu @item-picked="${(e) => this.pick(e.detail)}"></x-menu>\n' +
