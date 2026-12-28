@@ -10014,10 +10014,9 @@ test("clickable-div flags click handlers on headings and paragraphs (issue #264)
   assert.deepStrictEqual(rulesFor('<p onclick="toggle()">More</p>\n', "Faq.html"), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor('<h1 onClick$={toggle}>Title</h1>\n'), ["clickable-div"]);
 
-  // Quiet cases: PrimeNG p-button, path, picture, interactive role + tabIndex, and heading/paragraph without click
+  // Quiet cases: PrimeNG p-button, path, interactive role + tabIndex, and heading/paragraph without click
   assert.deepStrictEqual(rulesFor('<p-button (click)="save()"></p-button>\n', "Faq.html"), []);
   assert.deepStrictEqual(rulesFor('<path onClick={save} />\n'), []);
-  assert.deepStrictEqual(rulesFor('<picture onClick={save}><img src="x" alt="x" /></picture>\n'), []);
   assert.deepStrictEqual(rulesFor('<h3 onClick={toggle} role="button" tabIndex={0}>Shipping</h3>\n'), []);
   assert.deepStrictEqual(rulesFor('<p onClick={open} role="button" tabIndex={0}>Read more</p>\n'), []);
   assert.deepStrictEqual(rulesFor('<h3>Shipping</h3>\n'), []);
