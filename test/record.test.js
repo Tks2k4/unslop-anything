@@ -1281,6 +1281,17 @@ test("record reads Remix redirectDocument as a link", () => {
   assert.deepStrictEqual(links('redirectDocument("/users/" + id);\n', "route.ts"), []);
 });
 
+test("record reads document.location as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('document.location = "/login";\n', "nav.ts"), ["/login"]);
+  assert.deepStrictEqual(links('document.location.assign("/orders");\n', "nav.ts"), ["/orders"]);
+  assert.deepStrictEqual(links('document.location.replace("/home");\n', "nav.ts"), ["/home"]);
+  assert.deepStrictEqual(links('window.location = "/login";\n', "nav.ts"), ["/login"]);
+  assert.deepStrictEqual(links('other.location = "/x";\n', "nav.ts"), []);
+  assert.deepStrictEqual(links('document.location = "/users/" + id;\n', "nav.ts"), []);
+  assert.deepStrictEqual(links('document.location.href = "/login";\n', "nav.ts"), ["/login"]);
+});
+
 test("record reads Nuxt's navigateTo and SvelteKit's goto as links", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('const go = () => navigateTo("/checkout");\n', "pages/cart.vue"), ["/checkout"]);
