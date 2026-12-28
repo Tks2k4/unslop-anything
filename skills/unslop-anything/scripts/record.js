@@ -889,7 +889,6 @@ function extract(text, file) {
   // and Inertia pages write href={route("home")} and form.post(route('login'))
   if(/\.(?:blade\.php|vue|svelte|[jt]sx?)$/i.test(file)) {
     each(/(?<![\w$])(?:visit|get|post|put|patch|delete|submit)\s*\(\s*(?:["'](?:get|post|put|patch|delete)["']\s*,\s*)?route\s*\(\s*(["'`])([^"'`\s$]+)\1\s*[,)]/, (m) => add("link", `route('${m[2]}')`, m.index));
-    each(/(?<![\w$.])(?:router|Inertia)\s*\.\s*visit\s*\(\s*(["'`])([^"'`\s$]+)\1\s*[,)]/, (m) => add("link", m[2], m.index));
     each(/(?<![\w:-])(?:v-bind:|:)?(?:href|action)\s*=\s*["'{]\s*(?:\{\{\s*)?(route|url)\s*\(\s*(["'])([^"'\n]+)\2\s*[,)](?:\s*\}\}([^"'\s{}]+))?/, (m) => add("link", `${m[1]}('${m[3]}')${m[4] ?? ""}`, m.index));
   }
   // Rails builds its links and forms in Ruby: <%= link_to "Home", root_path %>, <%= button_to "Delete", order_path(order) %>
