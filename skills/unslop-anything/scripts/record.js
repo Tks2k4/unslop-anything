@@ -1088,6 +1088,13 @@ function extract(text, file) {
     // onDoubleTap, onEditingComplete, onSelected, onDestinationSelected and onDismissed
     each(/\b(onTapGesture|onLongPressGesture|onPressed|onTap|onDoubleTap|onLongPress|onChanged|onSubmitted|onFieldSubmitted|onEditingComplete|onSaved|onRefresh|onSelected|onDestinationSelected|onDismissed|onReorder|onStepTapped|onStepContinue|onStepCancel|onClick|onLongClick|clickable|onValueChange|onCheckedChange|onDismissRequest|action)\b\s*[:=]?\s*(?=[{A-Za-z_(]|::)/, (m) => {
       let at = m.index + m[0].length;
+      // action: String declares a parameter in Kotlin, and let action: Action a property in Swift;
+      // val action = intent.action is a plain variable
+      const declared = /\b(?:val|var|let)\s+$/.test(code.slice(Math.max(0, m.index - 40), m.index));
+      if((/:\s*$/.test(m[0]) && (stack === "kotlin" || (stack === "swift" && declared))) || (declared && m[1] === "action" && /^(?![\w.]*::)[A-Za-z_(]/.test(code.slice(at, at + 100)))) {
+        return;
+      }
+
       // a method declaration after its return type or keyword, void onDismissed(int d) { ... } or
       // fun onClick(v: View) { ... }, is not a callback passed to a widget
       if (code[at] === "(" && !/[:=]/.test(m[0]) && /[\w$>?\]]\s+$/.test(code.slice(Math.max(0, m.index - 40), m.index))) return;
