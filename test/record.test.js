@@ -916,6 +916,12 @@ test("record keeps Angular redirects after division following a member or a newl
   }
 });
 
+test("record reads the hook of a Phoenix element", () => {
+  assert.deepStrictEqual(values(`<div id="editor" phx-hook="Editor" data-phx-hook="No"></div>
+<div phx-hook=".Colocated"></div>
+<div phx-hook={@hook}></div>`, "page.html.heex"), ["handler phx-hook .Colocated", "handler phx-hook Editor", "id editor"]);
+});
+
 test("record reads past a Swift condition that spans lines or holds a closure", () => {
   const action = (body) => values(`Button("Vote") { ${body} }`, "Bar.swift");
 

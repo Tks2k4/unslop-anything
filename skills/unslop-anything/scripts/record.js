@@ -929,6 +929,10 @@ function extract(text, file) {
   // VeeValidate's hook form of the same field: useField("email") (issue #1803).
   each(/\buseField\s*\(\s*["'`]([^"'`]+)["'`]\s*[,)]/, (m) => add("field", m[1], m.index));
 
+  // phx-hook="Editor" runs the client code of an element
+  if(/\.heex$/i.test(file)) {
+    each(/(?<![\w:.-])phx-hook\s*=\s*(["'])([\w.]+)\1/, (m) => add("handler", `phx-hook ${m[2]}`, m.index));
+  }
   // #1628: Qwik's onClick$, Alpine's x-on:click and Livewire's wire:click, as detect's clickable-div reads them.
   // Livewire's own directives (wire:model, wire:key, wire:loading, ...) are not events.
   const wire = String.raw`wire:(?!(?:model|key|loading|target|navigate|ignore|dirty|offline|transition|stream|replace|confirm|show|text|cloak|current|ref|id)(?![\w-]))[a-z][\w.-]*`;
