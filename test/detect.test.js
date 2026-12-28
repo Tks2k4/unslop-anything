@@ -4740,6 +4740,16 @@ test("clickable-div reads a clickable Bootstrap list group item", () => {
   assert.deepStrictEqual(rulesFor('<b-list-group-item href="/inbox" @click="go">Inbox</b-list-group-item>\n', "menu.vue"), []);
 });
 
+test("clickable-div reads a clickable canvas", () => {
+  const rulesFor = (src, file = "Map.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<canvas onClick={pick}>x</canvas>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<canvas></canvas>\n"), []);
+  assert.deepStrictEqual(rulesFor('<canvas onclick="pick()"></canvas>\n', "map.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<canvas @click="pick"></canvas>\n', "map.vue"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<canvas onClick={pick} role="button" tabIndex={0}></canvas>\n'), []);
+  assert.deepStrictEqual(rulesFor("<svg onClick={pick}></svg>\n"), ["clickable-div"]);
+});
+
 test("clickable-div reads a dotted sub-component with a handler", () => {
   const rulesFor = (src) => scanSource(src, "List.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<List.Item onClick={() => open(id)}>Open</List.Item>\n"), ["clickable-div"]);
