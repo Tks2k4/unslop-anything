@@ -1029,6 +1029,35 @@ function extract(text, file) {
   if(stack === "web") {
     each(/(?<![\w:.-])(?:wire:model|x-model)(?:\.[\w-]+)*\s*=\s*(?:(["'])\s*([A-Za-z_$](?:[\w$.[\]]|\['[^'"\s]*'\])*)\s*\1|([A-Za-z_$][\w$.[\]]*)(?=[\s>/]))/, (m) => add("field", m[2] ?? m[3], m.index));
   }
+  // TextField(controller: _email) keeps its text there; ReactiveTextField(formControlName: 'email') names the field
+  if(stack === "dart") {
+    let skipUntil = 0;
+    each(/\b(?:(Reactive(?!Form\b|FormBuilder|FormArray)[A-Z]\w*)|(?:_?[A-Z]\w*)?Text(?:Form)?Field|SearchBar)\s*(?:<\w+\??>\s*)?\(/, (m) => {
+      const at = m.index + m[0].length - 1;
+      if(at < skipUntil) {
+        return;
+      }
+
+      // an unclosed call skips the window closeParen already scanned
+      const end = closeParen(code, at);
+      skipUntil = end === -1 ? at + 4000 : at;
+      // only its own arguments count, not those of a widget inside it
+      let args = "";
+      let depth = 0;
+      for(const [part] of code.slice(at, Math.max(at, end)).matchAll(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^"'()]+|[^]/g)) {
+        depth -= part === ")" ? 1 : 0;
+        args += depth < 2 ? part : "";
+        depth += part === "(" ? 1 : 0;
+      }
+
+      const field = m[1]
+        ? /[(,]\s*formControlName\s*:\s*(["'])([^"'$\n]+)\1\s*[,)]/.exec(args)
+        : /[(,]\s*(controller)\s*:\s*([A-Za-z_][\w.]*)!?\s*[,)]/.exec(args);
+      if(field) {
+        add("field", field[2], m.index);
+      }
+    });
+  }
   // a standalone control has no name, so the bound expression is what must stay
   each(/(?<![\w-])\[formControl\]\s*=\s*(?:"([^"]+)"|'([^']+)')/, (m) => add("field", m[1] ?? m[2], m.index));
   // the name can be cast: register("email" as const)

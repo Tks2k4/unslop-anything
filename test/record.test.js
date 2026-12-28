@@ -123,6 +123,17 @@ fun old(id: Int) = navController.navigate(Screen.Detail.createRoute(id))
   assert.deepStrictEqual(values(src, "Nav.kt").filter((v) => !v.startsWith("handler")), ["link R.id.home", "link Route.Detail", "link Settings", "route Home", "route Route.Detail", "route Settings"]);
 });
 
+test("record reads the field a Flutter text field fills", () => {
+  assert.deepStrictEqual(values(`Column(children: [
+  TextField(decoration: InputDecoration(icon: ScrollView(controller: scroll)), controller: _email),
+  TextFormField(decoration: InputDecoration(labelText: '1( Password'), validator: (v) => check(v), controller: widget.password),
+  ReactiveTextField<String>(formControlName: 'zip'),
+  ReactiveTextField(formControlName: 'street'),
+  TextField(controller: TextEditingController(text: a)),
+  ListView(controller: scroll),
+])`, "form.dart"), ["field _email", "field street", "field widget.password", "field zip"]);
+});
+
 test("record keeps JSX links yielded from generators", () => {
   const source = `function* links() {
     yield '<a href="/fake">Example</a>';
