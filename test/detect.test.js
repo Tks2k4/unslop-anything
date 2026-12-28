@@ -4698,6 +4698,15 @@ test("clickable-div reads a clickable Element Plus menu item", () => {
   assert.deepStrictEqual(rulesFor('<ElMenuItem route="/inbox" onClick={go}>Inbox</ElMenuItem>\n', "Menu.tsx"), []);
 });
 
+test("clickable-div reads a clickable Naive UI list item", () => {
+  const rulesFor = (src, file = "menu.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<n-list-item @click="go">Inbox</n-list-item>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<n-list-item>Inbox</n-list-item>\n"), []);
+  assert.deepStrictEqual(rulesFor('<n-list-item href="/inbox" @click="go">Inbox</n-list-item>\n'), []);
+  assert.deepStrictEqual(rulesFor("<NListItem onClick={go}>Inbox</NListItem>\n", "Menu.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<NListItem href="/inbox" onClick={go}>Inbox</NListItem>\n', "Menu.tsx"), []);
+});
+
 test("clickable-div reads a dotted sub-component with a handler", () => {
   const rulesFor = (src) => scanSource(src, "List.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<List.Item onClick={() => open(id)}>Open</List.Item>\n"), ["clickable-div"]);

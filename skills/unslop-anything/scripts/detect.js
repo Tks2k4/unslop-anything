@@ -10021,13 +10021,14 @@ const rules = [
       // browser does not focus either. A clickable <Card>, <Paper> or MUI <ListItem> renders a div too.
       // Ionic's <IonItem> / <ion-item> is a row; without button, href or routerLink it is not a control.
       // Element Plus's <el-menu-item> / <ElMenuItem> is a row; without route or href it is not a control.
+      // Naive UI's <n-list-item> / <NListItem> is a row; without href it is not a control.
       const budget = { spent: 0 };
       const quoted = [];
       let quotedIdx = 0;
       // MUI and Chakra layout components (Box, Stack, Flex, Grid, Typography) render a div, p or span (#713),
       // and so do Chakra's HStack, VStack, Center and Text and Mantine's Group and Center (#1103).
       // A list or description list (an FAQ as <dt onClick>) is no more reachable than an <li> (#849).
-      for (const m of matches(/<(?:div|span|li|ul|ol|dl|dt|dd|td|th|tr|img|a|article|section|h[1-6]|p|header|footer|figure|aside|main|nav|address|small|strong|em|b|i|svg|mark|code|time|blockquote|abbr|cite|kbd|samp|sub|sup|del|ins|Box|Stack|HStack|VStack|Center|Text|Group|Flex|Grid|Typography|Card|Paper|Avatar|Chip|ElMenuItem|el-menu-item|IonItem|ion-item|ListItem|List\.Item|Card\.Body|Tabs\.Tab|Menu\.Item|Accordion\.Item)(?=[\s/>])/, code)) {
+      for (const m of matches(/<(?:div|span|li|ul|ol|dl|dt|dd|td|th|tr|img|a|article|section|h[1-6]|p|header|footer|figure|aside|main|nav|address|small|strong|em|b|i|svg|mark|code|time|blockquote|abbr|cite|kbd|samp|sub|sup|del|ins|Box|Stack|HStack|VStack|Center|Text|Group|Flex|Grid|Typography|Card|Paper|Avatar|Chip|NListItem|n-list-item|ElMenuItem|el-menu-item|IonItem|ion-item|ListItem|List\.Item|Card\.Body|Tabs\.Tab|Menu\.Item|Accordion\.Item)(?=[\s/>])/, code)) {
         while (quotedIdx < quoted.length && quoted[quotedIdx][1] <= m.index) quotedIdx++;
         if (quotedIdx < quoted.length && m.index >= quoted[quotedIdx][0]) continue;
         if (budget.spent > SCAN_BUDGET) break;
@@ -10076,6 +10077,8 @@ const rules = [
         if (/^<(?:IonItem|ion-item)\b/.test(tag) && (/(?:^|[\s{:[])(?:href|attr\.href|routerLink|to)\]?\s*=/.test(top) || /(?:^|\s)button(?:\s|=|\/|>)/.test(top))) continue;
         // Element Plus's route and href turn the item into a real link.
         if (/^<(?:ElMenuItem|el-menu-item)\b/.test(tag) && /(?:^|[\s{:[])(?:href|attr\.href|route|to)\]?\s*=/.test(top)) continue;
+        // Naive UI's href turns the item into a real link.
+        if (/^<(?:NListItem|n-list-item)\b/.test(tag) && /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/.test(top)) continue;
         // MUI `component` and Chakra `as` pick the element rendered: a button, or an anchor with href, is a real control (#713).
         if (
           /^<(?:Box|Stack|HStack|VStack|Center|Text|Group|Flex|Grid|Typography|Card|Paper|Avatar|Chip|ListItem)\b/.test(tag) &&
