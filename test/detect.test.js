@@ -4664,6 +4664,17 @@ test("clickable-div reads a clickable MUI Avatar", () => {
   assert.deepStrictEqual(rulesFor("<ListItemButton onClick={go}>x</ListItemButton>\n"), []);
 });
 
+test("clickable-div reads a clickable Bootstrap list group item", () => {
+  const rulesFor = (src, file = "Menu.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<ListGroup.Item onClick={go}>Inbox</ListGroup.Item>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<ListGroup.Item>Inbox</ListGroup.Item>\n"), []);
+  assert.deepStrictEqual(rulesFor("<ListGroup.Item action onClick={go}>Inbox</ListGroup.Item>\n"), []);
+  assert.deepStrictEqual(rulesFor('<ListGroup.Item href="/inbox" onClick={go}>Inbox</ListGroup.Item>\n'), []);
+  assert.deepStrictEqual(rulesFor("<ListGroupItem onClick={go}>Inbox</ListGroupItem>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<b-list-group-item @click="go">Inbox</b-list-group-item>\n', "menu.vue"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<b-list-group-item href="/inbox" @click="go">Inbox</b-list-group-item>\n', "menu.vue"), []);
+});
+
 test("clickable-div reads a dotted sub-component with a handler", () => {
   const rulesFor = (src) => scanSource(src, "List.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<List.Item onClick={() => open(id)}>Open</List.Item>\n"), ["clickable-div"]);
