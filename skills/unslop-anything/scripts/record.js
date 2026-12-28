@@ -1194,7 +1194,7 @@ function extract(text, file) {
     // Braces are paired once, as for .onSubmit, so unclosed lambdas don't rescan each other. String
     // contents are masked first, as for Flutter's route table, so a listener named in a string is not
     // read and a brace in a string doesn't move a lambda's end.
-    if (stack === "kotlin" && /setOn(?:LongClick|Click|CheckedChange)Listener/.test(code)) {
+    if (stack === "kotlin" && /\bset(?:NavigationOnClick|On[A-Z]\w*)Listener/.test(code)) {
       const masked = code.split("");
       for (const lit of stringLiterals(code, "kotlin")) {
         const end = lit.closed ? lit.from + lit.contents.length + (lit.from - lit.start) : lit.from + lit.contents.length;
@@ -1202,7 +1202,7 @@ function extract(text, file) {
       }
       const text = masked.join("");
       const ends = braceEnds(text);
-      const listener = /\.\s*(setOnClickListener|setOnLongClickListener|setOnCheckedChangeListener)\s*(?=[{(]|[A-Za-z_]\w*@\s*\{)/g;
+      const listener = /(?<!\bfun\s+)(?<![\w$])(setNavigationOnClickListener|setOn(?:Click|LongClick|CheckedChange|MenuItemClick|Refresh|EditorAction|ItemClick|ItemLongClick|ItemSelected|ItemReselected|Dismiss|Touch|FocusChange|Key)Listener)\s*(?=[{(]|[A-Za-z_]\w*@\s*\{)/g;
       for (let m; (m = listener.exec(text)); ) {
         const at = m.index + m[0].length;
         let open = at;
@@ -1210,7 +1210,7 @@ function extract(text, file) {
           const emptyParen = /^\(\s*\)\s*(?=(?:[A-Za-z_]\w*@\s*)?\{)/.exec(text.slice(open, open + 200));
           open += emptyParen ? emptyParen[0].length : /^\(\s*/.exec(text.slice(open))[0].length;
         }
-        const sam = /^(?:(?:[A-Za-z_]\w*\.)*(?:OnClickListener|OnLongClickListener|OnCheckedChangeListener)\b\s*(?:\(\s*(?=[A-Za-z_:]|\{)|\s*(?=(?:[A-Za-z_]\w*@\s*)?\{))|[A-Z]\w*\s*(?:\(\s*)?(?=(?:[A-Za-z_]\w*@\s*)?\{))/.exec(text.slice(open, open + 200));
+        const sam = /^(?:(?:[A-Za-z_]\w*\.)*On[A-Z]\w*Listener\b\s*(?:\(\s*(?=[A-Za-z_:]|\{)|\s*(?=(?:[A-Za-z_]\w*@\s*)?\{))|[A-Z]\w*\s*(?:\(\s*)?(?=(?:[A-Za-z_]\w*@\s*)?\{))/.exec(text.slice(open, open + 200));
         if (sam) open += sam[0].length;
         const label = /^[A-Za-z_]\w*@\s*(?=\{)/.exec(text.slice(open, open + 200));
         if (label) open += label[0].length;
