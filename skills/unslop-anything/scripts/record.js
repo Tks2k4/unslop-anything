@@ -1227,6 +1227,14 @@ function extract(text, file) {
     }
   }
 
+  // NavigationLink(destination: OrderView()), NavigationLink("Orders", value: Route.orders) and
+  // NavigationLink { OrderView() } label: { ... }; a variable names no screen
+  if(stack === "swift") {
+    const screen = String.raw`((?:[A-Z]\w*\.)*(?:[A-Z]\w*(?=\s*[({])|[A-Z]\w*\.[a-z]\w*(?![\w.]|\s*\.)))`;
+    each(new RegExp(String.raw`\bNavigationLink\s*\((?:[^()"{}]|"[^"\n]*"|\([^()\n]*\)){0,200}?\b(?:destination|value)\s*:\s*(?:\{\s*)?${screen}`), (m) => add("link", m[1], m.index));
+    each(new RegExp(String.raw`\bNavigationLink\s*(?:\(\s*"[^"\n]*"\s*\)\s*\{\s*${screen}|\{\s*${screen}(?=[\s\S]{0,2000}?\}\s*label\s*:))`), (m) => add("link", m[1] ?? m[2], m.index));
+  }
+
   // #1411: SwiftUI's Button("Save") { ... } and Button { ... } label: pass the action as a trailing closure
   if(stack === "swift") {
     let ends;

@@ -1860,6 +1860,22 @@ test("record names the call after a declaration in a handler", () => {
   assert.deepStrictEqual(values('Button("Open") {\r\n  let id = item.id \r\n  vm.open(id)\r\n}', "A.swift"), ["handler action vm.open"]);
 });
 
+test("record reads the screen a SwiftUI NavigationLink opens", () => {
+  assert.deepStrictEqual(values(`NavigationLink(destination: OrderView(order: order)) { Text("Order") }
+NavigationLink("Settings", destination: SettingsView())
+NavigationLink(value: Route.list(id: 3)) { Text("List") }
+NavigationLink("Home", value: Route.home)
+NavigationLink {
+  ProfileView(user: user)
+} label: {
+  Text("Profile")
+}
+NavigationLink("Help") { HelpView() }
+NavigationLink(value: Route.home.rawValue) { Text("Computed") }
+NavigationLink(value: order) { Text("Computed") }
+NavigationLink(value: order) { Badge(count: 2) }`, "Menu.swift"), ["link HelpView", "link OrderView", "link ProfileView", "link Route.home", "link Route.list", "link SettingsView"]);
+});
+
 test("record reads the URL of a SwiftUI Link and openURL", () => {
   const src = `Link("Docs", destination: URL(string: "https://a.com/docs")!)
 Link(destination: URL(string: "https://a.com/api")!) { Text("API") }
