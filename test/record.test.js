@@ -99,6 +99,16 @@ app. location.href = "/not-the-page";
   assert.deepStrictEqual(values('<script>location.href = "/login"</script>', "page.html"), ["link /login"]);
 });
 
+test("record reads where an Android fragment navigates", () => {
+  assert.deepStrictEqual(values(`fun open() {
+  findNavController().navigate(R.id.ordersFragment)
+  navController.navigate(R.id.action_home_to_cart, bundle)
+  findNavController().navigate(HomeFragmentDirections.actionHomeToDetail(order.id))
+  findNavController().navigate(directions)
+  view.findViewById(R.id.title)
+}`, "HomeFragment.kt"), ["link HomeFragmentDirections.actionHomeToDetail", "link R.id.action_home_to_cart", "link R.id.ordersFragment"]);
+});
+
 test("record reads Compose's type-safe routes", () => {
   const src = `NavHost(navController, startDestination = Home) {
   composable<Home> { HomeScreen(onOpen = { navController.navigate(Route.Detail(id = it)) }) }
