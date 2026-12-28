@@ -922,6 +922,13 @@ test("record reads fields bound with wire:model and x-model", () => {
   assert.deepStrictEqual(values(src, "login.blade.php").filter((v) => v.startsWith("field")), ["field email", "field fields['billing-email']", "field filters[0].size", "field form.email", "field open", "field password"]);
 });
 
+test("record keeps the key of a field bound as form['email']", () => {
+  assert.deepStrictEqual(values(`<template><input v-model="form['email']"><input v-model='form["zip code"].value'><input v-model="rows[i].qty"></template>`, "Form.vue"),
+    ["field form[\"zip code\"].value", "field form['email']", "field rows[i].qty"]);
+  assert.deepStrictEqual(values(`<input bind:value={form['email']}>`, "Form.svelte"), ["field form['email']"]);
+  assert.deepStrictEqual(values(`<input [(ngModel)]="model['email']">`, "form.html"), ["field model['email']"]);
+});
+
 test("record reads an Angular field bound with [formControl]", () => {
   const src = `<input [formControl]="search">
 <input [formControl]="form.controls['email']">
