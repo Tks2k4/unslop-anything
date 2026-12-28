@@ -1190,6 +1190,17 @@ test("record reads htmx.ajax as a link", () => {
   assert.deepStrictEqual(links('<div hx-get="/users"></div>\n', "a.html"), ["/users"]);
 });
 
+test("record reads Astro.redirect as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('return Astro.redirect("/login");\n', "page.ts"), ["/login"]);
+  assert.deepStrictEqual(links('Astro.redirect("/orders");\n', "page.ts"), ["/orders"]);
+  assert.deepStrictEqual(links('Astro.redirect("/login", 301);\n', "page.ts"), ["/login"]);
+  assert.deepStrictEqual(links('res.redirect("/login");\n', "page.ts"), []);
+  assert.deepStrictEqual(links('other.Astro.redirect("/x");\n', "page.ts"), []);
+  assert.deepStrictEqual(links('Astro.redirect("/users/" + id);\n', "page.ts"), []);
+  assert.deepStrictEqual(links('redirect("/login");\n', "page.ts"), ["/login"]);
+});
+
 test("record reads Nuxt's navigateTo and SvelteKit's goto as links", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('const go = () => navigateTo("/checkout");\n', "pages/cart.vue"), ["/checkout"]);
