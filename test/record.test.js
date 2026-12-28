@@ -190,6 +190,18 @@ other.navigate({ to: "/not-a-router" });`;
   assert.deepStrictEqual(values(ts, "nav.ts"), ["link /later", "link /plans", "link /user/[id]", "link Profile"]);
 });
 
+test("record reads the fields of useController and useFieldArray", () => {
+  assert.deepStrictEqual(values(`const { field } = useController({ name: "reason", control });
+const { fields, append } = useFieldArray({
+  control: form.control,
+  rules: { minLength: 1 },
+  name: "options" as const,
+});
+const list = useFieldArray<Values, "items">({ control, name: 'items' });
+const computed = useController({ control, name: \`rows.\${index}\` });
+const other = useController({ control, name: field.name });`, "form.tsx"), ["field items", "field options", "field reason"]);
+});
+
 test("record reads a registered field whose name is cast", () => {
   const src = `const A = () => <form><input {...register("email" as const)} /><input {...register("city" as Path<Values>, { required: true })} />
 <input {...register(\`items.\${i}.name\` as const)} /><input {...register("a" + b)} /></form>;`;
