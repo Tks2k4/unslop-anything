@@ -235,6 +235,21 @@ test("record visits JSX in every braced prop, including links surrounded by quot
   assert.deepStrictEqual(values(source, "Nav.tsx"), ["link /first", "link /second", "link third"]);
 });
 
+test("record reads the fragments an Android activity shows", () => {
+  assert.deepStrictEqual(values(`class Shop : AppCompatActivity() {
+  fun open() {
+    supportFragmentManager.beginTransaction().replace(R.id.container, CartFragment()).commit()
+    supportFragmentManager.commit { replace<OrdersFragment>(R.id.container) }
+    childFragmentManager.beginTransaction().add(binding.content.id, HelpFragment.newInstance(id), "help").commit()
+    LoginDialog().show(supportFragmentManager, "login")
+    FilterSheet.create(size(1)).show(parentFragmentManager, null)
+    names.replace("a", "b")
+    list.add(Item())
+    Toast.makeText(this, "x", 1).show()
+  }
+}`, "Shop.kt"), ["link CartFragment", "link FilterSheet", "link HelpFragment", "link LoginDialog", "link OrdersFragment"]);
+});
+
 test("record skips regex text when finding JavaScript routes and JSX tags", () => {
   const js = `const re = /'/; const routes = [{ path: "/real" }]; const fake = /path: "fake"/;`;
   assert.deepStrictEqual(values(js, "router.js"), ["route /real"]);

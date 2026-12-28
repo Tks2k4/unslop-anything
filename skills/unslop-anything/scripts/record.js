@@ -872,6 +872,12 @@ function extract(text, file) {
     each(/(?<![\w$.]|\.\s+)Get\s*\.\s*(?:toNamed|offNamed|offAllNamed|offAndToNamed)\s*(?:<(?:[^<>()]|<[^<>()]*>)*>\s*)?\(\s*["']([^"'\s$]+)["'](?=\s*[,)])/, (m) => add("link", m[1], m.index));
   }
 
+  // replace(R.id.container, CartFragment()), replace<CartFragment>(R.id.container) and CartDialog().show(fragmentManager, tag)
+  if(stack === "kotlin") {
+    const manager = String.raw`(?:\w+\s*\.\s*)?\w*[fF]ragmentManager\b`;
+    each(/(?<![\w$])(?:replace|add)\s*(?:<\s*([A-Z]\w*)\s*>\s*\(\s*(?:R\.id\.|\w+\.id\b|[a-z]\w*Id\b)|\(\s*(?:R\.id\.\w+|[\w.]+\.id|[a-z]\w*Id)\s*,\s*([A-Z]\w*)\s*(?:\.\s*newInstance\s*)?\()/, (m) => add("link", m[1] ?? m[2], m.index));
+    each(new RegExp(String.raw`(?<![\w$.])([A-Z]\w*(?:Fragment|Dialog|Sheet))\s*(?:\.\s*\w+\s*)?\((?:[^()]|\([^()]*\)){0,300}\)\s*\.\s*show(?:Now)?\s*\(\s*${manager}`), (m) => add("link", m[1], m.index));
+  }
   // react-hook-form's Controller, shadcn's FormField, Formik's Field and Ant Design's Form.Item name the field too;
   // so do React-Bootstrap's Form.Control, Form.Select and Form.Check (issue #1771), not its Form.Label or Form.Group;
   // Mantine's named PasswordInput, NumberInput and MultiSelect are fields too (issue #1798).
