@@ -1535,6 +1535,16 @@ test("record names the work inside Flutter's setState and unawaited", () => {
   assert.deepStrictEqual(handler("() => setState(() {})"), ["handler onPressed setState"]);
 });
 
+test("record reads the keyboard and back button of a Compose screen", () => {
+  assert.deepStrictEqual(values(`@Composable fun Search() {
+  BackHandler(enabled = open) { viewModel.close() }
+  BackHandler { goBack() }
+  Input(keyboardActions = KeyboardActions(onDone = { viewModel.save() }, onSearch = { search(query) }))
+  Input(keyboardActions = KeyboardActions { submit() })
+  Input(keyboardActions = KeyboardActions.Default)
+}`, "Search.kt"), ["handler BackHandler goBack", "handler BackHandler viewModel.close", "handler KeyboardActions submit", "handler onDone viewModel.save", "handler onSearch search"]);
+});
+
 test("record reads Android click attributes, not examples in layout text (issue #1776)", () => {
   const file = "res/layout/activity_help.xml";
   const xml = `<layout xmlns:android="http://schemas.android.com/apk/res/android">

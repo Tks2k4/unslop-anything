@@ -1166,6 +1166,28 @@ function extract(text, file) {
       const name = work == null ? null : callee(work.replace(/^\(\)\s*(?:=>|\{)?\s*/, ""));
       if (name && !/^(?:true|false|null|nil)$/.test(name)) add("handler", `${label} ${name}`, index);
     };
+    // KeyboardActions(onDone = { save() }) runs on the key of the keyboard, BackHandler { close() } on the back button
+    if(stack === "kotlin") {
+      let skipUntil = 0;
+      each(/(?<![\w$.]|\bfun\s+)(KeyboardActions|(?:Predictive)?BackHandler)\s*(?=[({])/, (m) => {
+        const at = m.index + m[0].length;
+        if(at < skipUntil) {
+          return;
+        }
+
+        const end = code[at] === "(" ? closeParen(code, at) : at;
+        skipUntil = end === -1 ? at + 4000 : at;
+        for(const action of code.slice(at, Math.max(at, end)).matchAll(/[(,]\s*(on(?:Any|Done|Go|Next|Previous|Search|Send|Back))\s*=\s*/g)) {
+          const start = at + action.index + action[0].length;
+          handler(action[1], start, start - action[0].length);
+        }
+
+        const lambda = end === -1 ? null : /^\s*(?=\{)/.exec(code.slice(end, end + 200));
+        if(lambda) {
+          handler(m[1], end + lambda[0].length, m.index);
+        }
+      });
+    }
     // uriHandler.openUri("https://...") and Intent(Intent.ACTION_VIEW, Uri.parse("https://..."))
     if(stack === "kotlin") {
       each(/(?:\bopenUri\s*\(\s*(?:uri\s*=\s*)?|\bIntent\s*\(\s*(?:Intent\s*\.\s*)?ACTION_VIEW\s*,\s*(?:(?:android\.net\.)?Uri\s*\.\s*parse\s*\(\s*)?)"([^"\s$\\]+)"(?=\s*(?:\.\s*toUri\s*\(\s*\)\s*)?[,)])/, (m) => add("link", m[1], m.index));
