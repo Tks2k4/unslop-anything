@@ -10028,13 +10028,14 @@ const rules = [
       // Bootstrap's <ListGroup.Item> / <ListGroupItem> / <b-list-group-item> is a row;
       // without action, href or to it is not a control.
       // Ionic's <IonCard> / <ion-card> is a box; without button, href or routerLink it is not a control.
+      // MUI's <TableRow> is a <tr>; without component="button" or an anchor it is not a control.
       const budget = { spent: 0 };
       const quoted = [];
       let quotedIdx = 0;
       // MUI and Chakra layout components (Box, Stack, Flex, Grid, Typography) render a div, p or span (#713),
       // and so do Chakra's HStack, VStack, Center and Text and Mantine's Group and Center (#1103).
       // A list or description list (an FAQ as <dt onClick>) is no more reachable than an <li> (#849).
-      for (const m of matches(/<(?:div|span|li|ul|ol|dl|dt|dd|td|th|tr|img|a|article|section|h[1-6]|p|header|footer|figure|aside|main|nav|address|small|strong|em|b|i|svg|video|canvas|mark|code|time|blockquote|abbr|cite|kbd|samp|sub|sup|del|ins|Box|Stack|HStack|VStack|Center|Text|Group|Flex|Grid|Typography|Card|Paper|Avatar|Chip|IonCard|ion-card|ListGroupItem|ListGroup\.Item|BListGroupItem|b-list-group-item|VanCell|van-cell|AListItem|a-list-item|NListItem|n-list-item|ElMenuItem|el-menu-item|IonItem|ion-item|ListItem|List\.Item|Card\.Body|Tabs\.Tab|Menu\.Item|Accordion\.Item)(?=[\s/>])/, code)) {
+      for (const m of matches(/<(?:div|span|li|ul|ol|dl|dt|dd|td|th|tr|img|a|article|section|h[1-6]|p|header|footer|figure|aside|main|nav|address|small|strong|em|b|i|svg|video|canvas|mark|code|time|blockquote|abbr|cite|kbd|samp|sub|sup|del|ins|Box|Stack|HStack|VStack|Center|Text|Group|Flex|Grid|Typography|Card|Paper|Avatar|Chip|TableRow|IonCard|ion-card|ListGroupItem|ListGroup\.Item|BListGroupItem|b-list-group-item|VanCell|van-cell|AListItem|a-list-item|NListItem|n-list-item|ElMenuItem|el-menu-item|IonItem|ion-item|ListItem|List\.Item|Card\.Body|Tabs\.Tab|Menu\.Item|Accordion\.Item)(?=[\s/>])/, code)) {
         while (quotedIdx < quoted.length && quoted[quotedIdx][1] <= m.index) quotedIdx++;
         if (quotedIdx < quoted.length && m.index >= quoted[quotedIdx][0]) continue;
         if (budget.spent > SCAN_BUDGET) break;
@@ -10095,7 +10096,7 @@ const rules = [
         if (/^<(?:IonCard|ion-card)\b/.test(tag) && (/(?:^|[\s{:[])(?:href|attr\.href|routerLink|to)\]?\s*=/.test(top) || /(?:^|\s)button(?:\s|=|\/|>)/.test(top))) continue;
         // MUI `component` and Chakra `as` pick the element rendered: a button, or an anchor with href, is a real control (#713).
         if (
-          /^<(?:Box|Stack|HStack|VStack|Center|Text|Group|Flex|Grid|Typography|Card|Paper|Avatar|Chip|ListItem)\b/.test(tag) &&
+          /^<(?:Box|Stack|HStack|VStack|Center|Text|Group|Flex|Grid|Typography|Card|Paper|Avatar|Chip|TableRow|ListItem)\b/.test(tag) &&
           /\s(?:component|as)\s*=/.test(top) &&
           // A spread written after the target can override it, so the explicit
           // value no longer decides what renders (review of #1026).

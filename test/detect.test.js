@@ -4946,11 +4946,20 @@ test("clickable-div flags click handlers on table rows (issue #247)", () => {
   assert.deepStrictEqual(lines('<tr (click)="open()">\n  <td>Open</td>\n</tr>\n', "orders.component.html"), [1]);
   assert.deepStrictEqual(lines("<tr on:click={open}>\n  <td>Open</td>\n</tr>\n", "Orders.svelte"), [1]);
   assert.deepStrictEqual(lines('<tr role="button" onClick={open}>\n  <td>Open</td>\n</tr>\n'), [1]);
-  // Quiet: no handler, a component row, an interactive role with tabIndex, and <track>.
+  // Quiet: no handler, an unknown component row, an interactive role with tabIndex, and <track>.
   assert.deepStrictEqual(lines("<tr>\n  <td>Open</td>\n</tr>\n"), []);
-  assert.deepStrictEqual(lines("<TableRow onClick={open}>\n  <TableCell>Open</TableCell>\n</TableRow>\n"), []);
+  assert.deepStrictEqual(lines("<DataRow onClick={open}>\n  <TableCell>Open</TableCell>\n</DataRow>\n"), []);
   assert.deepStrictEqual(lines('<tr role="button" tabIndex={0} onClick={open}>\n  <td>Open</td>\n</tr>\n'), []);
   assert.deepStrictEqual(lines('<track kind="captions" onClick={open} />\n'), []);
+});
+
+test("clickable-div reads a clickable MUI TableRow", () => {
+  const rulesFor = (src) => scanSource(src, "Orders.tsx", { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<TableRow onClick={open}>\n  <TableCell>Open</TableCell>\n</TableRow>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<TableRow>\n  <TableCell>Open</TableCell>\n</TableRow>\n"), []);
+  assert.deepStrictEqual(rulesFor('<TableRow component="button" onClick={open}>\n  <TableCell>Open</TableCell>\n</TableRow>\n'), []);
+  assert.deepStrictEqual(rulesFor('<TableRow component="a" href="/orders/1" onClick={open}>\n  <TableCell>Open</TableCell>\n</TableRow>\n'), []);
+  assert.deepStrictEqual(rulesFor('<tr onClick={open}>\n  <td>Open</td>\n</tr>\n'), ["clickable-div"]);
 });
 
 test("clickable-div flags click handlers on table header cells (issue #299)", () => {
