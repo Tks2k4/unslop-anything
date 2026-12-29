@@ -682,6 +682,13 @@ test("buzzword-copy, oops-error, placeholder-content and unverified-claim leave 
     assert.deepStrictEqual(rulesFor('<pre><code class="language-json">\n' + text + "\n</code></pre>\n"), [], text);
     assert.deepStrictEqual(rulesFor("<p>Run <code>npm start</code>.</p>\n<p>" + text + "</p>\n"), [rule], text);
   }
+
+  const card = (icon) => `<div>${icon}<p>A seamless setup</p></div>\n`;
+  assert.deepStrictEqual(rulesFor(card('<Code className="size-6" />'), "Card.tsx"), ["buzzword-copy"]);
+  assert.deepStrictEqual(rulesFor(card("<Code onClick={() => copy()} />"), "Card.tsx"), ["buzzword-copy"]);
+  assert.deepStrictEqual(rulesFor(card('<code id="snippet" />'), "Card.tsx"), ["buzzword-copy"]);
+  assert.deepStrictEqual(rulesFor("<div><Code block>A seamless setup</Code></div>\n", "Card.tsx"), []);
+  assert.deepStrictEqual(rulesFor("<p><code>&lt;br /> seamless</code></p>\n"), []);
 });
 
 test("oops-error reads an apostrophe written as an HTML entity", () => {

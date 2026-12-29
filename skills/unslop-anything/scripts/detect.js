@@ -7034,7 +7034,7 @@ let codeSampleCache = { code: null, events: null };
 function insideCodeSampleFast(code, index) {
   if (codeSampleCache.code !== code) {
     const events = { code: [], pre: [] };
-    for (const m of code.matchAll(/<(\/?)(code|pre)(?=[\s>])/gi)) events[m[2].toLowerCase()].push([m.index, !m[1]]);
+    for (const m of code.matchAll(/<(\/?)(code|pre)(?=[\s>])(?!(?:[^<>]|=>){0,300}?\/>)/gi)) events[m[2].toLowerCase()].push([m.index, !m[1]]);
     codeSampleCache = { code, events };
   }
   return Object.values(codeSampleCache.events).some((list) => {
