@@ -4015,9 +4015,15 @@ const STILL_ANIMATE = String.raw`(?!spin\b)(?!none\b)(?!(?:(?:duration|delay)-(?
 // Selectors that look like loading UI, same test decorative-pulse uses (#383 / #580):
 // `.spinner`, `.loader`, `.loading-dots`, `.skeleton`, `.shimmer`. Every comma-separated
 // member must match; a mixed list (`.spinner, .card`) still counts as motion to report.
+const LOADER_WORD = /(?<![a-z\d])(?:spin|loader|loading|skeleton|shimmer|preloader|typing[-_]?(?:indicator|dot|bubble)|placeholder-(?:glow|wave))/i;
+const LOADER_CAMEL = /(?<=[a-z\d])(?:Spin|Loader|Loading|Skeleton|Shimmer|Preloader)/;
+const SPINKIT = /\.sk-(?:bounce|chas(?:e|ing)|child|circle|cube|dot|double-bounce|fading|flow|fold|grid|plane|pulse|rect|rotating|spinner|swing|three-bounce|wander|wave)/;
+
 function isLoadingCssSelector(selector) {
   const parts = splitCssValue(selector, ",").filter(Boolean);
-  return parts.length > 0 && parts.every((part) => /\b(?:spin|loader|loading|skeleton|shimmer)/i.test(part));
+  const loads = (part) => LOADER_WORD.test(part) || LOADER_CAMEL.test(part) || SPINKIT.test(part) || /\[aria-busy(?!\s*=\s*["']?false)/.test(part);
+
+  return parts.length > 0 && parts.every(loads);
 }
 
 // Keyframe names a rule's animation: / animation-name: points at. Used so reduced-motion

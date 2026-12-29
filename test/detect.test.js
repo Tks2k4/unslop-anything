@@ -13838,6 +13838,20 @@ test("decorative-pulse flags animate-bounce and looping CSS keyframe badges, not
   assert.deepStrictEqual(pulse(".badge { animation: VAR(--animate-ping); }\n", "a.css"), ["decorative-pulse"]);
 });
 
+test("decorative-pulse and reduced-motion read a loader's name in BEM, CSS Modules and SpinKit classes", () => {
+  const rules = (selector, animation = "pulse 1.2s infinite") => scanSource(`${selector} { animation: ${animation}; }\n`, "a.scss", { kind: "web" }).map((f) => f.rule).filter((r) => r === "decorative-pulse" || r === "reduced-motion");
+  for(const selector of [".card__skeleton-line", ".table__loader", ".pageLoader", ".cardSkeleton", ".isLoading", ".preloader", ".swiper-lazy-preloader", ".typing-indicator span", ".chat__typing-dot", ".sk-wave .sk-wave-rect", ".sk-three-bounce .sk-child", ".placeholder-glow .placeholder", '.btn[aria-busy="true"]', "[aria-busy=true]::before"]) {
+    assert.deepStrictEqual(rules(selector), [], selector);
+  }
+
+  assert.deepStrictEqual(rules(".sk-chase", "sk-chase 2.5s infinite linear both"), []);
+
+  const found = ["decorative-pulse", "reduced-motion"];
+  for(const selector of [".badge", ".download-badge", ".unloading", ".fileUploader", ".exoskeleton", ".sk-hero", ".typing-text", ".placeholder", '.btn[aria-busy="false"]', ".pageLoader, .badge"]) {
+    assert.deepStrictEqual(rules(selector), found, selector);
+  }
+});
+
 test("decorative-pulse reads nested rules with their parents", () => {
   const lines = (src, file = "a.scss") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "decorative-pulse").map((f) => f.line);
   assert.deepStrictEqual(lines(".skeleton {\n  height: 1rem;\n  &__line { animation: pulse 1.5s infinite; }\n}\n"), []);
