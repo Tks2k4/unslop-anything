@@ -2116,6 +2116,42 @@ test("vague-button leaves Submit in headings and plain text alone (issue #501)",
   assert.deepStrictEqual(rulesFor("<TouchableOpacity onPress={go}>\n  <Text>Tap here</Text>\n</TouchableOpacity>\n", "mobile"), ["vague-button"]);
 });
 
+test("vague-button reads a label in a ternary, after a spinner or in a translation call", () => {
+  const lines = (src, file = "Form.tsx") => scanSource(src, file).filter((f) => f.rule === "vague-button").map((f) => f.line);
+  for(const [src, file] of [
+    ['<Button disabled={pending}>{pending ? "Submitting..." : "Submit"}</Button>\n'],
+    ["<Button disabled={pending}>{pending ? <Spinner /> : 'Submit'}</Button>\n"],
+    ["<Button disabled={pending}>{pending && <Spinner />} Submit</Button>\n"],
+    ["<Button>{!pending && <span>Submit</span>}</Button>\n"],
+    ['<Button>{t("Submit")}</Button>\n'],
+    ['<Button onPress={send} title={t("Submit")} />\n'],
+    ["<button>{{ sending ? 'Sending' : 'Submit' }}</button>\n", "Form.vue"],
+    ["<button>{{ $t('Submit') }}</button>\n", "Form.vue"],
+    ["<button>{{ 'Submit' | translate }}</button>\n", "form.component.html"],
+    ["<x-primary-button>{{ __('Submit') }}</x-primary-button>\n", "form.blade.php"],
+    ["<x-button type=\"submit\" :label=\"__('Submit')\" />\n", "form.blade.php"],
+    ['<button type="submit">{% trans "Submit" %}</button>\n', "form.twig"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [1], src);
+  }
+
+  // one label is one finding, on the line it stands on
+  assert.deepStrictEqual(lines('<Button\n  type="submit"\n>\n  {pending && <Spinner />}\n  {" "}\n  Submit\n</Button>\n').length, 1);
+  assert.deepStrictEqual(lines('<Button>\n  {pending\n    ? "Submitting..."\n    : "Submit"}\n</Button>\n'), [4]);
+  for(const src of [
+    '<Button>{pending ? "Sending..." : "Send invoice"}</Button>\n',
+    '<Button disabled={mode === "submit"}>{mode === "submit" ? "Send invoice" : "Save"}</Button>\n',
+    '<Button><Icon name={pending ? "loader" : "submit"} /> Send invoice</Button>\n',
+    '<Button onClick={() => track("Submit")}>Send invoice</Button>\n',
+    '<Button>{t("submit")}</Button>\n',
+    '<h2>{pending ? "Submitting..." : "Submit"}</h2>\n',
+    '<Button>Save</Button>\n<p>{t("Submit")}</p>\n',
+    "<Button>{label ?? \"Submit\"}</Button>\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+});
+
 test("vague-button reads Submit, Click here and Tap here with a trailing arrow or ! (issue #1187)", () => {
   const rulesFor = (src, kind = "web") => scanSource(src, "Form.tsx", { kind }).filter((f) => f.rule === "vague-button").map((f) => f.rule);
   for (const tail of [" →", " ›", " »", " &rarr;", " &raquo;", "!", " !"]) {

@@ -11912,8 +11912,12 @@ const rules = [
       // The type may be optional or implicitly unwrapped: the `?` / `!` sits between the
       // type and the `=` (issue #979).
       for (const c of code.matchAll(/\b(?:let|var)\s+(\w+)\s*:\s*UIButton\.Configuration[?!]?\s*=\s*\.\w+\s*\(/g)) configVars.add(c[1]);
-      const hits = [...matches(/(?:title|label|text)\s*[=:]\s*(?:\{\s*)?(["'`])(?:Submit|Click here|Tap here)\1/i, code)]
+      const hits = [...matches(/(?:title|label|text)\s*[=:]\s*(?:["'{]\s*)?(?:(?:\$?tc?|__|trans|i18n\.t)\(\s*)?(["'`])(?:Submit|Click here|Tap here)\1/i, code)]
         .filter((m) => {
+          if(/\(\s*["'`][a-z]/.test(m[0])) {
+            return false;
+          }
+
           const before = code.slice(Math.max(0, m.index - 80), m.index);
           const receiver = /(\w+)\s*[?!]*\s*\.\s*$/.exec(before);
           if (receiver) {
@@ -11943,6 +11947,15 @@ const rules = [
       // A trailing arrow (→ › » &rarr; &raquo;) or "!" still ends the label, as in the
       // "Learn more" branch (issue #824): "Submit →" says no more than "Submit" (#1187).
       const labels = [...matches(new RegExp(String.raw`>\s*(?:${JSX_SPACE}\s*)?(?:\{\s*(["'\`])\s*(?:Submit|Click here|Tap here)(?:\s*(?:→|›|»|&rarr;|&raquo;|!))?\s*\1\s*\}|(?:Submit|Click here|Tap here)(?:\s*(?:→|›|»|&rarr;|&raquo;|!))?)\s*(?:${JSX_SPACE}\s*)?<`, "i"), code)];
+      const read = new Set(labels.map((m) => m.index + m[0].length));
+      const inExpression = new RegExp(String.raw`(?:(?:(?<!\?)\?|[:(]|&&)\s*|\btrans\s+)(["'\`])\s*(?:Submit|Click here|Tap here)(?:\s*(?:→|›|»|&rarr;|&raquo;|!))?\s*\1(?!\s*[=!]==?)|\{\{\s*(["'])(?:Submit|Click here|Tap here)\2\s*\|\s*trans|\}\s*(?:Submit|Click here|Tap here)(?:\s*(?:→|›|»|&rarr;|&raquo;|!))?\s*(?:${JSX_SPACE}\s*)?<`, "i");
+      for(const m of matches(inExpression, code)) {
+        if(!read.has(m.index + m[0].length) && !/^\(\s*["'`]\s*[a-z]/.test(m[0]) && !ownerTag(code, m.index)) {
+          labels.push(Object.assign(m, { index: m.index + m[0].search(/Submit|Click|Tap/i) }));
+        }
+      }
+
+      labels.sort((a, b) => a.index - b.index);
       if (labels.length) {
         // Nuxt's <NuxtLink> / <nuxt-link> counts like <RouterLink> (issue #1102).
         const buttonTag = /<(\/?)(a|button|Link|NavLink|RouterLink|router-link|NuxtLink|nuxt-link|Pressable|Touchable\w*|[A-Za-z][\w.:-]*?(?:button|btn))(?=[\s/>])/gi;
