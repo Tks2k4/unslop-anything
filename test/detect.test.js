@@ -16066,6 +16066,25 @@ test("decorative-pulse reads daisyUI's base colors and a prefixed neutral palett
   assert.strictEqual(pulse('<span className="animate-pulse rounded-full bg-red-500 bg-[url(/img/bg-emphasis.svg)]" />\n'), 1);
 });
 
+test("decorative-pulse and reduced-motion read translucent white and black and the newer neutrals as a skeleton", () => {
+  const rules = (src, file = "a.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule).filter((r) => r === "decorative-pulse" || r === "reduced-motion");
+  assert.deepStrictEqual(rules('<div className="h-4 w-32 animate-pulse rounded bg-white/10" />\n'), []);
+  assert.deepStrictEqual(rules('<div className="h-4 w-32 animate-pulse rounded bg-black/5 dark:bg-white/[0.06]"></div>\n'), []);
+  assert.deepStrictEqual(rules('<div className={cn("animate-pulse rounded-md bg-foreground/10", className)} />\n'), []);
+  assert.deepStrictEqual(rules('<div class="h-4 w-32 animate-pulse rounded-md bg-elevated"></div>\n', "A.vue"), []);
+  assert.deepStrictEqual(rules('<div className="h-4 animate-pulse rounded bg-mauve-200 dark:bg-taupe-800">{children}</div>\n'), []);
+  assert.deepStrictEqual(rules('<div className="animate-pulse space-y-2">\n  <div className="h-4 rounded bg-white/10" />\n</div>\n'), []);
+
+  const dot = ["decorative-pulse", "reduced-motion"];
+  assert.deepStrictEqual(rules('<span className="animate-pulse rounded-full bg-white/10 px-3">New</span>\n'), dot);
+  assert.deepStrictEqual(rules('<span className="animate-pulse rounded-full bg-white/10 px-3">{label}</span>\n'), dot);
+  assert.deepStrictEqual(rules('<div className="animate-pulse rounded-full bg-white/10 p-3"><Rocket /></div>\n'), dot);
+  assert.deepStrictEqual(rules('<div className="size-96 animate-pulse rounded-full bg-white/10 blur-3xl" />\n'), dot);
+  assert.deepStrictEqual(rules('<span className="absolute inset-0 animate-pulse rounded-full bg-white/20" />\n'), dot);
+  assert.deepStrictEqual(rules('<span className="size-2 animate-pulse rounded-full bg-white/80" />\n'), dot);
+  assert.deepStrictEqual(rules('<span className="size-2 animate-pulse rounded-full bg-red-500 hover:bg-white/10" />\n'), dot);
+});
+
 test("decorative-pulse and reduced-motion read a skeleton's neutral color from another string of its cn() call", () => {
   const rules = (src) => scanSource(src, "a.tsx", { kind: "web" }).map((f) => f.rule).filter((r) => r === "decorative-pulse" || r === "reduced-motion");
   // The same gray bar as one string, split across the strings of one call.

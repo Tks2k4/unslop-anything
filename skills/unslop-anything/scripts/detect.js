@@ -3450,10 +3450,11 @@ function inLoadingComponent(code, index, file) {
 // A background color in a class string, with or without a variant: bg-green-500, bg-[#0f0], dark:bg-white.
 // The other bg- utilities (bg-cover, bg-clip-text, bg-gradient-to-r, bg-[url(...)]) set no color.
 // A skeleton's gray: Tailwind's neutral palettes, a prefixed one like bg-n-slate-3, and daisyUI's bg-base-200.
-const SKELETON_BG = /(?<![\w-])(?:tw-)?bg-(?:(?:n-)?(?:gray|slate|zinc|neutral|stone|muted|accent)(?:-\d+)?|base-\d+|primary\/\d+)(?![\w-])/i;
+const SKELETON_BG = /(?<![\w-])(?:tw-)?bg-(?:(?:n-)?(?:gray|slate|zinc|neutral|stone|mauve|olive|mist|taupe|muted|accent)(?:-\d+)?|base-\d+|primary\/\d+)(?![\w-])/i;
 // cal.com's light gray bg-emphasis token, only as a whole class of its own: hover:bg-emphasis,
 // bg-emphasis-red and bg-[url(/bg-emphasis.svg)] do not count.
 const SKELETON_TOKEN = /(?<![^\s"'`])(?:tw-)?bg-emphasis(?![^\s"'`])/;
+const SKELETON_TINT = /(?<![^\s"'`])(?:tw-)?bg-(?:elevated|(?:white|black|foreground)\/(?:[1-3]?\d|\[0?\.[0-3]\d*\]))(?![^\s"'`])/;
 
 function hasSkeletonBg(text) {
   return SKELETON_BG.test(text) || SKELETON_TOKEN.test(text);
@@ -3533,7 +3534,7 @@ function isSkeletonPulse(code, m, file, call) {
     return true;
   }
 
-  if(pulsesLoadingText(code, m.index) || pulsesGrayBars(code, m.index)) {
+  if(pulsesLoadingText(code, m.index) || pulsesGrayBars(code, m.index) || pulsesEmptyTint(code, m)) {
     return true;
   }
 
@@ -3587,8 +3588,12 @@ function pulsesLoadingText(code, index) {
 
 function childrenOf(code, index) {
   const owner = ownerTag(code, index, true);
-  const name = /^<([\w.:-]+)/.exec(owner ?? "")?.[1];
-  if(!name || owner.endsWith("/>") || VOID_TAG.test(name)) {
+  if(owner === null) {
+    return null;
+  }
+
+  const name = /^<([\w.:-]+)/.exec(owner)[1];
+  if(owner.endsWith("/>") || VOID_TAG.test(name)) {
     return "";
   }
 
@@ -3602,13 +3607,21 @@ function childrenOf(code, index) {
     }
   }
 
-  return "";
+  return null;
+}
+
+function pulsesEmptyTint(code, m) {
+  if(!SKELETON_TINT.test(m[0]) || /(?<![\w-])blur(?![a-z])/.test(m[0]) || /(?<![\w-])absolute(?![\w-])/.test(m[0]) && /(?<![\w-])rounded-full(?![\w-])/.test(m[0])) {
+    return false;
+  }
+
+  return childrenOf(code, m.index)?.trim() === "";
 }
 
 function pulsesGrayBars(code, index) {
-  const inside = childrenOf(code, index);
+  const inside = childrenOf(code, index) ?? "";
   const empty = [...inside.matchAll(/<([A-Za-z][\w.:-]*)\s[^<>]*(?:\/>|>\s*<\/\1\s*>)/g)];
-  if(!empty.some((m) => hasSkeletonBg(m[0]))) {
+  if(!empty.some((m) => hasSkeletonBg(m[0]) || SKELETON_TINT.test(m[0]))) {
     return false;
   }
 
