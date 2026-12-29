@@ -166,6 +166,32 @@ fun old(id: Int) = navController.navigate(Screen.Detail.createRoute(id))
   assert.deepStrictEqual(values(src, "Nav.kt").filter((v) => !v.startsWith("handler")), ["link R.id.home", "link Route.Detail", "link Settings", "route Home", "route Route.Detail", "route Settings"]);
 });
 
+test("record reads the routes a Compose app keeps in constants", () => {
+  assert.deepStrictEqual(values(`NavHost(navController, startDestination = Screen.Home.route) {
+  composable(Screen.Home.route) { HomeScreen() }
+  composable(route = CartScreen.Start.name) { CartStart() }
+  composable(
+    ShopDestinations.ORDERS_ROUTE,
+    arguments = args,
+  ) { Orders() }
+  dialog(route = Screen.Help.route) { Help() }
+  navigation(startDestination = "username", route = "login") { composable("username") { Name() } }
+  composable(route) { Any() }
+}
+fun open() {
+  navController.navigate(Screen.Cart.route)
+  navController.navigate(CartScreen.Pickup.name) { launchSingleTop = true }
+  navController.navigateSingleTopTo(Overview.route)
+  navController.navigate(route = "terms")
+  navController.navigate(screen.route)
+  navController.navigate(Screen.Detail.route + "/1")
+}
+dialog(R.string.title)`, "Nav.kt"), [
+    "link CartScreen.Pickup.name", "link Overview.route", "link Screen.Cart.route", "link terms",
+    "route CartScreen.Start.name", "route Screen.Help.route", "route Screen.Home.route", "route ShopDestinations.ORDERS_ROUTE", "route login", "route username",
+  ]);
+});
+
 test("record reads the field a Flutter text field fills", () => {
   assert.deepStrictEqual(values(`Column(children: [
   TextField(decoration: InputDecoration(icon: ScrollView(controller: scroll)), controller: _email),

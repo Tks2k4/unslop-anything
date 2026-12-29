@@ -1963,7 +1963,10 @@ function extract(text, file) {
   // A navigation graph in XML names it by id: navController.navigate(R.id.home)
   if(stack === "kotlin") {
     each(/\b(?:composable|dialog|bottomSheet|navigation)\s*<\s*([A-Z][\w.]*)\s*>\s*(?=[({])/, (m) => add("route", m[1], m.index));
-    each(/\b\w*[nN]av(?:Host)?Controller\s*\??\.\s*navigate\s*\(\s*(?:route\s*=\s*)?(R\.id\.\w+|[A-Z]\w*(?:\.[A-Z]\w*)*)\s*(?=[(,)])/, (m) => add("link", m[1], m.index));
+    each(/\b\w*[nN]av(?:Host)?Controller\s*\??\.\s*navigate(?:SingleTopTo)?\s*\(\s*(?:route\s*=\s*)?(R\.id\.\w+|[A-Z]\w*(?:\.[A-Z]\w*)*(?:\.[a-z]\w*(?=\s*[,)]))?)\s*(?=[(,)])/, (m) => add("link", m[1], m.index));
+    each(/\.\s*navigate\s*\(\s*route\s*=\s*"([^"\s$]+)"\s*(?=[,)])/, (m) => add("link", m[1], m.index));
+    each(/\b(?:composable\s*\(\s*(?:route\s*=\s*)?|(?:dialog|bottomSheet|navigation)\s*\((?:\s*startDestination\s*=[^,()]{1,200},)?\s*route\s*=\s*)([A-Z]\w*(?:\.\w+)*)\s*(?=[,)])/, (m) => add("route", m[1], m.index));
+    each(/\bnavigation\s*\((?:\s*startDestination\s*=[^,()]{1,200},)?\s*route\s*=\s*"([^"$]+)"/, (m) => add("route", m[1], m.index));
   }
   if (stack === "kotlin") each(/\b(?:dialog|bottomSheet)\(\s*(?:route\s*=\s*)?["']([^"']+)["'](?=\s*[,)])/, (m) => add("route", m[1], m.index));
 
