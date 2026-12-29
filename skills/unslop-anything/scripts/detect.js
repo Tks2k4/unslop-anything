@@ -7652,7 +7652,7 @@ const rules = [
       // Swift spells that interpolation \(streak), so the backslash and the
       // parentheses are the label as well: "🔥 \(streak)-day streak".
       const value = String.raw`(?:\d[\d,.]*|\\\([^)\n]{1,40}\)|\$\{[^}\n]{1,40}\}|\{[^{}\n]{1,40}\})[-\s]?\p{L}{2,}`;
-      const emoji = String.raw`(\p{Emoji_Presentation}|\p{Extended_Pictographic}️)`;
+      const emoji = String.raw`(?![\u{1f1e6}-\u{1f1ff}]|\u{1f3f4}\u{e0067})(\p{Emoji_Presentation}|\p{Extended_Pictographic}️)`;
       const re = new RegExp(
         // The emoji often sits in its own span so it can be sized: <span>🚀</span> Fast deploys
         // (issue #1323).
@@ -7697,7 +7697,7 @@ const rules = [
       const shownAsEmoji = (text) => {
         const num = /&#(?:[xX]0*([\da-fA-F]+)|0*(\d+));|\\u\{([\da-fA-F]+)\}/.exec(text);
         const point = num[2] ? Number(num[2]) : parseInt(num[1] ?? num[3], 16);
-        if(point > 0x10ffff || point === 0x2728) {
+        if(point > 0x10ffff || point === 0x2728 || (point >= 0x1f1e6 && point <= 0x1f1ff)) {
           return false;
         }
 

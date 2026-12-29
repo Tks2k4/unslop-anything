@@ -1529,6 +1529,20 @@ test("emoji-icon reports an emoji stored as an icon field (issue #1083)", () => 
   assert.deepStrictEqual(lines('<FeatureCard icon="✨" title="Magic" />\n', "Features.tsx"), []);
 });
 
+test("emoji-icon leaves the flag beside a language or a country alone", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "emoji-icon").map((f) => f.line);
+  for(const [src, file] of [
+    ['export const LANGUAGES = [\n  { code: "tr", label: "🇹🇷 Türkçe" },\n  { code: "de", label: "Deutsch 🇩🇪" },\n  { code: "en", label: "English 🏴󠁧󠁢󠁥󠁮󠁧󠁿" },\n];\n', "languages.ts"],
+    ['<option value="fr">🇫🇷 Français</option>\n<option value="ja">&#x1F1EF;&#x1F1F5; 日本語</option>\n', "index.html"],
+    ["<li><span>🇨🇦</span> Canada</li>\n", "Countries.tsx"],
+    ['Text("\\u{1F1F9}\\u{1F1F7} Türkçe")\nText("🇪🇸 Español")\n', "LanguagePicker.swift"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  assert.deepStrictEqual(lines("<li>🏁 Finished</li>\n<li>🇫🇷 Paris</li>\n<li>🚩 Reported</li>\n<li>🌍 Region</li>\n", "Status.tsx"), [1, 3, 4]);
+});
+
 test("emoji-icon ignores native logs while still reporting UI copy (issue #636)", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "mobile" })
     .filter((f) => f.rule === "emoji-icon").map((f) => f.line);
