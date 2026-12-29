@@ -357,6 +357,7 @@ const hostile = [
   ["reduced-motion", "css", repeat("a ", 300000)],
   ["decorative-blob", "css", repeat("a ", 300000)],
   ["decorative-pulse", "css", repeat("a ", 100000)],
+  ["hidden-at-rest", "css", ".reveal { opacity: 0; ".repeat(5000) + "}".repeat(5000), "app.scss"],
   ["decorative-pulse", "js", repeat("{loading && <b \"animate-pulse\" ", 300000)],
   ["decorative-pulse", "web", repeat("<b v-if=\"loading\" \"animate-pulse\" ", 300000), "a.vue"],
   ["decorative-pulse", "js", repeat("<A fallback={<b \"animate-pulse\" ", 300000)],

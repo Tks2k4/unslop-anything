@@ -13775,13 +13775,20 @@ const rules = [
         const before = code.slice(Math.max(0, offset - 500), offset).toLowerCase();
         return before.lastIndexOf("<noscript") > before.lastIndexOf("</noscript");
       };
-      const noscriptTag = sheets.filter((sheet) => inNoscript(sheet.offset)).flatMap((sheet) => styleRules(sheet.text).map((r) => {
-        const body = sheet.text.slice(r.start, r.end);
-        return { ...r, body, from: /!important/i.test(body) ? Infinity : sheet.offset + r.start };
-      }));
+      const visibilityRules = (sheet) => {
+        const css = maskNesting(sheet.text);
+        return styleRules(css, true)
+          .map((r) => ({ ...r, body: r.ranges.map(([from, to]) => css.slice(from, to)).join("\n") }))
+          .filter((r) => /opacity|visibility/i.test(r.body))
+          .map((r) => (r.prelude.startsWith("@")
+            ? { ...r, prelude: nestedSelector({ ...r, prelude: "&" }), conditions: [...r.conditions, r.prelude] }
+            : { ...r, prelude: nestedSelector(r) }));
+      };
+      const noscriptTag = sheets.filter((sheet) => inNoscript(sheet.offset)).flatMap((sheet) => visibilityRules(sheet)
+        .map((r) => ({ ...r, from: /!important/i.test(r.body) ? Infinity : sheet.offset + r.start })));
       for (const sheet of sheets) {
         if (/@starting-style\b|(?<![\w-])animation-timeline\s*:/i.test(sheet.text)) continue;
-        const rules = styleRules(sheet.text).map((r) => ({ ...r, body: sheet.text.slice(r.start, r.end) }));
+        const rules = visibilityRules(sheet);
         const shown = rules.filter((r) => shows.test(r.body)).flatMap((r) => splitCssValue(r.prelude, ",").map((s) => s.trim()));
         // A no-script override keeps the same selector visible without JavaScript (#1032).
         const noScript = rules.filter((r) => r.conditions.length === 1 && /^@media\s*\(\s*scripting\s*:\s*none\s*\)$/i.test(r.conditions[0]))
@@ -13823,7 +13830,10 @@ const rules = [
               return tLast === last && t.endsWith(s) && /\./.test(t.slice(0, t.length - s.length));
             });
           });
-          if (revealed) hits.push(sheet.offset + r.start + hide.index + hide[0].length - hide[0].trimStart().length);
+          if(revealed) {
+            const [from, own] = r.ranges.map(([start, end]) => [start, hides.exec(sheet.text.slice(start, end))]).find(([, m]) => m);
+            hits.push(sheet.offset + from + own.index + own[0].length - own[0].trimStart().length);
+          }
         }
       }
       return hits;

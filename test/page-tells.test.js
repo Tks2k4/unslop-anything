@@ -1072,6 +1072,20 @@ test("hidden-at-rest flags a reveal class that only a script makes visible", () 
   assert.deepStrictEqual(linesFor("hidden-at-rest", ".menu-panel { opacity: 0 }\n.menu-panel.open { opacity: 1 }\n", "a.css"), []);
 });
 
+test("hidden-at-rest reads nested rules with their parents", () => {
+  const check = (css) => linesFor("hidden-at-rest", css, "a.scss");
+  assert.deepStrictEqual(check(".reveal {\n  opacity: 0;\n  &.is-visible { opacity: 1; }\n}\n"), [2]);
+  assert.deepStrictEqual(check(".reveal {\n  color: red;\n  span { color: blue; }\n  opacity: 0;\n  &--visible { opacity: 1; }\n}\n"), [4]);
+  assert.deepStrictEqual(check(".fade-up {\n  .in-view & { opacity: 1; }\n  opacity: 0;\n}\n"), [3]);
+  assert.deepStrictEqual(check(".reveal {\n  @media (min-width: 40rem) { opacity: 0; }\n  &.is-visible { opacity: 1; }\n}\n"), [2]);
+
+  assert.deepStrictEqual(check(".js {\n  .reveal { opacity: 0; }\n  .reveal.is-visible { opacity: 1; }\n}\n"), []);
+  assert.deepStrictEqual(check(".modal {\n  .fade-in { opacity: 0; }\n  &.open .fade-in { opacity: 1; }\n}\n"), []);
+  assert.deepStrictEqual(check(".reveal {\n  opacity: 0;\n  &:hover { opacity: 1; }\n  .card:focus-within & { opacity: 1; }\n}\n"), []);
+  assert.deepStrictEqual(check(".reveal {\n  @media (scripting: enabled) { opacity: 0; }\n  &.is-visible { opacity: 1; }\n}\n"), []);
+  assert.deepStrictEqual(check(".reveal {\n  opacity: 0;\n  .icon.is-visible { opacity: 1; }\n}\n"), []);
+});
+
 test("hidden-at-rest skips an overlay that fades in when it opens (issue #1099)", () => {
   const check = (css) => linesFor("hidden-at-rest", css, "a.css");
   // A modal, toast or dropdown is meant to be hidden until it opens.
