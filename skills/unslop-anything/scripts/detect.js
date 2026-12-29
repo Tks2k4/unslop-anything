@@ -13371,6 +13371,10 @@ function scanSource(text, file, options = {}) {
   // Android's tools: attributes exist only in the layout preview; the build strips them and the
   // user never sees the value. Keep the offsets, blank the value (issue #1041).
   if (stack === "xml") code = code.replace(/(\s)tools:[\w-]+\s*=\s*(?:"[^"]*"|'[^']*')/g, (m) => m.replace(/[^\n]/g, " "));
+  if(stack === "xml") {
+    code = code.replace(/<(?:string|string-array|plurals|item|xliff:g)\s(?:[^<>"']|"[^"<]*"|'[^'<]*')*>/g, (tag) => tag.replace(/\s(?!name\b|quantity\b)[a-z_]+\s*=\s*(?:"[^"]*"|'[^']*')/gi, (m) => m.replace(/[^\n]/g, " ")));
+  }
+
   // MediaWiki's qqq locale documents each message for translators, so none of it is copy
   if(stack === "localized" && /(?:^|[\\/])qqq\.lproj[\\/]/.test(options.path ?? file)) {
     return [];

@@ -757,6 +757,20 @@ test("the copy rules read the text of a .strings line, not its key", () => {
   assert.deepStrictEqual(lines('{"strings": {"Oops! Something went wrong.": {"localizations": {}}}}\n', "Localizable.xcstrings"), ["oops-error:1"]);
 });
 
+test("the copy rules read the text of an Android string, not the notes in its attributes", () => {
+  const lines = (body) => scanSource(`<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">\n${body}\n</resources>\n`, "app/src/main/res/values/strings.xml", { kind: "mobile" }).map((f) => `${f.rule}:${f.line}`);
+  for(const body of [
+    '<string name="written_by">By <xliff:g id="author" example="John Doe">%1$s</xliff:g></string>',
+    '<string name="voice_error" comment="Shown when an error occurred > in the voice">No voice for %s</string>',
+    '<string name="too_large" translation_description="Trusted by 10,000+ teams">The file is too large</string>',
+    '<plurals name="files" comment="Seamless"><item quantity="one" comment="All in one place">%d file</item></plurals>',
+  ]) {
+    assert.deepStrictEqual(lines(body), [], body);
+  }
+
+  assert.deepStrictEqual(lines('<string name="a" comment="title">Oops! Something went wrong.</string>\n<string-array name="b">\n<item>John Doe</item>\n</string-array>'), ["oops-error:2", "placeholder-content:4"]);
+});
+
 test("emoji-icon reads Flutter .arb, iOS .strings and .xcstrings", () => {
   const rulesFor = (src, file) => scanSource(src, file, { kind: "mobile" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('{"tagline": "\u{1F680} Fast deploys"}\n', "lib/l10n/app_en.arb"), ["emoji-icon"]);
