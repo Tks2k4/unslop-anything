@@ -9282,7 +9282,9 @@ const rules = [
         xml: /android:enableOnBackInvokedCallback="false"/,
         web: /(?:(["'])swipeBackEnabled\1|\bswipeBackEnabled)\s*:\s*false\b/,
       }[stack];
-      const hits = [...matches(re, code)].map((m) => m.index);
+      const hits = [...matches(re, code)]
+        .filter((m) => !/^gestureEnabled\s*=\s*\{/.test(m[0]) || !/<[\w.]*(?:Sheet|Chart\w*)\s(?:=>|[^<>])*$/.test(code.slice(Math.max(0, m.index - 1000), m.index)))
+        .map((m) => m.index);
       // Issue #720: catching KEYCODE_BACK in onKeyDown/onKeyUp is the same deprecated Back takeover.
       if (stack === "kotlin") {
         const keyHandler = /\boverride\s+fun\s+onKey(?:Down|Up)\s*\([^(){}]*\)\s*:\s*Boolean\s*(?:=[^{}=;\n]*)?\{/g;

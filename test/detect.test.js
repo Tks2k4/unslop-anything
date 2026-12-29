@@ -17609,6 +17609,16 @@ test("back-gesture ignores fullScreenGestureEnabled: false, the React Navigation
   assert.deepStrictEqual(lines('<Stack.Screen name="Checkout" options={{ gestureEnabled: false, fullScreenGestureEnabled: false }} />\n'), [1]);
 });
 
+test("back-gesture leaves the drag of an action sheet or a chart alone", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "back-gesture").map((f) => f.line);
+  for (const tag of ["<ActionSheet id={props.sheetId} gestureEnabled={false}>", "<StyledActionSheet\n  onClose={() => close()}\n  gestureEnabled={false}\n>", '<ChartPath stroke="black" gestureEnabled={false} />']) {
+    assert.deepStrictEqual(lines(`${tag}\n`, "Filters.tsx"), [], tag);
+  }
+  for (const tag of ["<Stack.Screen gestureEnabled={false} />", '<ScreenStackItem screenId="pay" gestureEnabled={false}>', '<Page title="Pay" gestureEnabled={false}>', '<Stack.Screen name="sheet" options={{ presentation: "formSheet", gestureEnabled: false }} />']) {
+    assert.deepStrictEqual(lines(`${tag}\n`, "Pay.tsx"), [1], tag);
+  }
+});
+
 test("back-gesture catches UIKit navigation item back-button hiding (issue #517)", () => {
   const hits = (source) => scanSource(source, "DetailViewController.swift", { kind: "mobile" })
     .filter((finding) => finding.rule === "back-gesture")
