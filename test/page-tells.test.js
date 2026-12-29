@@ -1357,6 +1357,26 @@ test("animate-layout reads a layout property in Motion's animation props", () =>
   }
 });
 
+test("animate-layout reads a layout property that GSAP, jQuery or the Web Animations API moves", () => {
+  const lines = (src, file = "panel.ts") => linesFor("animate-layout", src, file);
+  assert.deepStrictEqual(lines('gsap.to(".panel", { height: "auto", duration: 0.4 });\n'), [1]);
+  assert.deepStrictEqual(lines("gsap.fromTo(panel.current, { opacity: 0 }, { opacity: 1, marginTop: 24 });\n"), [1]);
+  assert.deepStrictEqual(lines('const tl = gsap.timeline();\ntl.to(".bar", { width: "100%" }).from(".note", { left: -40 });\n'), [2]);
+  assert.deepStrictEqual(lines('$(".panel").animate({ height: "toggle" }, 300);\n', "panel.js"), [1]);
+  assert.deepStrictEqual(lines('$(".panel").stop().animate({\n  opacity: 1,\n  "margin-left": "20px",\n});\n', "panel.js"), [1]);
+  assert.deepStrictEqual(lines('panel.animate([{ height: "0px" }, { height: "200px" }], { duration: 200 });\n'), [1]);
+  assert.deepStrictEqual(lines('panel.animate({ width: ["0%", "100%"] }, 200);\n'), [1]);
+
+  assert.deepStrictEqual(lines('gsap.to(".panel", { y: 20, opacity: 1, scrollTrigger: { start: "top center" } });\n'), []);
+  assert.deepStrictEqual(lines('gsap.to("rect", { attr: { height: 40 } });\n'), []);
+  assert.deepStrictEqual(lines('gsap.to(".card", { x: 10, onUpdate: () => resize({ width: 40 }) });\n'), []);
+  assert.deepStrictEqual(lines('gsap.set(".panel", { height: 0 });\n'), []);
+  assert.deepStrictEqual(lines('$("html, body").animate({ scrollTop: 0 }, 300);\n', "panel.js"), []);
+  assert.deepStrictEqual(lines('panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });\n'), []);
+  assert.deepStrictEqual(lines('const box = Object.assign({}, { width: 40 });\nconst items = Array.from(list, { height: 4 });\n'), []);
+  assert.deepStrictEqual(lines('router.to("/plan", { width: 40 });\n'), []);
+});
+
 test("animate-layout reads a Motion prop given as a condition, a constant or bound in Vue", () => {
   const moves = (src, file = "Panel.tsx") => linesFor("animate-layout", src, file);
   assert.deepStrictEqual(moves('<motion.div animate={open ? { height: "auto" } : { height: 0 }}>x</motion.div>\n'), [1]);

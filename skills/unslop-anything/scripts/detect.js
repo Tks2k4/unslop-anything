@@ -14602,6 +14602,27 @@ const rules = [
         }
       }
 
+      if(stack !== "css") {
+        const timelines = [...matches(/(?<![\w$.])([\w$]+)\s*=\s*gsap\s*\.\s*timeline\s*\(/, code)].map((m) => m[1]);
+        const tweens = new Set(["gsap", ...timelines]);
+        for(const m of matches(/(?:(?<![\w$.])([\w$]+)\s*\.\s*(?:to|from|fromTo)|(?<=[\w$)\]?!]\s*\.\s*)animate)\s*\(/, code)) {
+          if(m[1] && !tweens.has(m[1])) {
+            continue;
+          }
+
+          const window = code.slice(m.index + m[0].length - 1, m.index + 1000);
+          const args = [...expressionItems(window, 1, closeOf(window, 0) - 1)].map((arg) => arg.trim());
+          let vars = m[1] ? args.slice(1) : args.slice(0, 1);
+          if(vars[0]?.startsWith("[")) {
+            vars = [...expressionItems(vars[0], 1, vars[0].length - 1)].map((frame) => frame.trim());
+          }
+
+          if(vars.some((object) => object.startsWith("{") && objectKeys(object, 0).some((key) => layout.test(key) || motionLayout.test(`${key}:`)))) {
+            hits.push(m.index);
+          }
+        }
+      }
+
       for (const m of matches(/@keyframes\s+([^\s{]+)\s*\{/, code)) {
         if (LOADING_ANIMATION_NAME.test(m[1])) continue;
         const brace = m.index + m[0].length - 1;
