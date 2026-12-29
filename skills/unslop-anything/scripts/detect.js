@@ -12053,7 +12053,7 @@ const rules = [
     stacks: null,
     message: "Button label that does not say what happens.",
     fix: "Use a verb and an object: \"Save address\", \"Send invoice\", \"Book table\".",
-    find({ code }) {
+    find({ code, file }) {
       // headerLabel.text = "Submit" and Compose's Text(text = "Submit") are plain
       // text, so an assignment counts only on a button (issue #619).
       // A UIKit label set through a UIButton.Configuration counts too: the button's
@@ -12110,7 +12110,7 @@ const rules = [
       labels.sort((a, b) => a.index - b.index);
       if (labels.length) {
         // Nuxt's <NuxtLink> / <nuxt-link> counts like <RouterLink> (issue #1102).
-        const buttonTag = /<(\/?)(a|button|Link|NavLink|RouterLink|router-link|NuxtLink|nuxt-link|Pressable|Touchable\w*|[A-Za-z][\w.:-]*?(?:button|btn))(?=[\s/>])/gi;
+        const buttonTag = /<(\/?)(\.?(?:a|button|Link|NavLink|RouterLink|router-link|NuxtLink|nuxt-link|Pressable|Touchable\w*|[A-Za-z][\w.:-]*?(?:button|btn)))(?=[\s/>])/gi;
         const events = [];
         let readTo = code.length;
         for (const t of matches(buttonTag, code)) {
@@ -12244,6 +12244,11 @@ const rules = [
       for (const m of matches(/\bsetTitle\s*\(\s*"([^"\\]*)"\s*,\s*for\s*:/, code)) {
         if (isVagueText(m[1])) hits.push(m.index);
       }
+      const erb = /\.erb$/i.test(file);
+      for(const m of erb ? matches(/(?:\.(?:submit|button)|\b(?:submit_tag|button_tag|button_to|link_to))\s*(?:\(\s*)?(?::submit\s*,\s*)?(["'])(?:Submit|Click here|Tap here)\1/i, code) : []) {
+        hits.push(m.index);
+      }
+
       // Repeated vague link labels (issue #407): a row of "Learn more" /
       // "Read more" links says nothing about where each one goes (WCAG 2.4.4,
       // Link Purpose). One on its own under a clear heading is fine, so the
@@ -12257,9 +12262,9 @@ const rules = [
       // alongside the labels, so many labels in one link do not each re-read it
       // (issue #614).
       // Nuxt's <NuxtLink> / <nuxt-link> renders an <a> like <RouterLink> (issue #1102).
-      const linkTags = [...matches(/<(a|button|Link|NavLink|RouterLink|router-link|NuxtLink|nuxt-link)(?=[\s/>])/gi, code)];
-      const closeTags = [...matches(/<\/(?:a|button|Link|NavLink|RouterLink|router-link|NuxtLink|nuxt-link)\b/i, code)];
-      const fullCloseTags = [...matches(/<\/(?:a|button|Link|NavLink|RouterLink|router-link|NuxtLink|nuxt-link)\s*>/i, code)];
+      const linkTags = [...matches(/<\.?(a|button|Link|NavLink|RouterLink|router-link|NuxtLink|nuxt-link)(?=[\s/>])/gi, code)];
+      const closeTags = [...matches(/<\/\.?(?:a|button|Link|NavLink|RouterLink|router-link|NuxtLink|nuxt-link)\b/i, code)];
+      const fullCloseTags = [...matches(/<\/\.?(?:a|button|Link|NavLink|RouterLink|router-link|NuxtLink|nuxt-link)\s*>/i, code)];
       const hiddenText = /(?:class|className)\s*=\s*(?:"[^"]*|'[^']*|\{[^}]*)?(?:sr-only|visually-hidden)/y;
       const hiddenOpen = /(?:class|className)\s*=\s*(["'{])?/y;
       const classAt = [...matches(/class/, code)].map((c) => c.index);
@@ -12336,8 +12341,8 @@ const rules = [
       // The same row on native screens: SwiftUI's Button("Learn more") and Compose's
       // Text("Learn more"), where the label is a string argument rather than node text
       // (#985, #986). The family is counted per file like the web labels.
-      for (const m of matches(/\bButton\s*\(\s*"(Learn more|Read more|See more|Details|More)"|\bText\s*\(\s*"(Learn more|Read more|See more|Details|More)"\s*\)/gi, code)) {
-        const label = m[1] ?? m[2];
+      for (const m of matches(/\bButton\s*\(\s*"(Learn more|Read more|See more|Details|More)"|\bText\s*\(\s*"(Learn more|Read more|See more|Details|More)"\s*\)|\blink_to\s*(?:\(\s*)?["'](Learn more|Read more|See more|Details|More)["']/gi, code)) {
+        const label = m[1] ?? m[2] ?? (erb ? m[3] : null);
         // An aria-label or a trailing sr-only text next to the call still gives the purpose.
         const around = code.slice(Math.max(0, m.index - 200), m.index + m[0].length + 200);
         if (/aria-label|accessibilityLabel|contentDescription|sr-only|visually-hidden/.test(around)) continue;

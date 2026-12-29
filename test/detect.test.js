@@ -2152,6 +2152,35 @@ test("vague-button reads a label in a ternary, after a spinner or in a translati
   }
 });
 
+test("vague-button reads the buttons and links of Rails helpers and Phoenix components", () => {
+  const lines = (src, file) => scanSource(src, file).filter((f) => f.rule === "vague-button").map((f) => f.line);
+  for(const src of [
+    '<%= f.submit "Submit", class: "btn" %>\n',
+    "<%= form.button 'Submit' %>\n",
+    '<%= submit_tag("Submit") %>\n',
+    '<%= button_to "Submit", orders_path %>\n',
+    '<%= link_to "Click here", guide_path %>\n',
+    '<%= link_to "Learn more", a_path %><%= link_to "Read more", b_path %>\n',
+  ]) {
+    assert.deepStrictEqual(lines(src, "new.html.erb"), [1], src);
+  }
+
+  for(const src of [
+    '<%= f.submit %>\n',
+    '<%= f.submit "Submit order" %>\n',
+    '<%= f.label :submit, "Submit" %>\n',
+    '<h1><%= t("Submit") %></h1>\n',
+    '<%= link_to "Learn more", a_path %>\n',
+    '<%= link_to "Learn more", a_path, "aria-label": "Learn about sync" %><%= link_to "Read more", b_path, "aria-label": "Read about sharing" %>\n',
+  ]) {
+    assert.deepStrictEqual(lines(src, "new.html.erb"), [], src);
+  }
+
+  assert.deepStrictEqual(lines('<.button type="submit">Submit</.button>\n<.link navigate={~p"/guide"}>Click here</.link>\n', "form.html.heex"), [1, 2]);
+  assert.deepStrictEqual(lines('<.link href="/a">Learn more</.link>\n<.link href="/b">Read more</.link>\n', "home.html.heex"), [1, 2]);
+  assert.deepStrictEqual(lines('<.button>Send invoice</.button>\n<.header>Submit</.header>\n<.link href="/a">Learn more</.link>\n', "form.html.heex"), []);
+});
+
 test("vague-button reads Submit, Click here and Tap here with a trailing arrow or ! (issue #1187)", () => {
   const rulesFor = (src, kind = "web") => scanSource(src, "Form.tsx", { kind }).filter((f) => f.rule === "vague-button").map((f) => f.rule);
   for (const tail of [" →", " ›", " »", " &rarr;", " &raquo;", "!", " !"]) {
