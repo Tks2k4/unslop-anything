@@ -4748,6 +4748,14 @@ const REACT_BOX = boxTag(reactNames);
 
 const isControl = (name) => /^(?:button|input|select|textarea|summary|label|a)$/.test(name) || /(?:Button|Link|ButtonBase|ActionArea)$/.test(name);
 
+function repeatsInnerLink(code, tag, end) {
+  const goes = /(?:\.\s*(?:push|replace|navigate|navigateByUrl|visit|assign)|(?<![\w$.])(?:navigate|goto|redirect))\s*\(\s*(["'`])((?:(?!\1)[^\n]){1,300})\1|\blocation(?:\s*\.\s*href)?\s*=\s*(["'`])((?:(?!\3)[^\n]){1,300})\3/.exec(tag);
+  if (!goes || end === -1) return false;
+  const close = code.indexOf(`</${/^<([\w.-]+)/.exec(tag)[1]}`, end);
+  const inside = code.slice(end, Math.min(close === -1 ? end : close, end + 6000));
+  return [...matches(/(?<![\w-])(?:href|to|routerLink)\s*=\s*\{?\s*(["'`])((?:(?!\1)[^\n]){1,300})\1/, inside)].some((link) => link[2] === (goes[2] ?? goes[4]));
+}
+
 function componentsOf(code) {
   const drawn = new Map();
   for (const m of matches(/(?<![\w$.])(?:const|let|var)\s+([A-Z]\w*)\s*=\s*(?:styled|tw)\s*(?:\.\s*(\w+)|\(\s*(?:["']([a-z][\w-]*)["']|([\w$]+(?:\.[\w$]+)?))\s*[,)])/, code)) {
@@ -10187,6 +10195,7 @@ const rules = [
         if (!semantic && /^<Menu\.Item\b/.test(tag)) continue;
         if (isControl(drawn.get(m[0].slice(1)) ?? "")) continue;
         if (keyed.some((spread) => spread.test(tag))) continue;
+        if (repeatsInnerLink(code, tag, end)) continue;
         if (/(?:^|[\s{:[])(?:attr\.)?content[eE]ditable(?=[\s=\]\/>])/.test(top) && !/(?<![\w-])content[eE]ditable\]?\s*=\s*(?:\{\s*)?["']?false/.test(tag)) continue;
         // Element Plus gives the items of a horizontal menu focus and keys itself.
         if (/^<(?:ElMenuItem|el-menu-item)\b/.test(tag)) {

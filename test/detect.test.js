@@ -10776,6 +10776,21 @@ test("clickable-div trusts the props that bring their own role and keys", () => 
   assert.deepStrictEqual(rulesFor("<div {...rest} onClick={go}>Inbox</div>\n"), ["clickable-div"]);
 });
 
+test("clickable-div leaves a row alone when its click repeats the link inside it", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  const row = (click, link) => rulesFor(`<tr onClick={() => ${click}}><td>${link}</td></tr>\n`);
+  assert.deepStrictEqual(row('router.push("/orders/7")', '<Link href="/orders/7">Order 7</Link>'), []);
+  assert.deepStrictEqual(row("router.push(`/orders/${order.id}`)", "<Link href={`/orders/${order.id}`}>{order.name}</Link>"), []);
+  assert.deepStrictEqual(row('navigate("/orders/7")', '<NavLink to="/orders/7">Order 7</NavLink>'), []);
+  assert.deepStrictEqual(rulesFor("<tr onclick=\"location.href='/orders/7'\"><td><a href='/orders/7'>Order 7</a></td></tr>\n", "home.html"), []);
+  assert.deepStrictEqual(row('router.push("/orders/7")', '<Link href="/customers/3">Ada</Link>'), ["clickable-div"]);
+  assert.deepStrictEqual(row('router.push("/orders/7")', "Order 7"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<li onClick={() => router.push("/a")}>A</li>\n<li><Link href="/a">A</Link></li>\n'), ["clickable-div"]);
+});
+
 test("clickable-div flags click handlers on dl, dt, dd, ul and ol (issue #849)", () => {
   const linesFor = (src, file = "a.tsx") =>
     scanSource(src, file)
