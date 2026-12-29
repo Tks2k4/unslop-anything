@@ -7316,13 +7316,20 @@ const rules = [
       // quote: the classes before the first ${ are read, never the expression after it.
       const gradientClass = String.raw`(?<![\w-])-?(?:tw-)?bg-(?:gradient-to-(?:[trbl]{1,2}|[xy])!?(?=[\s"'\x60]|$)|linear-|(?:radial|conic)(?=[-/!\s"'\x60]))`;
       const templateHead = String.raw`(?:[^\x60\n$]|\$(?!\{)){0,300}`;
+      const ownGradient = new RegExp(gradientClass);
       for (const m of matches(new RegExp(String.raw`["'\x60][^"'\x60\n]*${gradientClass}[^"'\x60\n]*["'\x60]|\x60${templateHead}${gradientClass}${templateHead}\$\{`), code)) {
         twCalls ??= tailwindCallScopes(code);
         const call = callHolding(twCalls, m.index, twState);
-        // Every string in one call has the same stops, so the call is read once
-        // and its answer kept on it, as reduced-motion does (#739).
-        if (call && call[2] === undefined) call[2] = tailwindSlopStops(code.slice(call[0], call[1]), stack);
-        if (call ? call[2] : tailwindSlopStops(m[0], stack)) hits.push(m.index);
+        // The strings of one call without a gradient of their own add their stops to every gradient
+        // in it, so the call is read once and its answer kept on it, as reduced-motion does (#739).
+        if(call && call[2] === undefined) {
+          const strings = code.slice(call[0], call[1]).match(/"[^"\n]*"|'[^'\n]*'|`[^`]*`/g) ?? [];
+          call[2] = tailwindSlopStops(strings.filter((part) => !ownGradient.test(part)).join(" "), stack);
+        }
+
+        if(call?.[2] || tailwindSlopStops(m[0], stack)) {
+          hits.push(m.index);
+        }
       }
       // Chakra UI's gradient props: bgGradient="linear(to-r, purple.500, pink.500)" in v2, and
       // bgGradient="to-r" with gradientFrom / gradientVia / gradientTo in v3. A CSS

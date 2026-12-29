@@ -3448,6 +3448,18 @@ test("slop-gradient reads the classes before a template literal's wrapped ${", (
   assert.deepStrictEqual(lines('<div\n  className={`bg-gradient-to-r from-slate-100 to-slate-200 p-8 ${\n    compact ? "py-4" : "py-12"\n  }`}\n/>\n'), []);
 });
 
+test("slop-gradient judges each gradient of a cn() call by its own stops", () => {
+  const lines = (...classes) => scanSource(`<a className={cn(\n${classes.map((c) => `  ${c},`).join("\n")}\n)} />\n`, "Link.tsx").filter((f) => f.rule === "slop-gradient").map((f) => f.line);
+  const gray = '"bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900"';
+  assert.deepStrictEqual(lines(gray, '"hover:from-gray-800 hover:to-gray-700"', '"before:bg-gradient-to-r before:from-blue-500/20 before:to-purple-500/20"'), [4]);
+  assert.deepStrictEqual(lines(`paid ? ${gray} : "bg-gradient-to-r from-purple-600 to-blue-600"`), [2]);
+  assert.deepStrictEqual(lines(`paid && ${gray}`, 'trial && "bg-gradient-to-r from-violet-600 to-blue-600"'), [3]);
+
+  assert.deepStrictEqual(lines(gray, 'active && "from-purple-600 to-blue-600"'), [2]);
+  assert.deepStrictEqual(lines('"bg-gradient-to-r"', 'active ? "from-gray-900 to-gray-800" : "from-purple-600 to-blue-600"'), [2]);
+  assert.deepStrictEqual(lines('"rounded-xl from-purple-600"', "`bg-gradient-to-r ${size}`"), [3]);
+});
+
 test("slop-gradient reads Tailwind v4 bare bg-radial and bg-conic (issue #401)", () => {
   const lines = (src) => scanSource(src, "Hero.tsx").filter((f) => f.rule === "slop-gradient").map((f) => f.line);
   const src = [
