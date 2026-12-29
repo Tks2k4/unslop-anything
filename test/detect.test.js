@@ -10408,6 +10408,25 @@ test("heavy-weight leaves the solid set of an icon font alone", () => {
   assert.deepStrictEqual(lines('.done::before { font-family: "Font Awesome 5 Free"; }\n.awesome { font-weight: 900; }\n', "app.css"), [2]);
 });
 
+test("heavy-weight leaves a glyph of an icon font alone, wherever the font itself is set", () => {
+  const lines = (src, file = "icons.scss") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "heavy-weight").map((f) => f.line);
+  for(const src of [
+    '$icons: "Font Awesome 6 Free", sans-serif;\n.icon { font-family: $icons; }\n.icon-open::before {\n  font-weight: 900;\n  content: "\\f054";\n}\n',
+    ".more::after { content: '\\e4e5'; font-weight: 900; font-family: var(--icons); }\n",
+    '.more::after { content: "\\F078"; font: 900 1rem/1 var(--icons); }\n',
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+
+  for(const src of [
+    '.new::after { content: "NEW"; font-weight: 900; }\n',
+    '.quote::before { content: "\\201C"; font-weight: 900; }\n',
+    '.icon-open::before { content: "\\f054"; }\n.price { font-weight: 900; }\n',
+  ]) {
+    assert.deepStrictEqual(lines(src), [src.split("\n").findIndex((line) => line.includes("900")) + 1], src);
+  }
+});
+
 test("heavy-weight leaves the weight of a font file in a Compose FontFamily alone", () => {
   const lines = (src) => scanSource(src, "Type.kt", { kind: "mobile" }).filter((f) => f.rule === "heavy-weight").map((f) => f.line);
   for(const src of [

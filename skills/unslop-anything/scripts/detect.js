@@ -14795,9 +14795,9 @@ const rules = [
       const found = [];
       const iconFont = (at) => {
         const head = text.slice(Math.max(0, at - 500), at);
-        const tail = text.slice(at, at + 500);
+        const block = head.slice(head.lastIndexOf("{") + 1) + text.slice(at, at + 500).split("}", 1)[0];
 
-        return /\bfont(?:-?family)?["']?\s*:[^;{}]*(?:Font|Line)[ -]?Awesome/i.test(head.slice(head.lastIndexOf("{") + 1) + tail.split("}", 1)[0]);
+        return /\bfont(?:-?family)?["']?\s*:[^;{}]*(?:Font|Line)[ -]?Awesome|(?<![\w-])content\s*:\s*["']\\{1,2}(?:e[\da-f]|f[0-8])[\da-f]{2}["']/i.test(block);
       };
       const fontFile = (at) => /(?<![\w.])Font\s*\([^()]*(?:\((?:[^()]|\([^()]*\))*\)[^()]*)*$/.test(text.slice(Math.max(0, at - 400), at));
       for(const pattern of shorthand ? [re, shorthand] : [re]) {
