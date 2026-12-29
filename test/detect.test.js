@@ -9851,6 +9851,27 @@ test("sparkle-icon flags Iconify sparkle names with a style or size, not near mi
   assert.deepStrictEqual(sparkleLines('<div class="sparkles-banner"></div>\n'), []);
 });
 
+test("sparkle-icon reads the sparkle as an icon class, an ~icons import, and an auto-imported tag", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "sparkle-icon").map((f) => f.line);
+  for(const name of ["i-lucide-sparkles", "i-lucide:sparkles", "i-heroicons-sparkles-20-solid", "i-ph-sparkle-fill", "icon-[lucide--sparkles]", "icon-[lucide--wand-sparkles]", "pi pi-sparkles", "iconoir-sparks", "ti ti-sparkles-2-filled", "ti ti-sparkle"]) {
+    assert.deepStrictEqual(lines(`<template>\n  <i class="${name} size-4" />\n</template>\n`, "Ask.vue"), [2], name);
+    assert.deepStrictEqual(lines(`export const A = () => <i className="size-4 ${name}" />;\n`, "Ask.tsx"), [1], name);
+  }
+  for(const name of ["i-lucide-sparkles-off", "i-lucide-star", "icon-[lucide--sparkles-off]", "icon-[lucide--sparkle", "my-pi-sparkles", "ti-sparkles-2-off", "i-sparkline"]) {
+    assert.deepStrictEqual(lines(`<template>\n  <i class="${name} size-4" />\n</template>\n`, "Ask.vue"), [], name);
+  }
+
+  assert.deepStrictEqual(lines('<script setup>\nimport Magic from "~icons/lucide/sparkles";\nimport Star from "~icons/lucide/star";\n</script>\n', "Ask.vue"), [2]);
+  assert.deepStrictEqual(lines('import Magic from "~icons/lucide/sparkles.jsx?width=1em";\n', "Ask.tsx"), [1]);
+  assert.deepStrictEqual(lines("<template>\n  <i-lucide-sparkles />\n  <i-lucide-star />\n</template>\n", "Ask.vue"), [2]);
+  assert.deepStrictEqual(lines("<template>\n  <Icon :name=\"ai ? 'lucide:sparkles' : 'lucide:cpu'\" />\n  <UIcon :name=\"ai ? 'i-lucide-sparkles' : 'i-lucide-cpu'\" />\n</template>\n", "Ask.vue"), [2, 3]);
+  assert.deepStrictEqual(lines('<IconPlaceholder\n  lucide="i-lucide-sparkles"\n  tabler="i-tabler-sparkles"\n/>\n', "Ask.tsx"), [2]);
+  assert.deepStrictEqual(lines(".i-lucide-sparkles { width: 1em; }\n.pi-sparkles:before { content: \"\\e9e0\"; }\n", "icons.css"), []);
+
+  assert.deepStrictEqual(lines("<IconSparkles2 />\n<IconSparkle />\n<IconSparkle2Filled />\n<LuWandSparkles />\n<VscSparkleFilled />\n<FaWandSparkles />\n", "Ask.tsx"), [1, 2, 3, 4, 5, 6]);
+  assert.deepStrictEqual(lines("<FaHandSparkles />\n<FaSprayCanSparkles />\n<MdAutoAwesomeMosaic />\n<IconSparkline />\n", "Ask.tsx"), []);
+});
+
 test("sparkle-icon flags Android sparkle drawables, not settings keys (issue #572)", () => {
   const sparkleLines = (src, file) => scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "sparkle-icon").map((f) => f.line);
   const layout = (tag) => `<LinearLayout>\n  ${tag}\n</LinearLayout>\n`;
