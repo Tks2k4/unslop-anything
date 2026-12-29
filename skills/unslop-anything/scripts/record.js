@@ -1536,9 +1536,12 @@ function extract(text, file) {
       kotlin: String.raw`\s*=\s*(?=[{A-Za-z_]|::)`,
       swift: String.raw`\s*:\s*(?=\{|[a-z_]\w*(?:\.\w+)*\s*[,)])`,
     }[stack];
+    const taskCallback = stack === "swift" && /\bwith(?:TaskCancellationHandler|ObservationTracking)\b/.test(code);
     const roles = String.raw`(?:Primary|Secondary|Tertiary|Surface|Error)(?:Container|Fixed|Variant)*|Background|InverseSurface`;
-    each(new RegExp(String.raw`(?<![\w$.])(?!(?:${known}|on(?:${roles}|Conflict|Data|Database|Date|Device|Failure|Generate\w+|Listen|Progress|Queue|Success|Thread|Timeout|UnknownRoute|View))\b)(on[A-Z]\w*)${given}(?![A-Z]\w*\.[A-Z][A-Z\d_]*\b)`), (m) => {
-      if(/[(,]\s*$/.test(code.slice(Math.max(0, m.index - 200), m.index))) {
+    each(new RegExp(String.raw`(?<![\w$.])(?!(?:${known}|on(?:${roles}|Conflict|Data|Database|Date|Device|Failure|Generate\w+|Listen|Progress|Queue|Success|Thread|Timeout|UnknownRoute|View))\b)(on[A-Z]\w*${stack === "swift" ? "|primaryAction" : ""})${given}(?![A-Z]\w*\.[A-Z][A-Z\d_]*\b)`), (m) => {
+      const before = code.slice(Math.max(0, m.index - 200), m.index);
+      const isTrailing = stack === "swift" && code[m.index + m[0].length] === "{" && /\}\s*$/.test(before);
+      if(/[(,]\s*$/.test(before) || (isTrailing && !(taskCallback && /^on(?:Cancel|Change)$/.test(m[1])))) {
         handler(m[1], m.index + m[0].length, m.index);
       }
     });
@@ -1638,6 +1641,7 @@ function extract(text, file) {
       let ends;
       // #1777: a List's .onDelete and .onMove (swipe to delete, drag to reorder) take the action
       // as perform: name or a trailing closure, whose parameters (`offsets in`) are skipped
+      each(/(?<![\w.])PasteButton\s*\((?:[^(){}]|\([^(){}]*\)){0,200}\)\s*(?=\{)/, (m) => handler("onPaste", m.index + m[0].length, m.index));
       let argsUnclosed = -1;
       each(/\.\s*(onSubmit|refreshable|onDelete|onMove|onEnded|onChanged(?=\s*\()|onDrop|dropDestination|onKeyPress|onOpenURL|onContinueUserActivity|file(?:Im|Ex)porter|accessibility(?:Adjustable)?Action|on(?:[A-Z]\w*)?Command)\b\s*(?=[{(])/, (m) => {
         let at = m.index + m[0].length;

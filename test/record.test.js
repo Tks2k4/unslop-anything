@@ -2373,6 +2373,26 @@ Card().onDrop(of: [.text], isTargeted: nil)
 Text("x") { }`, "Card.swift"), []);
 });
 
+test("record reads the labeled trailing closures of a SwiftUI control", () => {
+  assert.deepStrictEqual(values(`Stepper {
+  Text("Guests")
+} onIncrement: {
+  addGuest()
+} onDecrement: {
+  removeGuest()
+}
+Slider(value: $speed, in: 0...100) { Text("Speed") } onEditingChanged: { editing in commit(editing) }
+Menu("Add") { } primaryAction: { addBookmark() }
+Menu("Sort", primaryAction: sortByName) { }
+PasteButton(payloadType: String.self) { strings in paste(strings) }
+let labels = ["a": { 1 }, "onSale": { 2 }]
+switch kind { case .a: run() } onStart()`, "Bar.swift"), [
+    "field speed", "handler onDecrement removeGuest", "handler onEditingChanged commit", "handler onIncrement addGuest",
+    "handler onPaste paste", "handler primaryAction addBookmark", "handler primaryAction sortByName",
+  ]);
+  assert.deepStrictEqual(values(`try await withTaskCancellationHandler { try await load() } onCancel: { task.cancel() }`, "Loader.swift"), []);
+});
+
 test("record keeps a Swift action that opens with a capture list", () => {
   const action = (body) => values(`Button("Save") { ${body} }`, "Bar.swift");
 
