@@ -10154,6 +10154,7 @@ const rules = [
         // Flowbite React's ListGroupItem is always a button.
         if (flowbite && /^<ListGroupItem\b/.test(tag)) continue;
         if (!semantic && /^<Menu\.Item\b/.test(tag)) continue;
+        if (/(?:^|[\s{:[])(?:attr\.)?content[eE]ditable(?=[\s=\]\/>])/.test(top) && !/(?<![\w-])content[eE]ditable\]?\s*=\s*(?:\{\s*)?["']?false/.test(tag)) continue;
         // Element Plus gives the items of a horizontal menu focus and keys itself.
         if (/^<(?:ElMenuItem|el-menu-item)\b/.test(tag)) {
           menus ??= [...code.matchAll(/<(?:ElMenu|el-menu)(?=[\s>])[^>]*/g)].reverse();

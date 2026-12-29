@@ -10700,6 +10700,18 @@ test("clickable-div leaves a Tamagui stack that renders a button alone", () => {
   assert.deepStrictEqual(rulesFor("<YStack onClick={go}>Inbox</YStack>\n"), ["clickable-div"]);
 });
 
+test("clickable-div leaves an editable element alone", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  assert.deepStrictEqual(rulesFor("<div contentEditable onClick={updateToolbar}>Text</div>\n"), []);
+  assert.deepStrictEqual(rulesFor('<div contenteditable="true" onclick="go()">Text</div>\n', "home.html"), []);
+  assert.deepStrictEqual(rulesFor('<p :contenteditable="editing" @click="go">Text</p>\n', "Home.vue"), []);
+  assert.deepStrictEqual(rulesFor("<div contentEditable={false} onClick={go}>Text</div>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<div title="contentEditable" onClick={go}>Text</div>\n'), ["clickable-div"]);
+});
+
 test("clickable-div flags click handlers on dl, dt, dd, ul and ol (issue #849)", () => {
   const linesFor = (src, file = "a.tsx") =>
     scanSource(src, file)
