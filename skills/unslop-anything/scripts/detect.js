@@ -14565,8 +14565,9 @@ const rules = [
           if (moves(m[3].replace(/(?<![\w-])(?:min|max)-(?:width|height|block-size|inline-size)/g, "")) && !onSvgShape(m.index)) hits.push(m.index);
         }
       }
-      for (const m of matches(/(?<![\w:-])(?:tw-)?transition-\[([^\]\s"'`]*)\]/, code)) {
-        if (moves(m[1].replace(/_/g, " ")) && !onSvgShape(m.index)) hits.push(m.index);
+      for (const m of matches(/(?<![\w-])(?:(?:tw-)?transition-\[|\[transition(?:-property)?:)([^\]\s"'`]{0,500})\]/, code)) {
+        const variants = code.slice(Math.max(0, m.index - 200), m.index).split(/[\s"'`]/).pop();
+        if (moves(m[1].replace(/_/g, " ")) && !/(?<![\w-])motion-(?:safe|reduce):/.test(variants) && !onSvgShape(m.index)) hits.push(m.index);
       }
 
       // Motion animates a layout property from a prop object: animate={{ height: "auto" }}

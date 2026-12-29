@@ -1265,6 +1265,24 @@ test("animate-layout reads the tw- class prefix", () => {
   assert.deepStrictEqual(lines('<div class="tw-grid tw-grid-rows-[0fr] tw-transition-[grid-template-rows] data-open:tw-grid-rows-[1fr]"></div>\n'), []);
 });
 
+test("animate-layout reads a transition-[...] class behind a variant and an arbitrary transition", () => {
+  const lines = (className) => linesFor("animate-layout", `<aside className="${className}" />\n`, "Sidebar.tsx");
+  assert.deepStrictEqual(lines("md:transition-[width] duration-200"), [1]);
+  assert.deepStrictEqual(lines("w-16 hover:w-64 lg:hover:transition-[width]"), [1]);
+  assert.deepStrictEqual(lines("data-[state=open]:transition-[height]"), [1]);
+  assert.deepStrictEqual(lines("group-data-[collapsible=icon]/sidebar:transition-[margin,opacity]"), [1]);
+  assert.deepStrictEqual(lines("[transition:width_.3s_ease]"), [1]);
+  assert.deepStrictEqual(lines("md:[transition-property:height]"), [1]);
+
+  assert.deepStrictEqual(lines("motion-safe:transition-[width]"), []);
+  assert.deepStrictEqual(lines("md:motion-safe:transition-[width]"), []);
+  assert.deepStrictEqual(lines("motion-safe:md:transition-[width]"), []);
+  assert.deepStrictEqual(lines("motion-reduce:transition-[width]"), []);
+  assert.deepStrictEqual(lines("md:transition-[opacity,transform]"), []);
+  assert.deepStrictEqual(lines("[transition:opacity_.3s]"), []);
+  assert.deepStrictEqual(lines("my-transition-[width]"), []);
+});
+
 test("animate-layout reads inset, gap and grid-template transitions", () => {
   const rulesFor = (src) => scanSource(src, "Panel.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('<div className="transition-[inset]" />\n'), ["animate-layout"]);

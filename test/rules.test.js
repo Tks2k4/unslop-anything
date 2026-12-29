@@ -529,6 +529,7 @@ const hostile = [
   ["narrated-ui", "js", "<p>" + repeat("this modal ", 300000)],
   ["heavy-weight", "web", repeat("@apply font-[9", 300000), "a.css"],
   ["animate-layout", "js", "transition=" + " ".repeat(150000) + "{" + " ".repeat(150000)],
+  ["animate-layout", "js", repeat("transition-[", 300000)],
   ["slop-gradient", "js", repeat("<Box bgGradient={\"to-r\" ", 300000)],
   ["placeholder-content", "js", repeat("<img src=\"/placeholder.webp?a\" >", 300000)],
   ["unverified-claim", "js", "<p>" + repeat("5/5 ", 300000)],
