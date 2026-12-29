@@ -5037,6 +5037,47 @@ function* expressionItems(code, from, to, separator = /,/y) {
   if (start < to) yield code.slice(start, to);
 }
 
+const OWN_MESSAGE = /(?<![\w$])(["']?)(content|text|body|message|msg|caption|comment)\1\s*([:=])\s*(["'`])(?:(?!\4)[^\\]|\\[^])*$/;
+const MESSAGE_WRITER = /^\s*["']?(?:sender(?:_?(?:id|name))?|sent_?by|author(?:_?(?:id|name))?|username|from)["']?\s*[:=]\s*(.*)/is;
+const WRITTEN_BY_USER = /^\s*["']?(?:(?:from_?me|is_?(?:me|mine|own|user|current_?user))["']?\s*[:=]\s*true\b|role["']?\s*[:=]\s*["'`](?:user|human)["'`])/i;
+const APP_WRITER = /(?<![a-z])(?:ai|assistant|system|support|agent|model)(?![a-z])|bot(?![a-z])/i;
+
+function writtenByPerson(code, at, stack) {
+  const start = Math.max(0, at - 1000);
+  const before = code.slice(start, at);
+  const own = OWN_MESSAGE.exec(before);
+  if(!own || (own[3] === "=" && stack !== "kotlin")) {
+    return false;
+  }
+
+  let open = own.index - 1;
+  for(let depth = 0; open >= 0; open--) {
+    if("}])".includes(before[open])) {
+      depth++;
+    } else if("{[(".includes(before[open]) && depth-- === 0) {
+      break;
+    }
+  }
+
+  if(open < 0 || before[open] === "[") {
+    return false;
+  }
+
+  const text = code.slice(start + open, start + open + 2000);
+  const items = [...expressionItems(text, 1, closeOf(text, 0))];
+  if(items.some((item) => /^\s*["']?(?:title|subject|to)["']?\s*[:=]/i.test(item))) {
+    return false;
+  }
+
+  const writers = items.map((item) => MESSAGE_WRITER.exec(item)).filter(Boolean);
+  if(writers.some((m) => APP_WRITER.test(m[1]))) {
+    return false;
+  }
+
+  return writers.length > 0 || items.some((item) => WRITTEN_BY_USER.test(item)) ||
+    (/^(?:caption|comment)$/.test(own[2]) && items.some((item) => /^\s*["']?user["']?\s*[:=]/i.test(item)));
+}
+
 // Read a named argument, or the first positional one even if named options precede it.
 function namedCallArgument(code, from, to, name) {
   for (const item of expressionItems(code, from, to)) {
@@ -8969,6 +9010,10 @@ const rules = [
         if (insideLogCall(code, m.index, stack)) continue;
         const lineStart = code.lastIndexOf("\n", m.index) + 1;
         if (inResponse(m.index)) continue;
+        if(writtenByPerson(code, m.index, stack)) {
+          continue;
+        }
+
         if (m[4] && /Welcome to (?:SvelteKit|Astro|Remix|SolidStart|Solid|Qwik|Analog)$/.test(code.slice(lineStart, m.index + 2))) continue;
         hits.push(m.index);
       }

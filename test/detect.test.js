@@ -1590,6 +1590,35 @@ test("emoji-icon reports an emoji stored as an icon field (issue #1083)", () => 
   assert.deepStrictEqual(lines('<FeatureCard icon="✨" title="Magic" />\n', "Features.tsx"), []);
 });
 
+test("emoji-icon leaves a message that a person wrote alone", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "emoji-icon").map((f) => f.line);
+  for(const [src, file] of [
+    ['const messages = [\n  { id: 1, senderId: "2", senderName: "Nil", content: "See you on Friday 😊", type: "text" },\n  {\n    id: 2,\n    senderId: me.id,\n    replyTo: { id: 1, lines: [2] },\n    content: "I\'ll bring cake 🍰",\n  },\n];\n', "chat.ts"],
+    ['const messages = [{ role: "user", content: "Thanks a lot 🙏" }, { text: `On my way 🚲`, fromMe: true }];\n', "chat.ts"],
+    ['const posts = [{ "username": "derya", "caption": "Morning swim 🌊" }];\nconst replies = [{ user: "Derya", comment: "Love this 😍" }];\n', "feed.js"],
+    ['let sample = Message(sender: "Nil", text: "See you on Friday 😊")\n', "Chat.swift"],
+    ['val sample = Message(author = "Nil", body = "See you on Friday 😊")\n', "Chat.kt"],
+    ["final sample = Message(sender: 'Nil', text: 'See you on Friday 😊');\n", "chat.dart"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  for(const [src, file] of [
+    ['const messages = [{ sender: "bot", text: "Hi there 👋" }];\n', "chat.ts"],
+    ['const messages = [{ role: "assistant", content: "Hi there 👋" }];\n', "chat.ts"],
+    ['const messages = [{ senderId: "0", senderName: "AI Assistant", text: "Hi there 👋" }];\n', "chat.ts"],
+    ['const messages = [{ fromMe: false, text: "Hi there 👋" }];\n', "chat.ts"],
+    ['const features = [{ id: 1, text: "Fast 🚀" }];\n', "features.ts"],
+    ['const thread = { sender: "Nil", empty: { text: "No replies yet 👋" } };\n', "chat.ts"],
+    ['send({ from: "hello@example.com", to: user.email, text: "Welcome aboard 🎉" });\n', "mail.ts"],
+    ['notify({ author: "Nil", title: "New streak", message: "Seven days in a row 🔥" });\n', "notify.ts"],
+    ['function done(author) { const text = "All done 🎉"; return text; }\n', "done.ts"],
+    ['let tip = Tip(text: "Fast 🚀")\n', "Tips.swift"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [1], src);
+  }
+});
+
 test("emoji-icon leaves the flag beside a language or a country alone", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "emoji-icon").map((f) => f.line);
   for(const [src, file] of [
