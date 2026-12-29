@@ -6866,6 +6866,33 @@ function flatCssColor(value) {
   return null;
 }
 
+function passedTransitions(code, stack) {
+  const kept = new Map();
+  for(const m of matches(/(?<![\w-])(--[\w-]+|[$@][\w-]+)\s*:\s*([^;{}]{1,300})/, code)) {
+    if(!kept.has(m[1])) {
+      kept.set(m[1], { index: m.index, value: m[2].replace(/!\s*(?:default|global)\b/gi, "") });
+    }
+  }
+
+  const values = [];
+  const reads = /(?<![\w$-])(?:-(?:webkit|moz|ms|o)-)?transition(?:-property)?\s*:\s*(var\(\s*--[\w-]+\s*\)|[$@][\w-]+)(?=\s*(?:!\s*important\s*)?(?:[;}"'`]|$))|@include\s+(?:[\w-]+\.)?transition\(|(?<![\w-])\.transition\(/;
+  for(const m of matches(reads, code)) {
+    if(m[0] === ".transition(" && stack !== "css") {
+      continue;
+    }
+
+    const window = code.slice(m.index + m[0].length - 1, m.index + 400);
+    const value = m[1] ?? window.slice(1, closeOf(window, 0) - 1);
+    const name = /^\s*(?:var\(\s*(--[\w-]+)\s*\)|([$@][\w-]+))\s*$/.exec(value)?.slice(1).find(Boolean);
+    const source = name ? kept.get(name) : { index: m.index, value };
+    if(source) {
+      values.push({ at: m.index, from: source.index, value: source.value });
+    }
+  }
+
+  return values;
+}
+
 // The custom properties a stylesheet defines, the first definition of each name.
 function cssCustomProperties(css) {
   const props = new Map();
@@ -10739,7 +10766,7 @@ const rules = [
     stacks: ["js", "web", "css"],
     message: "Transition on every property (first use in this file).",
     fix: "Name the properties: transition-colors, or transition-[transform,opacity]. Never animate width, height, top, or left.",
-    find({ code }) {
+    find({ code, stack }) {
       // !important doesn't change what a shorthand animates, so blank it (same length) when matching `re` so `.3s ease !important` still ends a timing-only value, while keeping `code` intact for !important override precedence checks.
       const matchCode = code.replace(/!\s*important\b/gi, (imp) => imp.replace(/[^\n]/g, " "));
       // Reported once per file: it is usually a habit, not a one-off.
@@ -11082,9 +11109,16 @@ const rules = [
         if (activeAll === null) return lastDurs.some((duration) => !zeroDur.test(duration));
         return activeAll.some((i) => !zeroDur.test(lastDurs[i % lastDurs.length]));
       };
+      let passed = Infinity;
+      for(const { at, from, value } of passedTransitions(code, stack)) {
+        if(analyzeShorthand(value).animates) {
+          passed = Math.min(passed, /(?<![\w-])all(?![\w-])/i.test(value) ? from : at);
+        }
+      }
+
       for (const m of matches(re, matchCode)) {
         const head = shorthandHead.exec(m[0]);
-        if (!head) return [m.index];
+        if (!head) return [Math.min(m.index, passed)];
         const quote = head[3] || head[4] || "";
         const isEq = !head[0].includes(":");
         const isAssign = isEq && m.index > 0 && code[m.index - 1] === ".";
@@ -11100,9 +11134,9 @@ const rules = [
           while (blockStart < code.length && /\s/.test(code[blockStart])) blockStart++;
           if (code[blockStart] === "}") blockStart++;
         }
-        if (animates || overriddenInBlock(m.index, blockStart, allIndices, important, mode, inlineQuote)) return [m.index];
+        if (animates || overriddenInBlock(m.index, blockStart, allIndices, important, mode, inlineQuote)) return [Math.min(m.index, passed)];
       }
-      return [];
+      return passed < Infinity ? [passed] : [];
     },
   },
   {

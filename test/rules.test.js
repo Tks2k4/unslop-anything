@@ -519,6 +519,7 @@ const hostile = [
   ["transition-all", "css", repeat("transition: all 0s ", 300000)],
   ["transition-all", "css", repeat("transition: 0s; ", 300000)],
   ["transition-all", "css", repeat("transition: 0s, ", 300000)],
+  ["transition-all", "css", repeat("@include transition(", 300000)],
   ["transition-all", "css", `${repeat("transition: all 0s; ", 300000)}transition-duration: 0s;`],
   ["static-badge", "js", repeat("<Badge value=\"New ", 300000)],
   ["focus-removed", "js", "\"" + repeat("focus-visible:outline-x ", 300000)],

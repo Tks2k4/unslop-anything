@@ -2801,6 +2801,30 @@ test("transition-all flags Tailwind's arbitrary transition-[all] and lists holdi
   assert.deepStrictEqual(rulesFor(`export const A = () => <button className="${manyItems}">Save address</button>;\n`), ["transition-all"]);
 });
 
+test("transition-all reads a transition kept in a variable or passed to a mixin", () => {
+  const lines = (src, file = "a.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "transition-all").map((f) => f.line);
+  assert.deepStrictEqual(lines(":root { --transition: all 0.3s ease; }\n.btn { transition: var(--transition); }\n"), [1]);
+  assert.deepStrictEqual(lines(":root { --fast: 150ms ease; }\n.btn { transition: var(--fast) !important; }\n"), [2]);
+  assert.deepStrictEqual(lines("$transition-base: all .2s ease-in-out !default;\n.btn { transition: $transition-base; }\n", "a.scss"), [1]);
+  assert.deepStrictEqual(lines("$fast: .2s ease-in-out !default;\n.btn {\n  transition: $fast;\n}\n", "a.scss"), [3]);
+  assert.deepStrictEqual(lines(".btn {\n  @include transition(all 0.3s cubic-bezier(0.4, 0, 0.2, 1));\n}\n", "a.scss"), [2]);
+  assert.deepStrictEqual(lines(".btn { @include m.transition(opacity 0.3s, all 0.2s); }\n", "a.scss"), [1]);
+  assert.deepStrictEqual(lines("$lift: all .2s;\n.btn { @include transition($lift); }\n", "a.scss"), [1]);
+  assert.deepStrictEqual(lines(".btn { .transition(all .2s ease-in-out); }\n", "a.less"), [1]);
+  assert.deepStrictEqual(lines("@ease: all .2s;\n.btn { transition: @ease; }\n", "a.less"), [1]);
+  assert.deepStrictEqual(lines('<style>\n:root { --ease: all 0.3s; }\n</style>\n<a style="transition: var(--ease)">Plan</a>\n', "a.html"), [2]);
+  assert.deepStrictEqual(lines(".tab { transition: all .2s; }\n:root { --ease: all 0.3s; }\n.btn { transition: var(--ease); }\n"), [1]);
+
+  assert.deepStrictEqual(lines(":root { --transition: all 0.3s ease; }\n"), []);
+  assert.deepStrictEqual(lines(":root { --fast: 150ms ease; }\n.btn { transition: color var(--fast); }\n"), []);
+  assert.deepStrictEqual(lines(":root { --ease: color 0.3s, opacity 0.3s; }\n.btn { transition: var(--ease); }\n"), []);
+  assert.deepStrictEqual(lines(":root { --off: all 0s; --none: none; }\n.a { transition: var(--off); }\n.b { transition: var(--none); }\n"), []);
+  assert.deepStrictEqual(lines(".btn { transition: var(--from-another-file); }\n"), []);
+  assert.deepStrictEqual(lines("$fade: opacity .15s linear;\n.a { transition: $fade; }\n.b { @include transition($fade); }\n", "a.scss"), []);
+  assert.deepStrictEqual(lines(".btn { @include transition(opacity 0.3s ease); }\n.link { @include transition($transition-base); }\n", "a.scss"), []);
+  assert.deepStrictEqual(lines('svg.selectAll("circle").transition("all 0.3s").attr("r", 4);\n', "a.ts"), []);
+});
+
 test("transition-all flags a shorthand that names no property, since it defaults to all", () => {
   const rulesFor = (src, file = "a.css") => scanSource(src, file).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor(".card {\n  transition: 0.3s ease;\n}\n"), ["transition-all"]);
