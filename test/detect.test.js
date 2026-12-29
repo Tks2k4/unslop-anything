@@ -10712,6 +10712,18 @@ test("clickable-div leaves an editable element alone", () => {
   assert.deepStrictEqual(rulesFor('<div title="contentEditable" onClick={go}>Text</div>\n'), ["clickable-div"]);
 });
 
+test("clickable-div reads the short form of a Svelte handler", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  assert.deepStrictEqual(rulesFor("<div {onclick}>Inbox</div>\n", "Row.svelte"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<div class="row" { onclick } {id}>Inbox</div>\n', "Row.svelte"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<button {onclick}>Inbox</button>\n", "Row.svelte"), []);
+  assert.deepStrictEqual(rulesFor("<div {onkeydown}>Inbox</div>\n", "Row.svelte"), []);
+  assert.deepStrictEqual(rulesFor('<div {onclick} role="button" tabindex="0">Inbox</div>\n', "Row.svelte"), []);
+});
+
 test("clickable-div flags click handlers on dl, dt, dd, ul and ol (issue #849)", () => {
   const linesFor = (src, file = "a.tsx") =>
     scanSource(src, file)

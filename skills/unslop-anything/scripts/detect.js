@@ -10093,6 +10093,7 @@ const rules = [
       let quotedIdx = 0;
       const flowbite = /["']flowbite-react\b/.test(code);
       const semantic = /["']semantic-ui-react["']/.test(code);
+      const svelte = /\.svelte$/i.test(file || "");
       const action = /\s(?:on[cC]lick|@click|v-on:click|on:click|\(click\))\s*=\s*["'{]\s*(?:\(\w*\)\s*=>\s*)?([\w$.]+)/;
       let buttonActions = null;
       let menus = null;
@@ -10126,7 +10127,8 @@ const rules = [
         if (quoteStart !== -1) quoted.push([quoteStart, end === -1 ? code.length : end]);
         // onClick/onclick (React, HTML), onClick$ (Qwik), @click/v-on:click (Vue, Alpine),
         // x-on:click (Alpine), on:click (Svelte), wire:click (Livewire) and (click) (Angular).
-        const handlers = [...top.matchAll(/\s(?:(on[cC]lick\$?|@click|v-on:click|x-on:click|on:click|wire:click)((?:\.[\w-]+|\|\w+)*)|\(click\))\s*=/g)];
+        const short = svelte && /\s\{\s*onclick\s*\}/.test(tag);
+        const handlers = short ? [["{onclick}"]] : [...top.matchAll(/\s(?:(on[cC]lick\$?|@click|v-on:click|x-on:click|on:click|wire:click)((?:\.[\w-]+|\|\w+)*)|\(click\))\s*=/g)];
         if (handlers.length === 0) continue;
         // Alpine's `.outside` (`.away` in Alpine 2) runs the handler on a click anywhere else,
         // to close a menu or modal: the element itself is not a click target (#637).
