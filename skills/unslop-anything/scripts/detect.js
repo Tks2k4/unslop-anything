@@ -3252,8 +3252,8 @@ function motionLoops(code, file) {
       continue;
     }
 
-    const skeleton = /skeleton|(?<![\w-])(?:tw-)?bg-(?:gray|slate|zinc|neutral|stone|muted|accent)\b|(?<![\w-])role\s*=\s*["']status["']|(?<![\w-])aria-busy\s*=\s*(?:["']true["']|\{\s*true\s*\})/i.test(tag);
-    if(skeleton || smallRoundDot(tag) && /\bdelay\s*:/.test(tag) || /(?:^|[\\/])skeleton\.[\w.]+$/i.test(file || "")) {
+    const skeleton = /skeleton|(?<![\w-])role\s*=\s*["']status["']/i.test(tag) || hasSkeletonBg(tag) || new RegExp(ARIA_BUSY).test(tag);
+    if(skeleton || smallRoundDot(tag) && /\bdelay\s*:/.test(tag) || inLoadingState(code, m.index + m[0].length, file, tag)) {
       continue;
     }
 
@@ -3521,11 +3521,7 @@ function isSkeletonPulse(code, m, file, call) {
     }
     if (m.index < nested[lo]) return true;
   }
-  if(isSkeletonFile(file) || inLoadingComponent(code, m.index, file)) {
-    return true;
-  }
-
-  if(insideLoadingBlock(code, m.index) || insideLoadingFallback(code, m.index) || keyedByLoadingFlag(code, m.index, m.index + m[0].length)) {
+  if(inLoadingState(code, m.index, file, m[0]) || keyedByLoadingFlag(code, m.index, m.index + m[0].length)) {
     return true;
   }
 
@@ -3536,10 +3532,6 @@ function isSkeletonPulse(code, m, file, call) {
   // tag name, data-slot and class or className count, so title="skeleton" does not.
   const owner = ownerTag(code, m.index);
   if(pulsesWhileLoading(code, m.index)) {
-    return true;
-  }
-
-  if(pulsesLoadingText(code, m.index) || pulsesGrayBars(code, m.index) || pulsesEmptyTint(code, m)) {
     return true;
   }
 
@@ -3642,12 +3634,22 @@ function childrenOf(code, index) {
   return null;
 }
 
-function pulsesEmptyTint(code, m) {
-  if(!SKELETON_TINT.test(m[0]) || /(?<![\w-])blur(?![a-z])/.test(m[0]) || /(?<![\w-])absolute(?![\w-])/.test(m[0]) && /(?<![\w-])rounded-full(?![\w-])/.test(m[0])) {
+function pulsesEmptyTint(code, index, classes) {
+  if(!SKELETON_TINT.test(classes) || /(?<![\w-])blur(?![a-z])/.test(classes) || /(?<![\w-])absolute(?![\w-])/.test(classes) && /(?<![\w-])rounded-full(?![\w-])/.test(classes)) {
     return false;
   }
 
-  return childrenOf(code, m.index)?.trim() === "";
+  return childrenOf(code, index)?.trim() === "";
+}
+
+function inLoadingState(code, index, file, classes) {
+  return isSkeletonFile(file)
+    || inLoadingComponent(code, index, file)
+    || insideLoadingBlock(code, index)
+    || insideLoadingFallback(code, index)
+    || pulsesLoadingText(code, index)
+    || pulsesGrayBars(code, index)
+    || pulsesEmptyTint(code, index, classes);
 }
 
 function pulsesGrayBars(code, index) {

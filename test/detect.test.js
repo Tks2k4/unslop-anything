@@ -16002,6 +16002,27 @@ test("decorative-pulse leaves a Motion skeleton with a tw- prefixed neutral colo
   assert.deepStrictEqual(lines('<motion.div className="tw-size-3 tw-rounded-full tw-bg-purple-500" animate={{ scale: [1, 1.4, 1] }} transition={{ repeat: Infinity }} />\n'), [1]);
 });
 
+test("decorative-pulse reads a Motion loop's loading state the way it reads a Tailwind pulse's", () => {
+  const lines = (src, file = "a.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "decorative-pulse").map((f) => f.line);
+  const loop = 'animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.5, repeat: Infinity }}';
+  const bar = `<motion.div className="h-4 rounded bg-blue-100" ${loop} />`;
+  assert.deepStrictEqual(lines(`<div>{isLoading && ${bar}}</div>\n`), []);
+  assert.deepStrictEqual(lines(`if (isPending) return ${bar};\n`), []);
+  assert.deepStrictEqual(lines(`<Suspense fallback={${bar}}>\n  <Orders />\n</Suspense>\n`), []);
+  assert.deepStrictEqual(lines(`function CardSkeleton() {\n  return ${bar};\n}\n`), []);
+  assert.deepStrictEqual(lines(`export default function Page() {\n  return ${bar};\n}\n`, "app/orders/loading.tsx"), []);
+  assert.deepStrictEqual(lines(`<motion.p ${loop}>Loading…</motion.p>\n`), []);
+  assert.deepStrictEqual(lines(`<motion.div aria-busy={isLoading} ${loop} />\n`), []);
+  assert.deepStrictEqual(lines(`<motion.div className="h-4 rounded bg-white/10" ${loop} />\n`), []);
+  assert.deepStrictEqual(lines(`<motion.div ${loop}>\n  <div className="h-4 rounded bg-gray-200" />\n</motion.div>\n`), []);
+
+  assert.deepStrictEqual(lines(`<div>{online && ${bar}}</div>\n`), [1]);
+  assert.deepStrictEqual(lines(`<div>{isLoading && <Spinner />}\n${bar}</div>\n`), [2]);
+  assert.deepStrictEqual(lines(`<motion.p ${loop}>New</motion.p>\n`), [1]);
+  assert.deepStrictEqual(lines(`<motion.span className="rounded-full bg-white/10" ${loop}>New</motion.span>\n`), [1]);
+  assert.deepStrictEqual(lines(`<motion.div aria-busy={false} ${loop} />\n`), [1]);
+});
+
 test("decorative-pulse and reduced-motion leave a role=status or aria-busy skeleton wrapper alone (issue #1095)", () => {
   const rules = (src) => scanSource(src, "Card.tsx", { kind: "web" }).map((f) => f.rule);
   // Flowbite: animate-pulse on a wrapper without a background, announced as loading.
