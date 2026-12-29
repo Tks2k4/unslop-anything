@@ -3653,6 +3653,15 @@ test("gradient-text leaves the text clip that hides an autofill background alone
   assert.strictEqual(flags(`input:-webkit-autofill { background: linear-gradient(red, blue); ${clip} }\n`), 1);
 });
 
+test("gradient-text leaves an Instagram icon filled with Instagram's gradient alone", () => {
+  const lines = (src) => scanSource(src, "a.css", { kind: "web" }).filter((f) => f.rule === "gradient-text").map((f) => f.line);
+  const fill = "background: linear-gradient(45deg, #f09433, #dc2743, #bc1888); -webkit-background-clip: text; -webkit-text-fill-color: transparent;";
+  assert.deepStrictEqual(lines(`.social .fa-instagram { ${fill} }\n`), []);
+  assert.deepStrictEqual(lines(`.social a[href*="instagram"] i:hover { ${fill} }\n`), []);
+  assert.deepStrictEqual(lines(`.hero h1 { ${fill} }\n`), [1]);
+  assert.deepStrictEqual(lines(`.fa-instagram { color: #e4405f; }\n.hero h1 { ${fill} }\n`), [2]);
+});
+
 test("gradient-text flags a SwiftUI gradient masked by text (issue #558)", () => {
   const lines = (src) => scanSource(src, "Hero.swift", { kind: "mobile" }).filter((f) => f.rule === "gradient-text").map((f) => f.line);
   const g = "LinearGradient(colors: [.purple, .pink], startPoint: .leading, endPoint: .trailing)";

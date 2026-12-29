@@ -6090,7 +6090,7 @@ const rules = [
         // background-clip: text inside an @supports condition is a feature test, not a declaration:
         // the gradient inside the block reports on its own line (issue #1136), as glass-everywhere does.
         if (/background-clip/.test(m[0]) && insideSupportsCondition(code, m.index)) continue;
-        if(/background-clip/.test(m[0]) && hidesAutofillBackground(code, m.index)) {
+        if(/background-clip/.test(m[0]) && (hidesAutofillBackground(code, m.index) || /instagram/i.test(enclosingSelector(code, m.index) ?? ""))) {
           continue;
         }
 
