@@ -13770,12 +13770,24 @@ const rules = [
         }
         return i > 0;
       };
-      for (const sheet of stylesheets(code, stack)) {
+      const sheets = stylesheets(code, stack);
+      const inNoscript = (offset) => {
+        const before = code.slice(Math.max(0, offset - 500), offset).toLowerCase();
+        return before.lastIndexOf("<noscript") > before.lastIndexOf("</noscript");
+      };
+      const noscriptTag = sheets.filter((sheet) => inNoscript(sheet.offset)).flatMap((sheet) => styleRules(sheet.text).map((r) => {
+        const body = sheet.text.slice(r.start, r.end);
+        return { ...r, body, from: /!important/i.test(body) ? Infinity : sheet.offset + r.start };
+      }));
+      for (const sheet of sheets) {
         if (/@starting-style\b|(?<![\w-])animation-timeline\s*:/i.test(sheet.text)) continue;
         const rules = styleRules(sheet.text).map((r) => ({ ...r, body: sheet.text.slice(r.start, r.end) }));
         const shown = rules.filter((r) => shows.test(r.body)).flatMap((r) => splitCssValue(r.prelude, ",").map((s) => s.trim()));
         // A no-script override keeps the same selector visible without JavaScript (#1032).
-        const noScript = rules.filter((r) => r.conditions.length === 1 && /^@media\s*\(\s*scripting\s*:\s*none\s*\)$/i.test(r.conditions[0]));
+        const noScript = rules.filter((r) => r.conditions.length === 1 && /^@media\s*\(\s*scripting\s*:\s*none\s*\)$/i.test(r.conditions[0]))
+          .map((r) => ({ ...r, from: sheet.offset + r.start }));
+        const noJsClass = rules.filter((r) => /\.no-?js\s/i.test(r.prelude))
+          .map((r) => ({ ...r, from: Infinity, prelude: r.prelude.replace(/(^|,)\s*(?:html|:root)?\.no-?js\s+/gi, "$1") }));
         const requiresScripting = (c) => /^@media\s+/i.test(c.trim())
           && splitCssValue(c.trim().replace(/^@media\s+/i, ""), ",").every((b) => !/\b(?:or|not)\b/i.test(b) && /\(\s*scripting\s*:\s*enabled\s*\)/i.test(b));
         for (const r of rules) {
@@ -13793,8 +13805,8 @@ const rules = [
               : /(?:^|[;\s])visibility\s*:\s*visible\s*(?:!important\s*)?(?=;|$)/i).test(body));
           const revealed = splitCssValue(r.prelude, ",").map((s) => s.trim()).some((s) => {
             if (!s || skip.test(s) || overlay.test(s)) return false;
-            if (noScript.some((override) => override.start > r.start && restoresAll(override.body)
-              && splitCssValue(override.prelude, ",").some((selector) => selector.trim() === s))) return false;
+            if ([noScript, noJsClass, noscriptTag].some((list) => list.some((override) => override.from > sheet.offset + r.start && restoresAll(override.body)
+              && splitCssValue(override.prelude, ",").some((selector) => selector.trim() === s)))) return false;
             const last = lastCompound(s);
             if (!reveal.test(last)) return false;
             // AOS pairs two different classes: .aos-init hides and .aos-animate shows.

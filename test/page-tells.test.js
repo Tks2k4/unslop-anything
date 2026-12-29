@@ -1041,6 +1041,23 @@ test("hidden-at-rest respects scripting media guards (issue #1032)", () => {
   assert.deepStrictEqual(linesFor("hidden-at-rest", ".reveal { opacity: 0; }\n.reveal.is-visible { opacity: 1; }\n@MEDIA (SCRIPTING: NONE) { .reveal { OPACITY: 1; } }", "a.css"), []);
 });
 
+test("hidden-at-rest reads a noscript style and a no-js class as the fallback without JavaScript", () => {
+  const reveal = ".reveal { opacity: 0; }\n.reveal.is-visible { opacity: 1; }\n";
+  const page = (fallback) => linesFor("hidden-at-rest", `<style>\n${reveal}</style>\n${fallback}\n`, "a.html");
+  assert.deepStrictEqual(page("<noscript><style>.reveal { opacity: 1; }</style></noscript>"), []);
+  assert.deepStrictEqual(page('<noscript>\n  <link rel="stylesheet" href="plain.css">\n  <style>.card, .reveal { opacity: 1 !important; }</style>\n</noscript>'), []);
+  assert.deepStrictEqual(linesFor("hidden-at-rest", `<noscript><style>.reveal { opacity: 1 !important; }</style></noscript>\n<style>\n${reveal}</style>\n`, "a.html"), []);
+  assert.deepStrictEqual(linesFor("hidden-at-rest", `${reveal}.no-js .reveal { opacity: 1; }\n`, "a.css"), []);
+  assert.deepStrictEqual(linesFor("hidden-at-rest", `html.no-js .reveal { opacity: 1; }\n${reveal}`, "a.css"), []);
+
+  assert.deepStrictEqual(page("<noscript>Turn on JavaScript to see the prices.</noscript>"), [2]);
+  assert.deepStrictEqual(page("<noscript><style>.card { opacity: 1; }</style></noscript>"), [2]);
+  assert.deepStrictEqual(page("<noscript></noscript>\n<style>.reveal.is-late { opacity: 1; }</style>"), [2]);
+  assert.deepStrictEqual(linesFor("hidden-at-rest", `<noscript><style>.reveal { opacity: 1; }</style></noscript>\n<style>\n${reveal}</style>\n`, "a.html"), [3]);
+  assert.deepStrictEqual(linesFor("hidden-at-rest", `${reveal}.no-js .card { opacity: 1; }\n`, "a.css"), [1]);
+  assert.deepStrictEqual(linesFor("hidden-at-rest", `${reveal}.no-js-hint .reveal { opacity: 1; }\n`, "a.css"), [1]);
+});
+
 test("hidden-at-rest flags a reveal class that only a script makes visible", () => {
   const shown = ".reveal { opacity: 0; transform: translateY(16px); }\n.reveal.is-visible { opacity: 1; transform: none; }\n";
   assert.deepStrictEqual(linesFor("hidden-at-rest", shown, "a.css"), [1]);
