@@ -5353,7 +5353,7 @@ function readLinkTag(code, tag, budget) {
 
   return {
     end,
-    labelled: /[\s:]aria-label\s*=|[\s:]aria-labelledby\s*=/.test(text),
+    labelled: /[\s:]aria-label\s*=|[\s:]aria-labelledby\s*=|\saccessibilityLabel\s*=/.test(text),
     selfClosing: end !== -1 && /(?:^<[\w.:-]+|[\s"'}])\/\s*>$/.test(text),
   };
 }
@@ -12491,9 +12491,9 @@ const rules = [
       // alongside the labels, so many labels in one link do not each re-read it
       // (issue #614).
       // Nuxt's <NuxtLink> / <nuxt-link> renders an <a> like <RouterLink> (issue #1102).
-      const linkTags = [...matches(/<\.?(a|button|Link|NavLink|RouterLink|router-link|NuxtLink|nuxt-link)(?=[\s/>])/gi, code)];
-      const closeTags = [...matches(/<\/\.?(?:a|button|Link|NavLink|RouterLink|router-link|NuxtLink|nuxt-link)\b/i, code)];
-      const fullCloseTags = [...matches(/<\/\.?(?:a|button|Link|NavLink|RouterLink|router-link|NuxtLink|nuxt-link)\s*>/i, code)];
+      const linkTags = [...matches(/<\.?(?:(a|button|Link|NavLink|RouterLink|router-link|NuxtLink|nuxt-link)|Pressable|Touchable\w*|[A-Za-z][\w.:-]*?(?:button|btn))(?=[\s/>])/gi, code)];
+      const closeTags = [...matches(/<\/\.?(?:a|button|Link|NavLink|RouterLink|router-link|NuxtLink|nuxt-link|Pressable|Touchable\w*|[A-Za-z][\w.:-]*?(?:button|btn))\b/i, code)];
+      const fullCloseTags = [...matches(/<\/\.?(?:a|button|Link|NavLink|RouterLink|router-link|NuxtLink|nuxt-link|Pressable|Touchable\w*|[A-Za-z][\w.:-]*?(?:button|btn))\s*>/i, code)];
       const hiddenText = /(?:class|className)\s*=\s*(?:"[^"]*|'[^']*|\{[^}]*)?(?:sr-only|visually-hidden)/y;
       const hiddenOpen = /(?:class|className)\s*=\s*(["'{])?/y;
       const classAt = [...matches(/class/, code)].map((c) => c.index);
@@ -12509,8 +12509,12 @@ const rules = [
       let hiddenEnd = -1;
       let hiddenFrom = -1;
       // A trailing arrow (→ › » &rarr; &raquo;) still ends the label (issue #824).
-      for (const m of matches(/>\s*(Learn more|Read more|See more|Details|More)\s*(?:(?:→|›|»|&rarr;|&raquo;)\s*)?</gi, code)) {
+      for (const m of matches(/>\s*(Learn more|Read more|See more|Details|More)\s*(?:(?:→|›|»|&rarr;|&raquo;)\s*)?<|[{(]\s*(["'`])(?:Learn|Read|See) more\2(?=\s*[)}|])/gi, code)) {
         if (linkBudget.spent > SCAN_BUDGET) break;
+        if(m[2] && (/["'`][a-z]/.test(m[0]) || ownerTag(code, m.index))) {
+          continue;
+        }
+
         // The nearest enclosing <a> or <button> opening tag: either the tag
         // whose closing ">" this match starts at, or an outer link/button
         // when the label sits in a nested element.
@@ -12531,7 +12535,7 @@ const rules = [
             enclosingEnd = link.end;
           }
         }
-        if (!enclosing) continue;
+        if (!enclosing || (!enclosing[1] && /^(?:details|more)$/i.test(m[1]))) continue;
         // A </a> or </button> between the tag and the label means it is
         // not the enclosing element after all.
         if (closed(m.index)) continue;
@@ -12571,19 +12575,27 @@ const rules = [
         }
         vagueLabels.push(m.index);
       }
+      for(const m of matches(/(?<=\s)(title|label|text)\s*=\s*(?:\{\s*)?(["'])(?:Learn|Read|See) more\2/i, code)) {
+        const tag = ownerTag(code, m.index) ?? "";
+        const tooltip = m[1] === "title" && /^<[a-z][a-z\d]*(?![\w.:-])/.test(tag);
+        if(!tooltip && /^<[\w.:-]*(?:button|btn)(?![\w.:-])/i.test(tag) && !/accessibilityLabel|aria-label/.test(tag)) {
+          vagueLabels.push(m.index);
+        }
+      }
+
       let pressed = null;
       // The same row on native screens: SwiftUI's Button("Learn more") and Compose's
       // Text("Learn more"), where the label is a string argument rather than node text
       // (#985, #986). The family is counted per file like the web labels.
-      for (const m of matches(/\bButton\s*\(\s*"(Learn more|Read more|See more|Details|More)"|\bText\s*\(\s*"(Learn more|Read more|See more|Details|More)"\s*\)|\blink_to\s*(?:\(\s*)?["'](Learn more|Read more|See more|Details|More)["']/gi, code)) {
-        const label = m[1] ?? m[2] ?? (erb ? m[3] : null);
-        if(/^(?:details|more)$/i.test(m[2]) && !insideRanges(pressed ??= pressedRanges(code, linkBudget), m.index)) {
+      for (const m of matches(/\b(?:Button|Link|NavigationLink)\s*\(\s*"(Learn more|Read more|See more|Details|More)"|\bText\s*\(\s*"(Learn more|Read more|See more|Details|More)"\s*\)|\blink_to\s*(?:\(\s*)?["'](Learn more|Read more|See more|Details|More)["']|\b(?:Text|Label)\s*\(\s*(?:text\s*=\s*)?(["'])(Learn more|Read more|See more|Details|More)\4/gi, code)) {
+        const label = m[1] ?? m[2] ?? (erb ? m[3] : null) ?? m[5];
+        if((m[5] || /^(?:details|more)$/i.test(m[2])) && !insideRanges(pressed ??= pressedRanges(code, linkBudget), m.index)) {
           continue;
         }
 
         // An aria-label or a trailing sr-only text next to the call still gives the purpose.
         const around = code.slice(Math.max(0, m.index - 200), m.index + m[0].length + 200);
-        if (/aria-label|accessibilityLabel|contentDescription|sr-only|visually-hidden/.test(around)) continue;
+        if (/aria-label|accessibilityLabel|contentDescription|semanticsLabel|sr-only|visually-hidden/.test(around)) continue;
         if (label) vagueLabels.push(m.index);
       }
       if (vagueLabels.length >= 2 && stack !== "xml" && stack !== "localized") hits.push(...vagueLabels);

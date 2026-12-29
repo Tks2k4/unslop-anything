@@ -2141,6 +2141,40 @@ test("vague-button flags repeated native labels in SwiftUI and Compose (issue #9
   assert.deepStrictEqual(rulesFor('Button("Learn more") { open(1) }.accessibilityLabel("About sync")\nButton("Learn more") { open(2) }.accessibilityLabel("About logs")\n', "Row.swift"), []);
 });
 
+test("vague-button counts a repeated Learn more in React Native, Flutter, Vuetify and SwiftUI links", () => {
+  const lines = (src, file) => scanSource(src, file).filter((f) => f.rule === "vague-button").map((f) => f.line);
+  for(const [row, file] of [
+    ["<Pressable onPress={open}><Text>Learn more</Text></Pressable>\n", "Plans.tsx"],
+    ["<TouchableOpacity onPress={open}><Text>Read more</Text></TouchableOpacity>\n", "Plans.tsx"],
+    ['<Button title="Learn more" onPress={open} />\n', "Plans.tsx"],
+    ['<a href={url}>{t("Learn more")}</a>\n', "Plans.tsx"],
+    ["<v-btn :href=\"url\">Learn more</v-btn>\n", "Plans.vue"],
+    ["<a :href=\"url\">{{ $t('Learn more') }}</a>\n", "Plans.vue"],
+    ["TextButton(onPressed: open, child: const Text('Learn more')),\n", "plans.dart"],
+    ["TextButton(onPressed: open, child: Text('Learn more', style: small)),\n", "plans.dart"],
+    ['TextButton(onClick = open) { Text(text = "Learn more", color = accent) }\n', "Plans.kt"],
+    ['NavigationLink("Learn more", destination: Plan())\n', "Plans.swift"],
+    ['Link("Learn more", destination: url)\n', "Plans.swift"],
+    ['Button { open() } label: { Label("Learn more", systemImage: "info") }\n', "Plans.swift"],
+  ]) {
+    assert.deepStrictEqual(lines(row, file), [], row);
+    assert.deepStrictEqual(lines(row + row, file), [1, 2], row);
+  }
+
+  for(const [row, file] of [
+    ['<Pressable accessibilityLabel="About sync" onPress={open}><Text>Learn more</Text></Pressable>\n', "Plans.tsx"],
+    ['<Button title="Learn more" accessibilityLabel="About sync" onPress={open} />\n', "Plans.tsx"],
+    ["<AccordionButton>Details</AccordionButton>\n", "Plans.tsx"],
+    ['<Section title="Learn more" />\n', "Plans.tsx"],
+    ['<p>{t("Learn more")}</p>\n', "Plans.tsx"],
+    ["ListTile(title: Text('Details')),\n", "plans.dart"],
+    ["AppBar(title: const Text('Learn more')),\n", "plans.dart"],
+    ["TextButton(onPressed: open, child: Text('Learn more', semanticsLabel: 'About sync')),\n", "plans.dart"],
+  ]) {
+    assert.deepStrictEqual(lines(row + row, file), [], row);
+  }
+});
+
 test("vague-button leaves a native heading named Details or More alone", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "vague-button").map((f) => f.line);
   assert.deepStrictEqual(lines('Section(header: Text("Details")) { Rows() }\nSection(header: Text("More")) { Links() }\n', "Order.swift"), []);
