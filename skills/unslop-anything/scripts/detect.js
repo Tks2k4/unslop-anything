@@ -4691,18 +4691,102 @@ function isGlowValue(value, stack) {
 
 const SCAN_BUDGET = 10_000_000;
 
+const REACT_BOXES = {
+  "Chakra, Mantine, MUI, Bootstrap, shadcn": [
+    ...["Box", "Stack", "HStack", "VStack", "Wrap", "Center", "Text", "Group", "Flex", "Grid", "SimpleGrid", "Typography", "Paper"],
+    ...["Avatar", "Chip", "Toolbar", "Alert", "ListItem", "List.Item", "ListGroupItem", "ListGroup.Item"],
+    ...["Card", "Card.Root", "Card.Header", "Card.Body", "CardHeader", "CardContent", "CardMedia", "CardActions", "CardFooter"],
+    ...["Accordion.Item", "AccordionDetails", "TableContainer", "TableHead", "TableBody", "TableRow", "TableCell"],
+  ],
+  "Semantic UI": ["Menu.Item"],
+  Tamagui: ["XStack", "YStack"],
+};
+const TEMPLATE_BOXES = {
+  "Ant Design Vue": ["a-card", "a-alert", "a-list-item"],
+  BootstrapVue: ["b-card", "b-list-group-item"],
+  "Element Plus": ["el-card", "el-row", "el-col", "el-alert", "el-menu-item"],
+  FAST: ["fast-card"],
+  Ionic: ["ion-card", "ion-item", "ion-row", "ion-col", "ion-label", "ion-note", "ion-text"],
+  "Naive UI": ["n-card", "n-alert", "n-list-item"],
+  "NG-ZORRO": ["nz-card", "nz-list-item"],
+  "Nuxt UI": ["u-card"],
+  PrimeVue: ["p-card"],
+  Quasar: ["q-card", "q-banner"],
+  TDesign: ["t-card", "t-list-item"],
+  Vant: ["van-card", "van-cell"],
+  Vuetify: ["v-card", "v-sheet", "v-row", "v-col", "v-alert"],
+};
+const ELEMENT_BOXES = {
+  "Angular Material": ["mat-card", "md-card"],
+  Calcite: ["calcite-card", "calcite-tile", "CalciteCard", "CalciteTile"],
+  Carbon: ["cds-tile"],
+  Fluent: ["fluent-card", "FluentCard"],
+  Kendo: ["kendo-card"],
+  Lightning: ["lightning-card"],
+  Polymer: ["paper-card"],
+  Shoelace: ["sl-card"],
+  Spectrum: ["sp-card"],
+  UI5: ["ui5-card"],
+  Vaadin: ["vaadin-card"],
+};
+const HTML_BOXES = [
+  ...["div", "span", "p", "article", "section", "main", "nav", "aside", "header", "footer", "search", "address", "hgroup"],
+  ...["h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "figure", "figcaption", "pre", "ul", "ol", "menu", "li", "dl", "dt", "dd"],
+  ...["a", "area", "img", "picture", "svg", "canvas", "video", "object", "output", "meter", "progress", "fieldset", "legend"],
+  ...["table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td", "ins", "del", "small", "strong", "em", "b", "i", "u", "s"],
+  ...["mark", "code", "kbd", "samp", "var", "time", "data", "abbr", "cite", "dfn", "q", "sub", "sup", "bdi", "bdo", "ruby", "rt", "rp"],
+  ...["acronym", "big", "center", "dir", "font", "marquee", "nobr", "strike", "tt"],
+];
+const pascalName = (name) => name.replace(/(?:^|-)(\w)/g, (_, letter) => letter.toUpperCase());
+const reactNames = Object.values(REACT_BOXES).flat();
+const templateNames = Object.values(TEMPLATE_BOXES).flat().flatMap((name) => [name, pascalName(name)]);
+const elementNames = Object.values(ELEMENT_BOXES).flat();
+const boxTag = (names, start = "^") => new RegExp(`${start}<(?:${names.join("|").replace(/(?<!\[)\./g, "\\.")})(?=[\\s/>])`);
+const FACTORIES = ["motion", "m", "animated", "chakra", "ark", "styled"];
+const CLICKABLE_BOX = boxTag([`(?:(?:${FACTORIES.join("|")})[.])?(?:${HTML_BOXES.join("|")})`, ...reactNames, ...templateNames, ...elementNames], "");
+const REACT_BOX = boxTag(reactNames);
+
+const isControl = (name) => /^(?:button|input|select|textarea|summary|label|a)$/.test(name) || /(?:Button|Link|ButtonBase|ActionArea)$/.test(name);
+
+function repeatsInnerLink(code, tag, end) {
+  const goes = /(?:\.\s*(?:push|replace|navigate|navigateByUrl|visit|assign)|(?<![\w$.])(?:navigate|goto|redirect))\s*\(\s*(["'`])((?:(?!\1)[^\n]){1,300})\1|\blocation(?:\s*\.\s*href)?\s*=\s*(["'`])((?:(?!\3)[^\n]){1,300})\3/.exec(tag);
+  if (!goes || end === -1) return false;
+  const close = code.indexOf(`</${/^<([\w.-]+)/.exec(tag)[1]}`, end);
+  const inside = code.slice(end, Math.min(close === -1 ? end : close, end + 6000));
+  return [...matches(/(?<![\w-])(?:href|to|routerLink)\s*=\s*\{?\s*(["'`])((?:(?!\1)[^\n]){1,300})\1/, inside)].some((link) => link[2] === (goes[2] ?? goes[4]));
+}
+
+function componentsOf(code) {
+  const drawn = new Map();
+  for (const m of matches(/(?<![\w$.])(?:const|let|var)\s+([A-Z]\w*)\s*=\s*(?:styled|tw)\s*(?:\.\s*(\w+)|\(\s*(?:["']([a-z][\w-]*)["']|([\w$]+(?:\.[\w$]+)?))\s*[,)])/, code)) {
+    const name = (m[2] ?? m[3] ?? m[4]).replace(/^(?:motion|m|animated)\./, "");
+    const rest = code.slice(m.index + m[0].length, m.index + m[0].length + 600);
+    const attrs = /^\s*\.\s*attrs\b[^`]*/.exec(rest)?.[0] ?? "";
+    drawn.set(m[1], /(?<![\w-])role\s*:/.test(attrs) && /tab[iI]ndex/.test(attrs) ? "button" : (drawn.get(name) ?? name));
+  }
+
+  for (const m of matches(/(?<![\w$.])(?:function\s+([A-Z]\w*)|(?:const|let|var)\s+([A-Z]\w*)\s*(?::[^=\n]{0,200})?=\s*(?:(?:React\s*\.\s*)?(?:forwardRef|memo)\b[^(\n]{0,200}\(\s*)?(?:function\b[^(\n]{0,80})?)\s*\(/, code)) {
+    const name = m[1] ?? m[2];
+    if (drawn.has(name) || !reactNames.includes(name)) continue;
+    const body = code.slice(m.index, m.index + 4000).split(/\n(?:[})]|(?:export|const|let|var|function|class)\b)/)[0];
+    const roots = [...matches(/(?:\breturn|=>)\s*\(?\s*<([\w.]+)/, body)].map((r) => r[1].replace(/^(?:motion|m|animated)\./, ""));
+    if (roots.length > 0 && roots.every(isControl)) drawn.set(name, roots[0]);
+  }
+
+  return drawn;
+}
+
 // A library's own row or card is a plain box, and one of these props turns it into a real button or link.
 const REAL_CONTROL = [
   [/^<ListItem\b/, /\s(?:(?:href|to)\s*=|(?:button|link)(?=[\s=\/>]))/],
-  [/^<(?:IonItem|ion-item|IonCard|ion-card)\b/, /(?:^|[\s{:[])(?:href|attr\.href|routerLink|router-link|to)\]?\s*=|[\s:[]button(?=[\s=\]\/>])/],
-  [/^<(?:ElMenuItem|el-menu-item)\b/, /(?:^|[\s{:[])(?:href|attr\.href|route|to)\]?\s*=/],
-  [/^<(?:VanCell|van-cell)\b/, /[\s:](?:(?:href|to|url)\s*=|(?:is-link|isLink|clickable)(?=[\s=\/>]))/],
+  [/^<(?:IonItem|ion-item|IonCard|ion-card)\b/, /[\s:[]button(?=[\s=\]\/>])/],
+  [/^<(?:ElMenuItem|el-menu-item)\b/, /(?:^|[\s{:[])route\]?\s*=/],
+  [/^<(?:VanCell|van-cell)\b/, /[\s:](?:url\s*=|(?:is-link|isLink|clickable)(?=[\s=\/>]))/],
   [/^<(?:ListGroupItem|ListGroup\.Item|BListGroupItem|b-list-group-item)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=|[\s:](?:action|button)(?=[\s=\/>])/],
-  [/^<(?:NzListItem|nz-list-item)\b/, /(?:^|[\s{:[])(?:href|attr\.href|routerLink|nzHref|to)\]?\s*=/],
-  [/^<(?:NListItem|n-list-item|AListItem|a-list-item|TListItem|t-list-item|VCard|v-card|UCard|u-card|BCard|b-card)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [boxTag([...templateNames, ...elementNames]), /(?:^|[\s{:[])(?:href|attr\.href|routerLink|router-link|nzHref|to)\]?\s*=/],
 ];
 // `tag` in the Vue libraries and `as` in Nuxt UI and React Bootstrap pick the element these render.
-const PICKS_ELEMENT = /^<(?:VCard|v-card|QCard|q-card|NCard|n-card|UCard|u-card|BCard|b-card|ListGroupItem|ListGroup\.Item|BListGroupItem|b-list-group-item)\b/;
+const PICKS_ELEMENT = /^<(?:VCard|v-card|QCard|q-card|NCard|n-card|UCard|u-card|BCard|b-card|ListGroupItem|ListGroup\.Item|BListGroupItem|b-list-group-item|XStack|YStack)\b/;
 
 // input:-webkit-autofill { -webkit-background-clip: text } clips away the browser's autofill color. No gradient is drawn.
 function hidesAutofillBackground(code, index) {
@@ -10038,6 +10122,12 @@ const rules = [
       const quoted = [];
       let quotedIdx = 0;
       const flowbite = /["']flowbite-react\b/.test(code);
+      const semantic = /["']semantic-ui-react["']/.test(code);
+      const drawn = componentsOf(code);
+      const keyed = [/\{\s*\.\.\.\s*(?:[\w$]+\s*\??\.\s*)*get(?!(?:Row|Cell|Header|Footer|Table|SortBy|ToggleRow|ToggleAll|ToggleGroupBy|ToggleHidden)\w*Props)\w*Props\s*\(/];
+      if (/["']@dnd-kit\//.test(code)) keyed.push(/\{\s*\.\.\.\s*(?:[\w$]+\s*\.\s*)*attributes\s*\}/);
+      if (/["'](?:react-aria|@react-aria\/[\w-]+)["']/.test(code)) keyed.push(/\{\s*\.\.\.\s*(?:[\w$]+\s*\.\s*)*(?:button|press|link|option|menuItem|tab|trigger|checkbox|toggleButton)Props\s*\}/);
+      const svelte = /\.svelte$/i.test(file || "");
       const action = /\s(?:on[cC]lick|@click|v-on:click|on:click|\(click\))\s*=\s*["'{]\s*(?:\(\w*\)\s*=>\s*)?([\w$.]+)/;
       let buttonActions = null;
       let menus = null;
@@ -10045,7 +10135,10 @@ const rules = [
       // MUI and Chakra layout components (Box, Stack, Flex, Grid, Typography) render a div, p or span (#713),
       // and so do Chakra's HStack, VStack, Center and Text and Mantine's Group and Center (#1103).
       // A list or description list (an FAQ as <dt onClick>) is no more reachable than an <li> (#849).
-      for (const m of matches(/<(?:div|span|li|ul|ol|dl|dt|dd|td|th|tr|img|a|article|section|h[1-6]|p|header|footer|figure|aside|main|nav|address|small|strong|em|b|i|svg|picture|video|canvas|mark|code|time|blockquote|abbr|cite|kbd|samp|sub|sup|del|ins|Box|Stack|HStack|VStack|Center|Text|Group|Flex|Grid|Typography|Card|Paper|Avatar|Chip|VanCard|van-card|Card\.Root|FastCard|fast-card|BCard|b-card|PCard|p-card|TCard|t-card|UCard|u-card|NzCard|nz-card|mat-card|sl-card|ACard|a-card|NCard|n-card|NzListItem|nz-list-item|TListItem|t-list-item|ElCard|el-card|VCard|v-card|QCard|q-card|TableRow|IonCard|ion-card|ListGroupItem|ListGroup\.Item|BListGroupItem|b-list-group-item|VanCell|van-cell|AListItem|a-list-item|NListItem|n-list-item|ElMenuItem|el-menu-item|IonItem|ion-item|ListItem|List\.Item|Card\.Body|Tabs\.Tab|Menu\.Item|Accordion\.Item)(?=[\s/>])/, code)) {
+      const named = [...drawn].filter(([, element]) => element !== "a" && (HTML_BOXES.includes(element) || reactNames.includes(element))).map(([name]) => name);
+      const boxes = named.length > 0 ? new RegExp(`${CLICKABLE_BOX.source}|${boxTag(named, "").source}`) : CLICKABLE_BOX;
+      const picked = named.length > 0 ? boxTag([...reactNames, ...named]) : REACT_BOX;
+      for (const m of matches(boxes, code)) {
         while (quotedIdx < quoted.length && quoted[quotedIdx][1] <= m.index) quotedIdx++;
         if (quotedIdx < quoted.length && m.index >= quoted[quotedIdx][0]) continue;
         if (budget.spent > SCAN_BUDGET) break;
@@ -10071,7 +10164,8 @@ const rules = [
         if (quoteStart !== -1) quoted.push([quoteStart, end === -1 ? code.length : end]);
         // onClick/onclick (React, HTML), onClick$ (Qwik), @click/v-on:click (Vue, Alpine),
         // x-on:click (Alpine), on:click (Svelte), wire:click (Livewire) and (click) (Angular).
-        const handlers = [...top.matchAll(/\s(?:(on[cC]lick\$?|@click|v-on:click|x-on:click|on:click|wire:click)((?:\.[\w-]+|\|\w+)*)|\(click\))\s*=/g)];
+        const short = svelte && /\s\{\s*onclick\s*\}/.test(tag);
+        const handlers = short ? [["{onclick}"]] : [...top.matchAll(/\s(?:(on[cC]lick\$?|@click|v-on:click|x-on:click|on:click|wire:click)((?:\.[\w-]+|\|\w+)*)|\(click\))\s*=/g)];
         if (handlers.length === 0) continue;
         // Alpine's `.outside` (`.away` in Alpine 2) runs the handler on a click anywhere else,
         // to close a menu or modal: the element itself is not a click target (#637).
@@ -10087,17 +10181,22 @@ const rules = [
         // Angular's routerLink / [routerLink] sets href on the anchor when it renders (#464).
         // The attribute names come from `top`, so an `href=` written inside another attribute's
         // quoted text (`title="Use href=/plans"`) does not exempt the anchor.
-        if (/^<a\b/.test(tag) && /(?:^|[\s{:[])(?:href|attr\.href|routerLink)\]?\s*=/.test(top)) continue;
+        if (/^<(?:\w+\.)?(?:a|area)\b/.test(tag) && /(?:^|[\s{:[])(?:href|attr\.href|routerLink)\]?\s*=/.test(top)) continue;
         if (REAL_CONTROL.some(([name, prop]) => name.test(tag) && prop.test(top))) continue;
         if (
           PICKS_ELEMENT.test(tag) &&
-          (/\s(?:tag|as)\s*=\s*(?:["']button["']|\{\s*(?:["'`]button["'`]|[\w.]*(?:Button|Link))\s*\})/.test(tag) ||
-            (/\s(?:tag|as)\s*=\s*["']a["']/.test(tag) && /[\s:]href\s*=/.test(top)))
+          (/\s(?:tag|as|render)\s*=\s*(?:["']button["']|\{\s*(?:["'`]button["'`]|[\w.]*(?:Button|Link))\s*\})/.test(tag) ||
+            (/\s(?:tag|as|render)\s*=\s*["']a["']/.test(tag) && /[\s:]href\s*=/.test(top)))
         ) {
           continue;
         }
         // Flowbite React's ListGroupItem is always a button.
         if (flowbite && /^<ListGroupItem\b/.test(tag)) continue;
+        if (!semantic && /^<Menu\.Item\b/.test(tag)) continue;
+        if (isControl(drawn.get(m[0].slice(1)) ?? "")) continue;
+        if (keyed.some((spread) => spread.test(tag))) continue;
+        if (repeatsInnerLink(code, tag, end)) continue;
+        if (/(?:^|[\s{:[])(?:attr\.)?content[eE]ditable(?=[\s=\]\/>])/.test(top) && !/(?<![\w-])content[eE]ditable\]?\s*=\s*(?:\{\s*)?["']?false/.test(tag)) continue;
         // Element Plus gives the items of a horizontal menu focus and keys itself.
         if (/^<(?:ElMenuItem|el-menu-item)\b/.test(tag)) {
           menus ??= [...code.matchAll(/<(?:ElMenu|el-menu)(?=[\s>])[^>]*/g)].reverse();
@@ -10105,10 +10204,10 @@ const rules = [
           if (horizontal) continue;
         }
         // A canvas that takes focus and reads keys, and Fluent's selection row with onKeyDown, work by keyboard.
-        if (/^<canvas\b/.test(tag) && /(?:^|[\s{:[])(?:attr\.)?tab[iI]ndex\]?\s*=/.test(top) && /\s(?:on[kK]ey|@key|v-on:key|on:key|\(key)(?:[dD]own|[uU]p)/.test(top)) continue;
+        if (/^<(?:\w+\.)?canvas\b/.test(tag) && /(?:^|[\s{:[])(?:attr\.)?tab[iI]ndex\]?\s*=/.test(top) && /\s(?:on[kK]ey|@key|v-on:key|on:key|\(key)(?:[dD]own|[uU]p)/.test(top)) continue;
         if (/^<TableRow\b/.test(tag) && /\sonKeyDown\s*=/.test(top)) continue;
         // So does a video with controls, and one whose click only repeats a button beside it.
-        if (/^<video\b/.test(tag)) {
+        if (/^<(?:\w+\.)?video\b/.test(tag)) {
           if (/[\s:[]controls(?=[\s=\]\/>])/.test(top)) continue;
           buttonActions ??= new Set([...code.matchAll(/<[\w.-]*[bB]utton\b[^<]*/g)].map((b) => action.exec(b[0])?.[1]));
           const handler = action.exec(tag)?.[1];
@@ -10116,7 +10215,7 @@ const rules = [
         }
         // MUI `component` and Chakra `as` pick the element rendered: a button, or an anchor with href, is a real control (#713).
         if (
-          /^<(?:Box|Stack|HStack|VStack|Center|Text|Group|Flex|Grid|Typography|Card|Paper|Avatar|Chip|Card\.Root|TableRow|ListItem)\b/.test(tag) &&
+          picked.test(tag) &&
           /\s(?:component|as)\s*=/.test(top) &&
           // A spread written after the target can override it, so the explicit
           // value no longer decides what renders (review of #1026).

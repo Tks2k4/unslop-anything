@@ -4966,6 +4966,561 @@ test("clickable-div reads a clickable picture", () => {
   assert.deepStrictEqual(rulesFor("<svg onClick={open}></svg>\n"), ["clickable-div"]);
 });
 
+test("clickable-div reads a clickable figcaption", () => {
+  const rulesFor = (src, file = "Hero.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<figcaption onClick={open}>Caption</figcaption>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<figcaption>Caption</figcaption>\n"), []);
+  assert.deepStrictEqual(rulesFor('<figcaption onclick="open()">Caption</figcaption>\n', "hero.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<figcaption onClick={open} role="button" tabIndex={0}>Caption</figcaption>\n'), []);
+  assert.deepStrictEqual(rulesFor("<figure onClick={open}></figure>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable fieldset", () => {
+  const rulesFor = (src, file = "Form.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<fieldset onClick={open}></fieldset>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<fieldset></fieldset>\n"), []);
+  assert.deepStrictEqual(rulesFor('<fieldset onclick="open()"></fieldset>\n', "form.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<fieldset onClick={open} role="button" tabIndex={0}></fieldset>\n'), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={open}></div>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable object", () => {
+  const rulesFor = (src, file = "Embed.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<object onClick={open}></object>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<object></object>\n"), []);
+  assert.deepStrictEqual(rulesFor('<object onclick="open()"></object>\n', "embed.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<object onClick={open} role="button" tabIndex={0}></object>\n'), []);
+  assert.deepStrictEqual(rulesFor("<svg onClick={open}></svg>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable output", () => {
+  const rulesFor = (src, file = "Meter.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<output onClick={open}>0</output>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<output>0</output>\n"), []);
+  assert.deepStrictEqual(rulesFor('<output onclick="open()">0</output>\n', "meter.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<output onClick={open} role="button" tabIndex={0}>0</output>\n'), []);
+  assert.deepStrictEqual(rulesFor("<span onClick={open}>0</span>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable pre", () => {
+  const rulesFor = (src, file = "Snippet.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<pre onClick={copy}>code</pre>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<pre>code</pre>\n"), []);
+  assert.deepStrictEqual(rulesFor('<pre onclick="copy()">code</pre>\n', "snippet.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<pre onClick={copy} role="button" tabIndex={0}>code</pre>\n'), []);
+  assert.deepStrictEqual(rulesFor("<code onClick={copy}>code</code>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable q", () => {
+  const rulesFor = (src, file = "Quote.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<q onClick={cite}>Hello</q>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<q>Hello</q>\n"), []);
+  assert.deepStrictEqual(rulesFor('<q onclick="cite()">Hello</q>\n', "quote.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<q onClick={cite} role="button" tabIndex={0}>Hello</q>\n'), []);
+  assert.deepStrictEqual(rulesFor("<blockquote onClick={cite}>Hello</blockquote>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable legend", () => {
+  const rulesFor = (src, file = "Form.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<legend onClick={open}>Account</legend>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<legend>Account</legend>\n"), []);
+  assert.deepStrictEqual(rulesFor('<legend onclick="open()">Account</legend>\n', "form.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<legend onClick={open} role="button" tabIndex={0}>Account</legend>\n'), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={open}></div>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable table", () => {
+  const rulesFor = (src, file = "Grid.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<table onClick={open}></table>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<table></table>\n"), []);
+  assert.deepStrictEqual(rulesFor('<table onclick="open()"></table>\n', "grid.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<table onClick={open} role="button" tabIndex={0}></table>\n'), []);
+  assert.deepStrictEqual(rulesFor("<tr onClick={open}></tr>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable s", () => {
+  const rulesFor = (src, file = "Price.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<s onClick={open}>$9</s>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<s>$9</s>\n"), []);
+  assert.deepStrictEqual(rulesFor('<s onclick="open()">$9</s>\n', "price.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<s onClick={open} role="button" tabIndex={0}>$9</s>\n'), []);
+  assert.deepStrictEqual(rulesFor("<del onClick={open}>$9</del>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable caption", () => {
+  const rulesFor = (src, file = "Grid.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<caption onClick={open}>Sales</caption>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<caption>Sales</caption>\n"), []);
+  assert.deepStrictEqual(rulesFor('<caption onclick="open()">Sales</caption>\n', "grid.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<caption onClick={open} role="button" tabIndex={0}>Sales</caption>\n'), []);
+  assert.deepStrictEqual(rulesFor("<tr onClick={open}></tr>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable thead", () => {
+  const rulesFor = (src, file = "Grid.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<thead onClick={sort}></thead>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<thead></thead>\n"), []);
+  assert.deepStrictEqual(rulesFor('<thead onclick="sort()"></thead>\n', "grid.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<thead onClick={sort} role="button" tabIndex={0}></thead>\n'), []);
+  assert.deepStrictEqual(rulesFor("<tr onClick={sort}></tr>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable tbody", () => {
+  const rulesFor = (src, file = "Grid.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<tbody onClick={open}></tbody>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<tbody></tbody>\n"), []);
+  assert.deepStrictEqual(rulesFor('<tbody onclick="open()"></tbody>\n', "grid.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<tbody onClick={open} role="button" tabIndex={0}></tbody>\n'), []);
+  assert.deepStrictEqual(rulesFor("<tr onClick={open}></tr>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable tfoot", () => {
+  const rulesFor = (src, file = "Grid.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<tfoot onClick={open}></tfoot>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<tfoot></tfoot>\n"), []);
+  assert.deepStrictEqual(rulesFor('<tfoot onclick="open()"></tfoot>\n', "grid.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<tfoot onClick={open} role="button" tabIndex={0}></tfoot>\n'), []);
+  assert.deepStrictEqual(rulesFor("<tr onClick={open}></tr>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable u", () => {
+  const rulesFor = (src, file = "Note.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<u onClick={open}>term</u>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<u>term</u>\n"), []);
+  assert.deepStrictEqual(rulesFor('<u onclick="open()">term</u>\n', "note.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<u onClick={open} role="button" tabIndex={0}>term</u>\n'), []);
+  assert.deepStrictEqual(rulesFor("<em onClick={open}>term</em>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable dfn", () => {
+  const rulesFor = (src, file = "Glossary.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<dfn onClick={open}>term</dfn>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<dfn>term</dfn>\n"), []);
+  assert.deepStrictEqual(rulesFor('<dfn onclick="open()">term</dfn>\n', "glossary.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<dfn onClick={open} role="button" tabIndex={0}>term</dfn>\n'), []);
+  assert.deepStrictEqual(rulesFor("<abbr onClick={open}>term</abbr>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable ruby", () => {
+  const rulesFor = (src, file = "Term.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<ruby onClick={open}>term</ruby>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<ruby>term</ruby>\n"), []);
+  assert.deepStrictEqual(rulesFor('<ruby onclick="open()">term</ruby>\n', "term.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<ruby onClick={open} role="button" tabIndex={0}>term</ruby>\n'), []);
+  assert.deepStrictEqual(rulesFor("<abbr onClick={open}>term</abbr>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable data", () => {
+  const rulesFor = (src, file = "Meta.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<data onClick={open} value=\"1\">One</data>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<data value=\"1\">One</data>\n"), []);
+  assert.deepStrictEqual(rulesFor('<data onclick="open()" value="1">One</data>\n', "meta.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<data onClick={open} value="1" role="button" tabIndex={0}>One</data>\n'), []);
+  assert.deepStrictEqual(rulesFor("<time onClick={open}>One</time>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable bdi", () => {
+  const rulesFor = (src, file = "Name.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<bdi onClick={open}>name</bdi>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<bdi>name</bdi>\n"), []);
+  assert.deepStrictEqual(rulesFor('<bdi onclick="open()">name</bdi>\n', "name.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<bdi onClick={open} role="button" tabIndex={0}>name</bdi>\n'), []);
+  assert.deepStrictEqual(rulesFor("<span onClick={open}>name</span>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable bdo", () => {
+  const rulesFor = (src, file = "Name.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<bdo onClick={open} dir=\"rtl\">name</bdo>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<bdo dir=\"rtl\">name</bdo>\n"), []);
+  assert.deepStrictEqual(rulesFor('<bdo onclick="open()" dir="rtl">name</bdo>\n', "name.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<bdo onClick={open} dir="rtl" role="button" tabIndex={0}>name</bdo>\n'), []);
+  assert.deepStrictEqual(rulesFor("<span onClick={open}>name</span>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Carbon tile", () => {
+  const rulesFor = (src, file = "home.html") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<cds-tile onclick="go()">Inbox</cds-tile>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<cds-tile>Inbox</cds-tile>\n"), []);
+  assert.deepStrictEqual(rulesFor('<cds-tile href="/inbox" onclick="go()">Inbox</cds-tile>\n'), []);
+  assert.deepStrictEqual(rulesFor('<cds-tile-label onclick="go()">Inbox</cds-tile-label>\n'), []);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Calcite card", () => {
+  const rulesFor = (src, file = "home.html") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<calcite-card onclick="go()">Inbox</calcite-card>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<calcite-card>Inbox</calcite-card>\n"), []);
+  assert.deepStrictEqual(rulesFor('<calcite-card-title onclick="go()">Inbox</calcite-card-title>\n'), []);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Vaadin card", () => {
+  const rulesFor = (src, file = "home.html") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<vaadin-card onclick="go()">Inbox</vaadin-card>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<vaadin-card>Inbox</vaadin-card>\n"), []);
+  assert.deepStrictEqual(rulesFor('<vaadin-card-header onclick="go()">Inbox</vaadin-card-header>\n'), []);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Spectrum card", () => {
+  const rulesFor = (src, file = "home.html") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<sp-card onclick="go()">Inbox</sp-card>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<sp-card>Inbox</sp-card>\n"), []);
+  assert.deepStrictEqual(rulesFor('<sp-card-heading onclick="go()">Inbox</sp-card-heading>\n'), []);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Vuetify sheet", () => {
+  const rulesFor = (src, file = "home.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<v-sheet @click="go">Inbox</v-sheet>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<v-sheet>Inbox</v-sheet>\n"), []);
+  assert.deepStrictEqual(rulesFor('<v-sheet to="/inbox" @click="go">Inbox</v-sheet>\n'), []);
+  assert.deepStrictEqual(rulesFor("<VSheet onClick={go}>Inbox</VSheet>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Element Plus row", () => {
+  const rulesFor = (src, file = "home.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<el-row @click="go">Inbox</el-row>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<el-row>Inbox</el-row>\n"), []);
+  assert.deepStrictEqual(rulesFor("<ElRow onClick={go}>Inbox</ElRow>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<el-row-item @click="go">Inbox</el-row-item>\n'), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Card.Header", () => {
+  const rulesFor = (src) => scanSource(src, "Home.tsx", { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<Card.Header onClick={go}>Inbox</Card.Header>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<Card.Header>Inbox</Card.Header>\n"), []);
+  assert.deepStrictEqual(rulesFor("<Card.Body onClick={go}>Inbox</Card.Body>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<Card.Footer onClick={go}>Inbox</Card.Footer>\n"), []);
+});
+
+test("clickable-div reads a clickable Ionic text", () => {
+  const rulesFor = (src, file = "home.html") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<ion-text onclick="go()">Inbox</ion-text>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<ion-text>Inbox</ion-text>\n"), []);
+  assert.deepStrictEqual(rulesFor("<IonText onClick={go}>Inbox</IonText>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<ion-text-button onclick="go()">Inbox</ion-text-button>\n'), []);
+  assert.deepStrictEqual(rulesFor("<span onClick={go}>Inbox</span>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable CardHeader", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<CardHeader onClick={go} title=\"Inbox\" />\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<CardHeader title=\"Inbox\" />\n"), []);
+  assert.deepStrictEqual(rulesFor('<CardHeader component="button" onClick={go} title="Inbox" />\n'), []);
+  assert.deepStrictEqual(rulesFor('<CardHeader component="a" href="/inbox" onClick={go} title="Inbox" />\n'), []);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable AccordionDetails", () => {
+  const rulesFor = (src, file = "Faq.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<AccordionDetails onClick={go}>Inbox</AccordionDetails>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<AccordionDetails>Inbox</AccordionDetails>\n"), []);
+  assert.deepStrictEqual(rulesFor('<AccordionDetails component="button" onClick={go}>Inbox</AccordionDetails>\n'), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable TableBody", () => {
+  const rulesFor = (src, file = "Grid.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<TableBody onClick={go}></TableBody>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<TableBody></TableBody>\n"), []);
+  assert.deepStrictEqual(rulesFor('<TableBody component="button" onClick={go}></TableBody>\n'), []);
+  assert.deepStrictEqual(rulesFor("<TableRow onClick={go}></TableRow>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Ionic row", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<IonRow onClick={go}>Inbox</IonRow>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<IonRow>Inbox</IonRow>\n"), []);
+  assert.deepStrictEqual(rulesFor('<IonRow href="/inbox" onClick={go}>Inbox</IonRow>\n'), []);
+  assert.deepStrictEqual(rulesFor('<ion-row @click="go">Inbox</ion-row>\n', "home.vue"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<ion-row href="/inbox" @click="go">Inbox</ion-row>\n', "home.vue"), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Vuetify row", () => {
+  const rulesFor = (src, file = "home.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<v-row @click="go">Inbox</v-row>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<v-row>Inbox</v-row>\n"), []);
+  assert.deepStrictEqual(rulesFor('<v-row to="/inbox" @click="go">Inbox</v-row>\n'), []);
+  assert.deepStrictEqual(rulesFor("<VRow onClick={go}>Inbox</VRow>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<VRow href="/inbox" onClick={go}>Inbox</VRow>\n', "Home.tsx"), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Material Web card", () => {
+  const rulesFor = (src, file = "home.html") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<md-card onclick="go()">Inbox</md-card>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<md-card>Inbox</md-card>\n"), []);
+  assert.deepStrictEqual(rulesFor('<md-card href="/inbox" onclick="go()">Inbox</md-card>\n'), []);
+  assert.deepStrictEqual(rulesFor("<MdCard onClick={go}>Inbox</MdCard>\n", "Home.tsx"), []);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable CardContent", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<CardContent onClick={go}>Inbox</CardContent>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<CardContent>Inbox</CardContent>\n"), []);
+  assert.deepStrictEqual(rulesFor('<CardContent component="button" onClick={go}>Inbox</CardContent>\n'), []);
+  assert.deepStrictEqual(rulesFor('<CardContent component="a" href="/inbox" onClick={go}>Inbox</CardContent>\n'), []);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable TableCell", () => {
+  const rulesFor = (src, file = "Grid.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<TableCell onClick={open}>Open</TableCell>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<TableCell>Open</TableCell>\n"), []);
+  assert.deepStrictEqual(rulesFor('<TableCell component="button" onClick={open}>Open</TableCell>\n'), []);
+  assert.deepStrictEqual(rulesFor("<td onClick={open}>Open</td>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Fluent card", () => {
+  const rulesFor = (src, file = "home.html") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<fluent-card onclick="go()">Inbox</fluent-card>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<fluent-card>Inbox</fluent-card>\n"), []);
+  assert.deepStrictEqual(rulesFor('<fluent-card href="/inbox" onclick="go()">Inbox</fluent-card>\n'), []);
+  assert.deepStrictEqual(rulesFor("<FluentCard onClick={go}>Inbox</FluentCard>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable UI5 card", () => {
+  const rulesFor = (src, file = "home.html") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<ui5-card onclick="go()">Inbox</ui5-card>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<ui5-card>Inbox</ui5-card>\n"), []);
+  assert.deepStrictEqual(rulesFor('<ui5-card href="/inbox" onclick="go()">Inbox</ui5-card>\n'), []);
+  assert.deepStrictEqual(rulesFor("<Ui5Card onClick={go}>Inbox</Ui5Card>\n", "Home.tsx"), []);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Vuetify alert", () => {
+  const rulesFor = (src, file = "home.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<v-alert @click="go">Inbox</v-alert>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<v-alert>Inbox</v-alert>\n"), []);
+  assert.deepStrictEqual(rulesFor('<v-alert to="/inbox" @click="go">Inbox</v-alert>\n'), []);
+  assert.deepStrictEqual(rulesFor("<VAlert onClick={go}>Inbox</VAlert>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<VAlert href="/inbox" onClick={go}>Inbox</VAlert>\n', "Home.tsx"), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Ionic column", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<IonCol onClick={go}>Inbox</IonCol>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<IonCol>Inbox</IonCol>\n"), []);
+  assert.deepStrictEqual(rulesFor('<IonCol href="/inbox" onClick={go}>Inbox</IonCol>\n'), []);
+  assert.deepStrictEqual(rulesFor('<ion-col @click="go">Inbox</ion-col>\n', "home.vue"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<ion-col href="/inbox" @click="go">Inbox</ion-col>\n', "home.vue"), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable CardMedia", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<CardMedia onClick={go}>Inbox</CardMedia>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<CardMedia>Inbox</CardMedia>\n"), []);
+  assert.deepStrictEqual(rulesFor('<CardMedia component="button" onClick={go}>Inbox</CardMedia>\n'), []);
+  assert.deepStrictEqual(rulesFor('<CardMedia component="a" href="/inbox" onClick={go}>Inbox</CardMedia>\n'), []);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Lightning card", () => {
+  const rulesFor = (src, file = "home.html") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<lightning-card onclick="go()">Inbox</lightning-card>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<lightning-card>Inbox</lightning-card>\n"), []);
+  assert.deepStrictEqual(rulesFor('<lightning-card href="/inbox" onclick="go()">Inbox</lightning-card>\n'), []);
+  assert.deepStrictEqual(rulesFor("<LightningCard onClick={go}>Inbox</LightningCard>\n", "Home.tsx"), []);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Vuetify column", () => {
+  const rulesFor = (src, file = "home.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<v-col @click="go">Inbox</v-col>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<v-col>Inbox</v-col>\n"), []);
+  assert.deepStrictEqual(rulesFor('<v-col to="/inbox" @click="go">Inbox</v-col>\n'), []);
+  assert.deepStrictEqual(rulesFor("<VCol onClick={go}>Inbox</VCol>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<VCol href="/inbox" onClick={go}>Inbox</VCol>\n', "Home.tsx"), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Quasar banner", () => {
+  const rulesFor = (src, file = "home.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<q-banner @click="go">Inbox</q-banner>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<q-banner>Inbox</q-banner>\n"), []);
+  assert.deepStrictEqual(rulesFor('<q-banner to="/inbox" @click="go">Inbox</q-banner>\n'), []);
+  assert.deepStrictEqual(rulesFor("<QBanner onClick={go}>Inbox</QBanner>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<QBanner href="/inbox" onClick={go}>Inbox</QBanner>\n', "Home.tsx"), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable CardFooter", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<CardFooter onClick={go}>Inbox</CardFooter>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<CardFooter>Inbox</CardFooter>\n"), []);
+  assert.deepStrictEqual(rulesFor('<CardFooter component="button" onClick={go}>Inbox</CardFooter>\n'), []);
+  assert.deepStrictEqual(rulesFor('<CardFooter component="a" href="/inbox" onClick={go}>Inbox</CardFooter>\n'), []);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Alert", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<Alert onClick={go}>Inbox</Alert>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<Alert>Inbox</Alert>\n"), []);
+  assert.deepStrictEqual(rulesFor('<Alert component="button" onClick={go}>Inbox</Alert>\n'), []);
+  assert.deepStrictEqual(rulesFor('<Alert component="a" href="/inbox" onClick={go}>Inbox</Alert>\n'), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Element Plus column", () => {
+  const rulesFor = (src, file = "home.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<el-col @click="go">Inbox</el-col>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<el-col>Inbox</el-col>\n"), []);
+  assert.deepStrictEqual(rulesFor('<el-col to="/inbox" @click="go">Inbox</el-col>\n'), []);
+  assert.deepStrictEqual(rulesFor("<ElCol onClick={go}>Inbox</ElCol>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<ElCol href="/inbox" onClick={go}>Inbox</ElCol>\n', "Home.tsx"), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Kendo card", () => {
+  const rulesFor = (src, file = "home.html") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<kendo-card onclick="go()">Inbox</kendo-card>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<kendo-card>Inbox</kendo-card>\n"), []);
+  assert.deepStrictEqual(rulesFor('<kendo-card href="/inbox" onclick="go()">Inbox</kendo-card>\n'), []);
+  assert.deepStrictEqual(rulesFor("<KendoCard onClick={go}>Inbox</KendoCard>\n", "Home.tsx"), []);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable TableHead", () => {
+  const rulesFor = (src, file = "Grid.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<TableHead onClick={sort}></TableHead>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<TableHead></TableHead>\n"), []);
+  assert.deepStrictEqual(rulesFor('<TableHead component="button" onClick={sort}></TableHead>\n'), []);
+  assert.deepStrictEqual(rulesFor("<TableRow onClick={sort}></TableRow>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Naive UI alert", () => {
+  const rulesFor = (src, file = "home.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<n-alert @click="go">Inbox</n-alert>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<n-alert>Inbox</n-alert>\n"), []);
+  assert.deepStrictEqual(rulesFor('<n-alert to="/inbox" @click="go">Inbox</n-alert>\n'), []);
+  assert.deepStrictEqual(rulesFor("<NAlert onClick={go}>Inbox</NAlert>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<NAlert href="/inbox" onClick={go}>Inbox</NAlert>\n', "Home.tsx"), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Wrap", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<Wrap onClick={go}>Inbox</Wrap>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<Wrap>Inbox</Wrap>\n"), []);
+  assert.deepStrictEqual(rulesFor('<Wrap as="button" onClick={go}>Inbox</Wrap>\n'), []);
+  assert.deepStrictEqual(rulesFor('<Wrap as="a" href="/inbox" onClick={go}>Inbox</Wrap>\n'), []);
+  assert.deepStrictEqual(rulesFor("<Flex onClick={go}>Inbox</Flex>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Ionic label", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<IonLabel onClick={go}>Inbox</IonLabel>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<IonLabel>Inbox</IonLabel>\n"), []);
+  assert.deepStrictEqual(rulesFor('<ion-label onclick="go()">Inbox</ion-label>\n', "home.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<ion-label onclick="go()" role="button" tabindex="0">Inbox</ion-label>\n', "home.html"), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Element Plus alert", () => {
+  const rulesFor = (src, file = "home.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<el-alert @click="go">Inbox</el-alert>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<el-alert>Inbox</el-alert>\n"), []);
+  assert.deepStrictEqual(rulesFor('<el-alert to="/inbox" @click="go">Inbox</el-alert>\n'), []);
+  assert.deepStrictEqual(rulesFor("<ElAlert onClick={go}>Inbox</ElAlert>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<ElAlert href="/inbox" onClick={go}>Inbox</ElAlert>\n', "Home.tsx"), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable paper-card", () => {
+  const rulesFor = (src, file = "home.html") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<paper-card onclick="go()">Inbox</paper-card>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<paper-card>Inbox</paper-card>\n"), []);
+  assert.deepStrictEqual(rulesFor('<paper-card href="/inbox" onclick="go()">Inbox</paper-card>\n'), []);
+  assert.deepStrictEqual(rulesFor("<PaperCard onClick={go}>Inbox</PaperCard>\n", "Home.tsx"), []);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable YStack", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<YStack onClick={go}>Inbox</YStack>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<YStack>Inbox</YStack>\n"), []);
+  assert.deepStrictEqual(rulesFor('<YStack as="button" onClick={go}>Inbox</YStack>\n'), []);
+  assert.deepStrictEqual(rulesFor('<YStack as="a" href="/inbox" onClick={go}>Inbox</YStack>\n'), []);
+  assert.deepStrictEqual(rulesFor("<Stack onClick={go}>Inbox</Stack>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable XStack", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<XStack onClick={go}>Inbox</XStack>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<XStack>Inbox</XStack>\n"), []);
+  assert.deepStrictEqual(rulesFor('<XStack as="button" onClick={go}>Inbox</XStack>\n'), []);
+  assert.deepStrictEqual(rulesFor('<XStack as="a" href="/inbox" onClick={go}>Inbox</XStack>\n'), []);
+  assert.deepStrictEqual(rulesFor("<Stack onClick={go}>Inbox</Stack>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable SimpleGrid", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<SimpleGrid onClick={go}>Inbox</SimpleGrid>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<SimpleGrid>Inbox</SimpleGrid>\n"), []);
+  assert.deepStrictEqual(rulesFor('<SimpleGrid component="button" onClick={go}>Inbox</SimpleGrid>\n'), []);
+  assert.deepStrictEqual(rulesFor("<Grid onClick={go}>Inbox</Grid>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable TableContainer", () => {
+  const rulesFor = (src, file = "Grid.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<TableContainer onClick={go}></TableContainer>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<TableContainer></TableContainer>\n"), []);
+  assert.deepStrictEqual(rulesFor('<TableContainer component="button" onClick={go}></TableContainer>\n'), []);
+  assert.deepStrictEqual(rulesFor("<TableRow onClick={go}></TableRow>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable CardActions", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<CardActions onClick={go}>Inbox</CardActions>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<CardActions>Inbox</CardActions>\n"), []);
+  assert.deepStrictEqual(rulesFor('<CardActions component="button" onClick={go}>Inbox</CardActions>\n'), []);
+  assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Ionic note", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<IonNote onClick={go}>Inbox</IonNote>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<IonNote>Inbox</IonNote>\n"), []);
+  assert.deepStrictEqual(rulesFor('<ion-note onclick="go()">Inbox</ion-note>\n', "home.html"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<ion-note onclick="go()" role="button" tabindex="0">Inbox</ion-note>\n', "home.html"), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Calcite tile", () => {
+  const rulesFor = (src, file = "home.html") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<calcite-tile onclick="go()">Inbox</calcite-tile>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<calcite-tile>Inbox</calcite-tile>\n"), []);
+  assert.deepStrictEqual(rulesFor('<calcite-tile href="/inbox" onclick="go()">Inbox</calcite-tile>\n'), []);
+  assert.deepStrictEqual(rulesFor("<CalciteTile onClick={go}>Inbox</CalciteTile>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Ant Design Vue alert", () => {
+  const rulesFor = (src, file = "home.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<a-alert @click="go">Inbox</a-alert>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<a-alert>Inbox</a-alert>\n"), []);
+  assert.deepStrictEqual(rulesFor('<a-alert to="/inbox" @click="go">Inbox</a-alert>\n'), []);
+  assert.deepStrictEqual(rulesFor("<AAlert onClick={go}>Inbox</AAlert>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+});
+
+test("clickable-div reads a clickable Toolbar", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<Toolbar onClick={go}>Inbox</Toolbar>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<Toolbar>Inbox</Toolbar>\n"), []);
+  assert.deepStrictEqual(rulesFor('<Toolbar component="button" onClick={go}>Inbox</Toolbar>\n'), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n"), ["clickable-div"]);
+});
+
 test("clickable-div reads a dotted sub-component with a handler", () => {
   const rulesFor = (src) => scanSource(src, "List.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<List.Item onClick={() => open(id)}>Open</List.Item>\n"), ["clickable-div"]);
@@ -10083,7 +10638,157 @@ test("clickable-div flags click handlers on header, footer and figure (issue #28
   assert.deepStrictEqual(linesFor("<Footer onClick={toggle} />\n"), []);
   assert.deepStrictEqual(linesFor("<Figure onClick={open} />\n"), []);
   // figcaption is its own tag
-  assert.deepStrictEqual(linesFor("<figcaption onClick={open}>A</figcaption>\n"), []);
+  assert.deepStrictEqual(linesFor("<figcaption onClick={open}>A</figcaption>\n"), [1]);
+});
+
+test("clickable-div reads every HTML element that is not a control", () => {
+  const rulesFor = (tag, attrs = "") =>
+    scanSource(`<${tag} onclick="go()"${attrs}>Inbox</${tag}>\n`, "home.html", { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  const boxes = `address article aside footer header h1 h2 h3 h4 h5 h6 hgroup main nav section search blockquote dd div dl dt figcaption
+    figure li menu ol p pre ul a abbr b bdi bdo cite code data dfn em i kbd mark q rp rt ruby s samp small span strong sub sup time u var
+    area img video object picture canvas svg del ins caption table tbody td tfoot th thead tr fieldset legend meter output progress
+    acronym big center dir font marquee nobr strike tt`;
+  for (const tag of boxes.split(/\s+/)) assert.deepStrictEqual(rulesFor(tag), ["clickable-div"], tag);
+
+  const others = "button input select textarea option label summary details dialog form audio iframe embed html body slot template";
+  for (const tag of others.split(" ")) assert.deepStrictEqual(rulesFor(tag), [], tag);
+  assert.deepStrictEqual(rulesFor("area", ' href="/north"'), []);
+  assert.deepStrictEqual(rulesFor("progress", ' role="slider" tabindex="0"'), []);
+});
+
+test("clickable-div leaves tabs and menu items that are real buttons alone", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  assert.deepStrictEqual(rulesFor('import { Tabs } from "@mantine/core";\n<Tabs.Tab value="a" onClick={go}>Inbox</Tabs.Tab>\n'), []);
+  assert.deepStrictEqual(rulesFor('import { Menu } from "@mantine/core";\n<Menu.Item onClick={go}>Inbox</Menu.Item>\n'), []);
+  assert.deepStrictEqual(rulesFor('import { Menu } from "antd";\n<Menu.Item onClick={go}>Inbox</Menu.Item>\n'), []);
+  assert.deepStrictEqual(rulesFor('import { Menu } from "semantic-ui-react";\n<Menu.Item onClick={go}>Inbox</Menu.Item>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('import { List } from "antd";\n<List.Item onClick={go}>Inbox</List.Item>\n'), ["clickable-div"]);
+});
+
+test("clickable-div reads the elements of Motion, React Spring, Chakra and Panda", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  for (const name of ["motion.div", "m.li", "animated.span", "chakra.div", "ark.section", "styled.div"]) {
+    assert.deepStrictEqual(rulesFor(`<${name} onClick={go}>Inbox</${name}>\n`), ["clickable-div"], name);
+    assert.deepStrictEqual(rulesFor(`<${name} role="button" tabIndex={0} onClick={go}>Inbox</${name}>\n`), [], name);
+    assert.deepStrictEqual(rulesFor(`<${name}>Inbox</${name}>\n`), [], name);
+  }
+  assert.deepStrictEqual(rulesFor('<motion.div initial={{ opacity: 0 }} onClick={(e) => e.stopPropagation()}>Inbox</motion.div>\n'), []);
+  assert.deepStrictEqual(rulesFor("<motion.button onClick={go}>Inbox</motion.button>\n"), []);
+  assert.deepStrictEqual(rulesFor('<motion.a href="/inbox" onClick={go}>Inbox</motion.a>\n'), []);
+  assert.deepStrictEqual(rulesFor("<motion.a onClick={go}>Inbox</motion.a>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<motion.video controls onClick={go} />\n"), []);
+  assert.deepStrictEqual(rulesFor("<editor.div onClick={go}>Inbox</editor.div>\n"), []);
+});
+
+test("clickable-div leaves a Tamagui stack that renders a button alone", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  assert.deepStrictEqual(rulesFor('<XStack tag="button" onClick={go}>Inbox</XStack>\n'), []);
+  assert.deepStrictEqual(rulesFor('<YStack render="button" onClick={go}>Inbox</YStack>\n'), []);
+  assert.deepStrictEqual(rulesFor('<XStack tag="a" href="/inbox" onClick={go}>Inbox</XStack>\n'), []);
+  assert.deepStrictEqual(rulesFor('<XStack tag="section" onClick={go}>Inbox</XStack>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<YStack onClick={go}>Inbox</YStack>\n"), ["clickable-div"]);
+});
+
+test("clickable-div leaves an editable element alone", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  assert.deepStrictEqual(rulesFor("<div contentEditable onClick={updateToolbar}>Text</div>\n"), []);
+  assert.deepStrictEqual(rulesFor('<div contenteditable="true" onclick="go()">Text</div>\n', "home.html"), []);
+  assert.deepStrictEqual(rulesFor('<p :contenteditable="editing" @click="go">Text</p>\n', "Home.vue"), []);
+  assert.deepStrictEqual(rulesFor("<div contentEditable={false} onClick={go}>Text</div>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<div title="contentEditable" onClick={go}>Text</div>\n'), ["clickable-div"]);
+});
+
+test("clickable-div reads the short form of a Svelte handler", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  assert.deepStrictEqual(rulesFor("<div {onclick}>Inbox</div>\n", "Row.svelte"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<div class="row" { onclick } {id}>Inbox</div>\n', "Row.svelte"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<button {onclick}>Inbox</button>\n", "Row.svelte"), []);
+  assert.deepStrictEqual(rulesFor("<div {onkeydown}>Inbox</div>\n", "Row.svelte"), []);
+  assert.deepStrictEqual(rulesFor('<div {onclick} role="button" tabindex="0">Inbox</div>\n', "Row.svelte"), []);
+});
+
+test("clickable-div leaves a component alone when its own file shows it is a button or link", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  const use = "export const Home = () => <Card onClick={go}>Inbox</Card>;\n";
+  assert.deepStrictEqual(rulesFor("function Card({ onClick, children }) {\n  return <button onClick={onClick}>{children}</button>;\n}\n" + use), []);
+  assert.deepStrictEqual(rulesFor("const Card = ({ children, ...rest }) => <motion.button {...rest}>{children}</motion.button>;\n" + use), []);
+  assert.deepStrictEqual(rulesFor("const Card = forwardRef<HTMLButtonElement, Props>((props, ref) => <button ref={ref} {...props} />);\n" + use), []);
+  assert.deepStrictEqual(rulesFor("const Card = styled.button`padding: 8px;`;\n" + use), []);
+  assert.deepStrictEqual(rulesFor("const Card = styled(Link)`padding: 8px;`;\n" + use), []);
+  assert.deepStrictEqual(rulesFor('const Card = styled.div.attrs({ role: "button", tabIndex: 0 })`padding: 8px;`;\n' + use), []);
+  assert.deepStrictEqual(rulesFor("const Card = styled.div`padding: 8px;`;\n" + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("function Card({ children, ...rest }) {\n  return <div {...rest}>{children}</div>;\n}\n" + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("function Card({ to, ...rest }) {\n  if (to) return <Link to={to} {...rest} />;\n  return <div {...rest} />;\n}\n" + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor(use), ["clickable-div"]);
+});
+
+test("clickable-div reads a styled div under its own name", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  const use = "export const Home = () => <Row onClick={go}>Inbox</Row>;\n";
+  assert.deepStrictEqual(rulesFor("const Row = styled.div`padding: 8px;`;\n" + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('const Row = styled("li")({ padding: 8 });\n' + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("const Row = styled(motion.div)`padding: 8px;`;\n" + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("const Row = tw.div`p-2`;\n" + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("const Row = styled(Paper)(({ theme }) => ({ padding: theme.spacing(1) }));\n" + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("const Base = styled.div`padding: 8px;`;\nconst Row = styled(Base)`margin: 8px;`;\n" + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("const Row = styled.button`padding: 8px;`;\n" + use), []);
+  assert.deepStrictEqual(rulesFor("const Row = styled(OtherRow)`padding: 8px;`;\n" + use), []);
+  assert.deepStrictEqual(rulesFor("const Row = styled.div`padding: 8px;`;\nexport const Home = () => <Row as=\"button\" onClick={go}>Inbox</Row>;\n"), []);
+  assert.deepStrictEqual(rulesFor("const Row = styled.div`padding: 8px;`;\nexport const Home = () => <Row>Inbox</Row>;\n"), []);
+  assert.deepStrictEqual(rulesFor(use), []);
+});
+
+test("clickable-div trusts the props that bring their own role and keys", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  assert.deepStrictEqual(rulesFor("<li {...getItemProps({ item, index })} onClick={go}>Inbox</li>\n"), []);
+  assert.deepStrictEqual(rulesFor("<div {...getRootProps()} onClick={go}>Drop a file</div>\n"), []);
+  assert.deepStrictEqual(rulesFor("<div {...api.getTriggerProps()} onClick={go}>Inbox</div>\n"), []);
+  assert.deepStrictEqual(rulesFor('import { useSortable } from "@dnd-kit/sortable";\n<div {...attributes} {...listeners} onClick={go}>Inbox</div>\n'), []);
+  assert.deepStrictEqual(rulesFor('import { useButton } from "react-aria";\n<div {...buttonProps} onClick={go}>Inbox</div>\n'), []);
+  assert.deepStrictEqual(rulesFor("<tr {...row.getRowProps()} onClick={go}><td>Inbox</td></tr>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<div {...attributes} onClick={go}>Inbox</div>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<div {...rest} onClick={go}>Inbox</div>\n"), ["clickable-div"]);
+});
+
+test("clickable-div leaves a row alone when its click repeats the link inside it", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  const row = (click, link) => rulesFor(`<tr onClick={() => ${click}}><td>${link}</td></tr>\n`);
+  assert.deepStrictEqual(row('router.push("/orders/7")', '<Link href="/orders/7">Order 7</Link>'), []);
+  assert.deepStrictEqual(row("router.push(`/orders/${order.id}`)", "<Link href={`/orders/${order.id}`}>{order.name}</Link>"), []);
+  assert.deepStrictEqual(row('navigate("/orders/7")', '<NavLink to="/orders/7">Order 7</NavLink>'), []);
+  assert.deepStrictEqual(rulesFor("<tr onclick=\"location.href='/orders/7'\"><td><a href='/orders/7'>Order 7</a></td></tr>\n", "home.html"), []);
+  assert.deepStrictEqual(row('router.push("/orders/7")', '<Link href="/customers/3">Ada</Link>'), ["clickable-div"]);
+  assert.deepStrictEqual(row('router.push("/orders/7")', "Order 7"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<li onClick={() => router.push("/a")}>A</li>\n<li><Link href="/a">A</Link></li>\n'), ["clickable-div"]);
 });
 
 test("clickable-div flags click handlers on dl, dt, dd, ul and ol (issue #849)", () => {

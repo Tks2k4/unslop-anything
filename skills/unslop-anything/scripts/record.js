@@ -830,6 +830,23 @@ function railsTarget(method, args, hasBlock) {
 // the parameters of a Kotlin lambda: { checked -> vm.set(checked) }, { view, on: Boolean -> ... }
 const KOTLIN_PARAMS = /^\s*(?:[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?(?:,\s*[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?)*)?->/;
 
+const callsTo = (names) => names.map((name) => name.replace(/\$/g, "\\$&").replace(/\(\)/g, "\\s*\\(\\s*\\)").split(".").join("\\s*\\.\\s*")).join("|");
+const OPENS_PATH = new RegExp(
+  `(?<![\\w$.]|\\.\\s+)(?:window\\s*\\.\\s*)?(?:${callsTo([
+    ...["Response.redirect", "FlowRouter.go", "highway.redirect", "smoothState.load", "pjax.loadUrl", "$.mobile.changePage", "up.visit"],
+    ...["InAppBrowser.open", "cordova.InAppBrowser.open", "nw.Shell.openExternal", "nw.Window.open", "webview.loadURL"],
+    ...["browserHistory", "hashHistory", "memoryHistory", "createBrowserHistory()", "useRouter()"].flatMap((name) => [`${name}.push`, `${name}.replace`]),
+    "useNavigate()",
+  ])})\\s*\\(\\s*["'\`]([^"'\`\\s]+)["'\`](?=\\s*(?:as\\s[^,()]{1,80})?[,)])`,
+);
+const OPENS_OPTIONS = new RegExp(
+  `(?<![\\w$.]|\\.\\s+)(?:${callsTo([
+    ...["chrome.tabs.create", "chrome.tabs.update", "chrome.windows.create", "chrome.identity.launchWebAuthFlow"],
+    ...["browser.tabs.create", "browser.tabs.update", "browser.windows.create", "browser.identity.launchWebAuthFlow"],
+    ...["Browser.open", "Plugins.Browser.open", "Capacitor.Plugins.Browser.open", "SafariViewController.show", "swup.loadPage", "up.render", "up.navigate", "up.layer.open"],
+  ])})\\s*\\(\\s*(?:(?:[^,{}()"'\`]+|"[^"\n]*"|'[^'\n]*'),\\s*)?\\{(?:[^{}]*,)?\\s*url\\s*:\\s*(["'\`])((?:(?!\\1)\\S)+)\\1(?!\\s*[+.])`,
+);
+
 function extract(text, file) {
   const stack = stackForFile(file);
   if (!stack) return [];
@@ -913,6 +930,19 @@ function extract(text, file) {
   // #1767: htmx reads the data- prefixed form too (data-hx-post), which keeps the markup valid HTML;
   // a longer attribute name (x.data-hx-post, x-hx-post) is not htmx's
   each(/(?<![\w:.-])(?:data-)?hx-(?:get|post|put|patch|delete)\s*=\s*(?:(["'`])([^"'`\s{}]+)\1|\{\s*(["'`])([^"'`\s{}]+)\3(?!\s*[+.]))/, (m) => add("link", m[2] ?? m[4], m.index));
+  // <meta http-equiv="refresh" content="0;url=/login"> sends the browser to a page.
+  each(/<meta\b(?:[^<>"']|"[^"]*"|'[^']*')*>/gi, (m) => {
+    if(!/\bhttp-equiv\s*=\s*["']refresh["']/i.test(m[0])) {
+      return;
+    }
+
+    const dest = /\bcontent\s*=\s*["'][^"']*?\burl\s*=\s*([^"'\s;>]+)/i.exec(m[0]);
+    if(dest) {
+      add("link", dest[1], m.index);
+    }
+  });
+  each(/<(?:(?:iframe|frame|embed|webview)\s(?:[^<>"'{}]|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src|object\s(?:[^<>"'{}]|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])data)\s*=\s*(?:(["'])([^"'\s<>{}]+)\1|\{\s*(["'])([^"'\s{}]+)\3\s*\})/, (m) => add("link", m[2] ?? m[4], m.index));
+  each(/(?<![\w:.-])up-href\s*=\s*(?:(["'`])([^"'`\s{}]+)\1|\{\s*(["'`])([^"'`\s{}]+)\3(?!\s*[+.]))/, (m) => add("link", m[2] ?? m[4], m.index));
   // <turbo-frame src="/orders"> and <%= turbo_frame_tag "orders", src: orders_path %> load a page; a link names the frame it fills
   if(stack === "web") {
     each(/<turbo-frame\s(?:[^<>"']|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src\s*=\s*(["'])([^"'\s<>{}]+)\1/, (m) => add("link", m[2], m.index));
@@ -939,7 +969,7 @@ function extract(text, file) {
   // #1775: a bound string literal, [routerLink]="'/settings'", is the plain path, as [formControlName] reads it;
   // an expression like "base + '/edit'" is not
   each(/(?<![\w:-])\[routerLink\]\s*=\s*(?:"\s*'([^'\s{}]+)'\s*"|'\s*"([^"\s{}]+)"\s*')/, (m) => add("link", m[1] ?? m[2], m.index));
-  each(/(?:\b(?:navigate|navigateByUrl|navigateTo|createUrlTree)|(?<![\w$])(?:\$?\w*[Rr]outer|navigation|history)\s*\??\.\s*(?:push|replace))\s*\(\s*\[?\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  each(/(?:(?<!\bup\s{0,3}\.\s{0,3})\b(?:navigate|navigateByUrl|navigateTo|navigateRoot|navigateBack|createUrlTree)|(?<![\w$])(?:\$?\w*[Rr]outer|navigation|history)\s*\??\.\s*(?:push|replace))\s*\(\s*\[?\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   // Inertia visits a page with router.visit, Inertia.visit and this.$inertia.visit.
   // The string must be the whole URL, so "/users/" + id records nothing, and
   // another object's visit (supervisor.visit) is not Inertia's.
@@ -966,6 +996,12 @@ function extract(text, file) {
   // Electron opens a page with shell.openExternal("https://...").
   // The string must be the whole URL, so a path built from parts records nothing.
   each(/(?<![\w$])shell\s*\.\s*openExternal\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  each(OPENS_PATH, (m) => add("link", m[1], m.index));
+  each(/(?<![\w$])\w*[wW]in(?:dow)?\s*\.\s*(?:webContents\s*\.\s*)?loadURL\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  each(/(?<![\w$.]|\.\s+)page\s*\.\s*redirect\s*\(\s*(?:["'`][^"'`\s]+["'`]\s*,\s*)?["'`]([^"'`\s]+)["'`](?=\s*\))/, (m) => add("link", m[1], m.index));
+  each(/(?<![\w$.]|\.\s+)setLocation\s*\(\s*["'`](~?\/[^"'`\s]*)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  each(OPENS_OPTIONS, (m) => add("link", m[2], m.index));
+  each(/(?<![\w$.]|\.\s+)up\s*\.\s*replace\s*\(\s*["'`][^"'`]+["'`]\s*,\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
   each(/(?<![\w$.]|\.\s+)(?:navigate|redirect)\s*\(\s*\{\s*(?:to|pathname)\s*:\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   // React Navigation also takes StackActions.push("Order"), navigation.popTo("Cart") and <Link screen="Help">
   if(stack === "js") {
@@ -984,15 +1020,15 @@ function extract(text, file) {
   // the path is new URL's first argument and must be the whole of it, so a variable or
   // "/account/" + id records nothing, and another object's redirect is still not read
   each(/(?<![\w$.])NextResponse\s*\.\s*(?:redirect|rewrite)\s*\(\s*new\s+URL\s*\(\s*["'`](\/[^"'`\s]*)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  each(/(?<![\w$.])(?:(?:window|document)\s*\.\s*)?location\s*\.\s*(?:assign|replace)\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
-  each(/(?<![\w$.])(?:(?:window|document)\s*\.\s*)?location\s*=(?!=)\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  each(/(?<![\w$.])(?:(?:window|document|parent|top|self)\s*\.\s*)?location\s*\.\s*(?:assign|replace)\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  each(/(?<![\w$.])(?:(?:window|document|parent|top|self)\s*\.\s*)?location\s*=(?!=)\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   // Symfony names the page: href="{{ path('order_list') }}", action="{{ url('login') }}#form"
   if(/\.twig$/i.test(file)) {
     each(/(?<![\w:.-])(?:href|action|formaction|(?:data-)?hx-(?:get|post|put|patch|delete))\s*=\s*["']\s*\{\{-?\s*(path|url)\s*\(\s*(["'])([^"'\n]+)\2\s*[,)](?:(?!\}\})[\s\S]){0,300}\}\}([^"'\s{}<>)][^"'\s{}<>]*(?![^"'\s<>]))?/, (m) => add("link", `${m[1]}('${m[3]}')${m[4] ?? ""}`, m.index));
   }
   // in markup the href pattern above already reads it; in a script that one only counts on a JSX tag
   if(stack === "js") {
-    each(/(?<![\w$.]|\.\s+)(?:(?:window|document|globalThis)\s*\.\s*)?location\s*\.\s*href\s*=(?!=)\s*(["'`])([^"'`\s]+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
+    each(/(?<![\w$.]|\.\s+)(?:(?:window|document|globalThis|parent|top|self)\s*\.\s*)?location\s*\.\s*href\s*=(?!=)\s*(["'`])([^"'`\s]+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
   }
   each(/(?<![\w$.])(?:window\.)?history\s*\.\s*(?:pushState|replaceState)\s*\([^,()]+,[^,()]+,\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   each(/(?<![\w$.])window\s*\.\s*open\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
