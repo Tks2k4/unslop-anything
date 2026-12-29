@@ -6126,6 +6126,16 @@ test("clickable-div reads a clickable Container", () => {
   assert.deepStrictEqual(rulesFor("<Box onClick={go}>Inbox</Box>\n"), ["clickable-div"]);
 });
 
+test("clickable-div reads a clickable NG-ZORRO alert", () => {
+  const rulesFor = (src, file = "home.html") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<nz-alert (click)="go()">Inbox</nz-alert>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<nz-alert>Inbox</nz-alert>\n"), []);
+  assert.deepStrictEqual(rulesFor('<nz-alert href="/inbox" (click)="go()">Inbox</nz-alert>\n'), []);
+  assert.deepStrictEqual(rulesFor("<NzAlert onClick={go}>Inbox</NzAlert>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('<NzAlert href="/inbox" onClick={go}>Inbox</NzAlert>\n', "Home.tsx"), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+});
+
 test("clickable-div reads a clickable TableBody", () => {
   const rulesFor = (src, file = "Grid.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<TableBody onClick={go}></TableBody>\n"), ["clickable-div"]);
