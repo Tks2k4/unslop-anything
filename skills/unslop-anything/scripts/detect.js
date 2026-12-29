@@ -4607,6 +4607,10 @@ function namedCallArgument(code, from, to, name) {
 // unchanged), so a slash inside a string or a comment cannot count as the
 // division, and a key inside a comment cannot scan into the next line.
 function fontSizeDividedByScale(code, stack) {
+  if(!/fontScale/i.test(code)) {
+    return [];
+  }
+
   const noComment = blankComments(code, stack);
   const blanked = blankLiterals(noComment, stack);
   const literals = stringLiterals(code, stack);

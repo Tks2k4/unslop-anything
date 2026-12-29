@@ -488,6 +488,7 @@ const hostile = [
   ["heavy-weight", "js", repeat("fontWeight: 95", 300000)],
   ["hover-scale", "js", repeat("hover:scale-[1", 300000)],
   ["fixed-text-size", "js", repeat("text-size-adjust: ", 300000)],
+  ["fixed-text-size", "js", repeat('{ color: "red", fontSize: "12px" },\n', 1500000)],
   ["vague-button", "js", repeat(">{\"Submit", 300000)],
   ["decorative-blob", "js", repeat("blur-[1.", 300000)],
   ["focus-removed", "js", repeat("outline=\"", 300000)],
