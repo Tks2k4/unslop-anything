@@ -8898,6 +8898,21 @@ test("hover-scale reads :hover in a selector list or before :not() (issue #581)"
   assert.deepStrictEqual(scanSource("<p>Use :hover, then</p>\n<style>.a { transform: translateY(-4px) }</style>\n", "Card.vue", { kind: "web" }).filter((f) => f.rule === "hover-scale"), []);
 });
 
+test("hover-scale reads a rule nested in :hover by the element it moves", () => {
+  const lines = (src, file = "card.scss") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "hover-scale").map((f) => f.line);
+  assert.deepStrictEqual(lines(".card {\n  &:hover {\n    img { transform: scale(1.1); }\n  }\n}\n"), []);
+  assert.deepStrictEqual(lines(".card:hover {\n  color: red;\n  & .icon, > svg { transform: translateY(-2px); }\n}\n", "card.css"), []);
+  assert.deepStrictEqual(lines(".card {\n  &:hover {\n    .card__arrow { @apply -translate-y-1; }\n  }\n}\n"), []);
+  assert.deepStrictEqual(lines('<Box sx={{ "&:hover": { "& img": { transform: "scale(1.05)" } } }} />\n', "Card.tsx"), []);
+
+  assert.deepStrictEqual(lines(".card {\n  &:hover {\n    img { opacity: 0.9; }\n    transform: translateY(-4px);\n  }\n}\n"), [2]);
+  assert.deepStrictEqual(lines(".card {\n  &:hover {\n    @media (min-width: 40rem) { transform: scale(1.05); }\n  }\n}\n"), [2]);
+  assert.deepStrictEqual(lines(".card {\n  &:hover {\n    &:not(:disabled) { transform: scale(1.05); }\n  }\n}\n"), [2]);
+  assert.deepStrictEqual(lines(".card {\n  &:hover {\n    #{$self}__title { color: red; }\n    scale: 1.05;\n  }\n}\n"), [2]);
+  assert.deepStrictEqual(lines('<Box sx={{ "&:hover": { "& img": { opacity: 1 }, transform: "translateY(-4px)" } }} />\n', "Card.tsx"), [1]);
+  assert.deepStrictEqual(lines('<Box sx={{ "&:hover": { [theme.breakpoints.up("md")]: { transform: "translateY(-4px)" } } }} />\n', "Card.tsx"), [1]);
+});
+
 test("hover-scale flags Framer Motion whileHover scale and lift (issue #196)", () => {
   const rulesFor = (src, file = "Card.tsx") => scanSource(src, file).map((f) => f.rule);
   // Repro: Card.tsx
