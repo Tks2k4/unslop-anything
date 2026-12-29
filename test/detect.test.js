@@ -10670,6 +10670,24 @@ test("clickable-div leaves tabs and menu items that are real buttons alone", () 
   assert.deepStrictEqual(rulesFor('import { List } from "antd";\n<List.Item onClick={go}>Inbox</List.Item>\n'), ["clickable-div"]);
 });
 
+test("clickable-div reads the elements of Motion, React Spring, Chakra and Panda", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  for (const name of ["motion.div", "m.li", "animated.span", "chakra.div", "ark.section", "styled.div"]) {
+    assert.deepStrictEqual(rulesFor(`<${name} onClick={go}>Inbox</${name}>\n`), ["clickable-div"], name);
+    assert.deepStrictEqual(rulesFor(`<${name} role="button" tabIndex={0} onClick={go}>Inbox</${name}>\n`), [], name);
+    assert.deepStrictEqual(rulesFor(`<${name}>Inbox</${name}>\n`), [], name);
+  }
+  assert.deepStrictEqual(rulesFor('<motion.div initial={{ opacity: 0 }} onClick={(e) => e.stopPropagation()}>Inbox</motion.div>\n'), []);
+  assert.deepStrictEqual(rulesFor("<motion.button onClick={go}>Inbox</motion.button>\n"), []);
+  assert.deepStrictEqual(rulesFor('<motion.a href="/inbox" onClick={go}>Inbox</motion.a>\n'), []);
+  assert.deepStrictEqual(rulesFor("<motion.a onClick={go}>Inbox</motion.a>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<motion.video controls onClick={go} />\n"), []);
+  assert.deepStrictEqual(rulesFor("<editor.div onClick={go}>Inbox</editor.div>\n"), []);
+});
+
 test("clickable-div flags click handlers on dl, dt, dd, ul and ol (issue #849)", () => {
   const linesFor = (src, file = "a.tsx") =>
     scanSource(src, file)

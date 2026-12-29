@@ -4741,8 +4741,9 @@ const pascalName = (name) => name.replace(/(?:^|-)(\w)/g, (_, letter) => letter.
 const reactNames = Object.values(REACT_BOXES).flat();
 const templateNames = Object.values(TEMPLATE_BOXES).flat().flatMap((name) => [name, pascalName(name)]);
 const elementNames = Object.values(ELEMENT_BOXES).flat();
-const boxTag = (names, start = "^") => new RegExp(`${start}<(?:${names.join("|").replace(/\./g, "\\.")})(?=[\\s/>])`);
-const CLICKABLE_BOX = boxTag([...HTML_BOXES, ...reactNames, ...templateNames, ...elementNames], "");
+const boxTag = (names, start = "^") => new RegExp(`${start}<(?:${names.join("|").replace(/(?<!\[)\./g, "\\.")})(?=[\\s/>])`);
+const FACTORIES = ["motion", "m", "animated", "chakra", "ark", "styled"];
+const CLICKABLE_BOX = boxTag([`(?:(?:${FACTORIES.join("|")})[.])?(?:${HTML_BOXES.join("|")})`, ...reactNames, ...templateNames, ...elementNames], "");
 const REACT_BOX = boxTag(reactNames);
 
 // A library's own row or card is a plain box, and one of these props turns it into a real button or link.
@@ -10141,7 +10142,7 @@ const rules = [
         // Angular's routerLink / [routerLink] sets href on the anchor when it renders (#464).
         // The attribute names come from `top`, so an `href=` written inside another attribute's
         // quoted text (`title="Use href=/plans"`) does not exempt the anchor.
-        if (/^<(?:a|area)\b/.test(tag) && /(?:^|[\s{:[])(?:href|attr\.href|routerLink)\]?\s*=/.test(top)) continue;
+        if (/^<(?:\w+\.)?(?:a|area)\b/.test(tag) && /(?:^|[\s{:[])(?:href|attr\.href|routerLink)\]?\s*=/.test(top)) continue;
         if (REAL_CONTROL.some(([name, prop]) => name.test(tag) && prop.test(top))) continue;
         if (
           PICKS_ELEMENT.test(tag) &&
@@ -10160,10 +10161,10 @@ const rules = [
           if (horizontal) continue;
         }
         // A canvas that takes focus and reads keys, and Fluent's selection row with onKeyDown, work by keyboard.
-        if (/^<canvas\b/.test(tag) && /(?:^|[\s{:[])(?:attr\.)?tab[iI]ndex\]?\s*=/.test(top) && /\s(?:on[kK]ey|@key|v-on:key|on:key|\(key)(?:[dD]own|[uU]p)/.test(top)) continue;
+        if (/^<(?:\w+\.)?canvas\b/.test(tag) && /(?:^|[\s{:[])(?:attr\.)?tab[iI]ndex\]?\s*=/.test(top) && /\s(?:on[kK]ey|@key|v-on:key|on:key|\(key)(?:[dD]own|[uU]p)/.test(top)) continue;
         if (/^<TableRow\b/.test(tag) && /\sonKeyDown\s*=/.test(top)) continue;
         // So does a video with controls, and one whose click only repeats a button beside it.
-        if (/^<video\b/.test(tag)) {
+        if (/^<(?:\w+\.)?video\b/.test(tag)) {
           if (/[\s:[]controls(?=[\s=\]\/>])/.test(top)) continue;
           buttonActions ??= new Set([...code.matchAll(/<[\w.-]*[bB]utton\b[^<]*/g)].map((b) => action.exec(b[0])?.[1]));
           const handler = action.exec(tag)?.[1];
