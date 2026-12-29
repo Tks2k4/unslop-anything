@@ -1314,6 +1314,25 @@ test("animate-layout reads a transition list Prettier puts on several lines", ()
   assert.deepStrictEqual(lines("const style = {\n  transition: fast,\n  height,\n};\n", "panel.ts"), []);
 });
 
+test("animate-layout reads a transition kept in a variable, passed to a mixin or built by MUI", () => {
+  const lines = (src, file = "a.scss") => linesFor("animate-layout", src, file);
+  assert.deepStrictEqual(lines("$bar: width .6s ease !default;\n.bar { @include transition($bar); }\n.meter { @include transition($bar); }\n"), [1]);
+  assert.deepStrictEqual(lines(":root { --bar: width .6s ease; }\n.bar { transition: var(--bar); }\n", "a.css"), [1]);
+  assert.deepStrictEqual(lines("@bar: width .6s ease;\n.bar { transition: @bar; }\n", "a.less"), [1]);
+  assert.deepStrictEqual(lines(".panel {\n  @include transition(height .35s ease);\n}\n"), [2]);
+  assert.deepStrictEqual(lines(".panel { .transition(opacity .2s, height .35s); }\n", "a.less"), [1]);
+  assert.deepStrictEqual(lines("const drawer = (theme) => ({\n  transition: theme.transitions.create('width', { duration: 200 }),\n});\n", "Drawer.tsx"), [2]);
+  assert.deepStrictEqual(lines("const main = ({ transitions }) => ({ transition: transitions.create(['margin', 'opacity']) });\n", "Drawer.tsx"), [1]);
+
+  assert.deepStrictEqual(lines("$bar: width .6s ease;\n"), []);
+  assert.deepStrictEqual(lines("$bar: width 0s;\n.bar { @include transition($bar); }\n"), []);
+  assert.deepStrictEqual(lines(":root { --fade: opacity .2s; }\n.a { transition: var(--fade); }\n", "a.css"), []);
+  assert.deepStrictEqual(lines(".panel { @include transition(opacity .35s ease, max-height .2s); }\n"), []);
+  assert.deepStrictEqual(lines("rect { @include transition(height .3s); }\n"), []);
+  assert.deepStrictEqual(lines("const fab = (theme) => ({ transition: theme.transitions.create('opacity', { duration: 200 }), width: 40 });\n", "Fab.tsx"), []);
+  assert.deepStrictEqual(lines("const card = (theme) => theme.transitions.create(['box-shadow', 'max-width']);\n", "Card.tsx"), []);
+});
+
 test("animate-layout reads a layout property in Motion's animation props", () => {
   const moves = (src) => scanSource(src, "Panel.tsx", { kind: "web" }).filter((f) => f.rule === "animate-layout").length;
   for(const src of [

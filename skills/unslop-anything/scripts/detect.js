@@ -14560,6 +14560,17 @@ const rules = [
       for (const m of matches(/(?<![\w-])transition(?:-property)?\s*:\s*([^;{}"'`<>\r\n]*(?:(?:\r?\n(?<=,[ \t]*\r?\n)(?![^\n:]*:)[^;{}"'`<>\r\n]*)+(?=;))?)/i, code)) {
         if (moves(m[1]) && !onSvgShape(m.index)) hits.push(m.index);
       }
+      const passed = passedTransitions(code, stack).filter(({ at, value }) => moves(value) && !onSvgShape(at));
+      for(const from of new Set(passed.map((p) => p.from))) {
+        hits.push(from);
+      }
+
+      for(const m of matches(/(?<![\w$])transitions\s*\.create\(\s*(\[[^\]]{0,300}\]|(["'`])[^"'`\n]{0,100}\2)/, code)) {
+        if(moves(m[1].replace(/[["'`\]]/g, ""))) {
+          hits.push(m.index);
+        }
+      }
+
       if (stack === "js" || stack === "web") {
         for (const m of matches(/(?<![\w$-])(["']?)transition(?:Property)?\1\s*(?:=\s*(?:\{\s*)?|:\s*)(["'`])([^"'`\n]*)\2/, code)) {
           if (moves(m[3].replace(/(?<![\w-])(?:min|max)-(?:width|height|block-size|inline-size)/g, "")) && !onSvgShape(m.index)) hits.push(m.index);
