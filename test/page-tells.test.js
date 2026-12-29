@@ -686,6 +686,45 @@ test("placeholder-content leaves Flutter, SwiftUI and Compose input hints alone 
   assert.deepStrictEqual(linesFor(rule, 'Text("Signed in as Jane Doe")\n', "ProfileScreen.kt"), [1]);
 });
 
+test("placeholder-content leaves a translated, conditional or stored input hint alone", () => {
+  const rule = "placeholder-content";
+  for(const [src, file] of [
+    ['<Input placeholder={t("name.hint", "John Doe")} />\n', "Form.tsx"],
+    ['<Input\n  placeholder={\n    company ? "Acme Inc" : "John Doe"\n  }\n/>\n', "Form.tsx"],
+    ['<Input placeholder={intl.formatMessage({ id: "name", defaultMessage: "John Doe" })} />\n', "Form.tsx"],
+    ['const fields = [{ "placeholder": "John Doe" }, { placeholder: t("Jane Doe") }];\n', "fields.ts"],
+    ['const NAME_PLACEHOLDER = "John Doe";\ninput.setAttribute("placeholder", "John Doe");\n', "form.js"],
+    [`<input :placeholder="$t('John Doe')">\n<input :placeholder="company ? 'Acme Inc' : 'John Doe'">\n`, "Form.vue"],
+    [`<input placeholder="{{ __('John Doe') }}">\n`, "form.blade.php"],
+    [`<input placeholder="{{ 'John Doe'|trans }}">\n`, "form.twig"],
+    ['<%= f.text_field :name, "placeholder" => "John Doe" %>\n', "form.html.erb"],
+    ['field.attributedPlaceholder = NSAttributedString(string: "John Doe")\nfield.placeholder = NSLocalizedString("Jane Doe", comment: "")\n', "Form.swift"],
+    ['TextField(\n  "John Doe",\n  text: $name\n)\nTextField(String(localized: "Jane Doe"), text: $name)\n', "Form.swift"],
+    ['OutlinedTextField(\n  value = name,\n  placeholder = {\n    Text("John Doe")\n  },\n)\nfield.hint = "Jane Doe"\n', "Form.kt"],
+    ["DropdownButton(hint: const Text('John Doe'))\n", "form.dart"],
+    ['"899.placeholderString" = "John Doe";\n"name.hint" = "Jane Doe";\n', "Main.strings"],
+    ['{\n  "namePlaceholder": "John Doe",\n  "nameHint": "Jane Doe"\n}\n', "app_en.arb"],
+    ['<resources>\n  <string name="name_placeholder">John Doe</string>\n  <string name="hint_name">Jane Doe</string>\n</resources>\n', "strings.xml"],
+  ]) {
+    assert.deepStrictEqual(linesFor(rule, src, file), [], src);
+  }
+
+  for(const [src, file, want] of [
+    ['<Input placeholder="Name" value="John Doe" />\n', "Form.tsx", [1]],
+    ['<Input placeholder={t("name")} />\n<p>John Doe</p>\n', "Form.tsx", [2]],
+    ['<Input className="placeholder:text-sm" /><p>John Doe</p>\n', "Form.tsx", [1]],
+    ['const field = { placeholder: name, label: "John Doe" };\n', "fields.ts", [1]],
+    [`<input placeholder="Name" :value="'John Doe'">\n`, "Form.vue", [1]],
+    ['field.placeholder = "Name"\nlabel.text = "John Doe"\n', "Form.swift", [2]],
+    ['TextField(value = "John Doe", placeholder = { Text("Name") })\n', "Form.kt", [1]],
+    ['"name.placeholder" = "Name";\n"owner" = "John Doe";\n', "Main.strings", [2]],
+    ['{\n  "placeholderText": "Lorem ipsum dolor sit amet"\n}\n', "app_en.arb", [2]],
+    ['<resources>\n  <string name="hint_name">Name</string>\n  <string name="owner">John Doe</string>\n</resources>\n', "strings.xml", [3]],
+  ]) {
+    assert.deepStrictEqual(linesFor(rule, src, file), want, src);
+  }
+});
+
 test("placeholder-content leaves sample data in SwiftUI and Compose previews alone", () => {
   const rule = "placeholder-content";
   const swiftPreview = '#Preview {\n  ProfileView(name: "Jane Doe")\n}\n';

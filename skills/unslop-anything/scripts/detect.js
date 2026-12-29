@@ -3362,6 +3362,46 @@ function ownerTag(code, index, raw = false) {
   return null;
 }
 
+// Flutter hintText, SwiftUI TextField and SecureField titles and prompt: Text(...), Compose placeholder = { Text(...) } (#1151).
+const HINT_NAME = /[Pp]lace[Hh]older|PLACEHOLDER|(?<![A-Za-z])(?:[Hh]int|HINT)|(?<=[a-z\d])Hint/;
+const HINT_SLOT = new RegExp(String.raw`(?:${HINT_NAME.source})[\w.-]*["'\]]?\s*(?:=>|=|:(?![\w-]))\s*|\bprompt\s*:\s*(?=Text\()|\b(?:TextField|SecureField)\(\s*(?![a-z]\w*\s*[=:])|\bsetHint\(\s*|\b(?:setAttribute|attr)\(\s*["']placeholder["']\s*,\s*`);
+
+function insideInputHint(tail) {
+  const resource = /<string\b[^<>]*\bname\s*=\s*"([^"<>]*)"[^<>]*>[^<]*$/.exec(tail);
+  if(resource && HINT_NAME.test(resource[1])) {
+    return true;
+  }
+
+  return [...matches(HINT_SLOT, tail)].slice(-4).some((slot) => {
+    let depth = 0;
+    let quote = null;
+    for(let i = slot.index + slot[0].length; i < tail.length; i++) {
+      const c = tail[i];
+      if(quote && c !== quote) {
+        i += c === "\\" ? 1 : 0;
+        continue;
+      }
+
+      if(!quote && /["'`]/.test(c) && !proseApostrophe(tail, i)) {
+        quote = c;
+        continue;
+      }
+
+      quote = null;
+      depth += /[([{]/.test(c) ? 1 : /[)\]}]/.test(c) ? -1 : 0;
+      if(depth === 0 && (/[,;<>\n]/.test(c) || (/["'`)\]}]/.test(c) && !/^(?:\.|\s*(?:[?:](?=[\s"'(?])|\+|\|\||&&|%|$))/.test(tail.slice(i + 1, i + 40))))) {
+        return false;
+      }
+
+      if(depth < 0) {
+        return false;
+      }
+    }
+
+    return quote !== null || depth > 0;
+  });
+}
+
 // The [...] and {...} values of example keys, read once per file and merged, so a value spread over
 // lines counts too: @ApiProperty({ example: [\n  { name: "John Doe" },\n] })
 function exampleRanges(code, regexes) {
@@ -12392,14 +12432,10 @@ const rules = [
         // #1418: only the last 300 characters of the line, so a long line with many hits is not quadratic
         const tail = code.slice(Math.max(0, index - 300), index);
         const before = tail.slice(tail.lastIndexOf("\n") + 1);
-        // Vue and Angular bindings wrap a string literal in an attribute quote.
-        return /placeholder\w*\s*[=:]\s*\{?\s*["'`][^"'`\n]*$/i.test(before) ||
-          /(?:^|\s)(?::placeholder|v-bind:placeholder|\[(?:attr\.)?placeholder\])\s*=\s*(?:"\s*'[^"'\n]*|'\s*"[^"'\n]*)$/i.test(before) ||
+        return insideInputHint(tail) ||
           // an API doc example is a sample by design: @ApiProperty({ example: "John Doe" }), example: [{ name: "John Doe" }]
           // the key has to sit where a key goes, so "For example: John Doe" in copy is still read
           /(?:^|[{,(]|\b(?:const|let|var)\s)\s*(["']?)examples?\1\s*[:=]\s*(?:"(?:[^"\\\n]|\\.)*|'(?:[^'\\\n]|\\.)*|`(?:[^`\\\n]|\\.)*|\[[^\]\n]*)$/.test(before) ||
-          // Flutter hintText, SwiftUI TextField and SecureField titles and prompt: Text(...), Compose placeholder = { Text(...) } (#1151).
-          /(?:\bhintText\s*:|\b(?:TextField|SecureField)\(|\bprompt\s*:\s*Text\(|\bplaceholder\s*=\s*\{\s*Text\((?:\s*text\s*=)?)\s*["'][^"'\n]*$/.test(before) ||
           insideRanges(examples, index);
       };
       const sources = [
@@ -12421,7 +12457,8 @@ const rules = [
       };
       for (const re of sources) {
         for (const m of matches(re, code)) {
-          if(inPlaceholder(m.index) || (re === sources[0] && allowedHost(m.index))) {
+          const filler = stack === "localized" && /^lorem/i.test(m[0]);
+          if((!filler && inPlaceholder(m.index)) || (re === sources[0] && allowedHost(m.index))) {
             continue;
           }
 
@@ -13808,7 +13845,7 @@ function scanSource(text, file, options = {}) {
   }
 
   if(/\.strings$/i.test(file)) {
-    code = code.replace(/(?<!\\)"(?:[^"\\]|\\.)*"(?=\s*=\s*")/g, (m) => m.replace(/[^\n]/g, " "));
+    code = code.replace(/(?<!\\)"(?:[^"\\]|\\.)*"(?=\s*=\s*")/g, (m) => (/^"[\w.:-]*"$/.test(m) && HINT_NAME.test(m) ? m : m.replace(/[^\n]/g, " ")));
   }
 
   // Issue #752: a file that declares the android namespace is Android whatever its root tag, read with comments blanked.
