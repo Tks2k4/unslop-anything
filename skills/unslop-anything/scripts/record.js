@@ -1447,7 +1447,9 @@ function extract(text, file) {
   // Phoenix sends phx-click="save" to its LiveView
   const handlerNames = String.raw`phx-(?:click|click-away|submit|change|blur|focus|keydown|keyup|window-keydown|window-keyup)(?![\w-])|on[A-Z]\w*\$?|@[a-z][\w.:-]*|v-on:[a-z][\w.-]*|x-on:[a-z][\w.:-]*|${wire}|on:[a-z][\w|]*|\([a-z][\w.]*\)`;
   const declaredType = String.raw`(?:(?<=\b(?:const|let|var)\s+[\w$]+)\s*:\s*(?:[^=;{}]|=>|\{[^{}]*\}){1,300}?(?=\s*=[^=>]))?`;
-  const handlerAttr = new RegExp(String.raw`(?<![\w.:-])(${stack === "web" ? `${handlerNames}|on[a-z]{4,}` : handlerNames})${declaredType}\s*=\s*`);
+  const callbackProps = String.raw`(?:v-bind)?:(?:on-[a-z]|on[A-Z]|before-(?:cancel|change|close|enter|hide|leave|open|remove|show|submit|upload)(?![\w-]))[\w:-]*`;
+  const webHandlers = /\.vue$/i.test(file) ? `${callbackProps}|${handlerNames}|on[a-z]{4,}` : `${handlerNames}|on[a-z]{4,}`;
+  const handlerAttr = new RegExp(String.raw`(?<![\w.:-])(${stack === "web" ? webHandlers : handlerNames})${declaredType}\s*=\s*`);
   const isOpenAssignment = unclosedParens(code);
   if (stack === "js" || stack === "web") each(handlerAttr, (m) => {
     const at = m.index + m[0].length;
@@ -1480,7 +1482,7 @@ function extract(text, file) {
     const plain = isAssigned ? assignedHandler(code, at) : declaredBody(code, at + (wrapped ? wrapped[0].length : 0)) ?? valueAfter(code, at);
     const value = start === at ? plain : litValue(code, start);
     const name = value == null ? null : callee(value.trim().replace(FLAG, ""));
-    if (name && !/^(?:undefined|null)$/.test(name)) add("handler", `${m[1]} ${name}`, m.index);
+    if (name && !/^(?:undefined|null|true|false)$/.test(name)) add("handler", `${m[1]} ${name}`, m.index);
   });
   // form.addEventListener("submit", save) wires a handler from a script
   if(stack === "js" || stack === "web") {

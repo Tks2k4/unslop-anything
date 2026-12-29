@@ -2872,6 +2872,19 @@ test("record names the method called after a Dart lookup", () => {
   assert.deepStrictEqual(handler("() => Navigator.pop(context)"), ["handler onPressed Navigator.pop"]);
 });
 
+test("record reads the callbacks a Vue template passes as props", () => {
+  assert.deepStrictEqual(values(`<template>
+  <el-upload :on-remove="handleRemove" :before-upload="checkSize" v-bind:on-exceed="(files) => warn(files)" />
+  <DeleteModal :on-close="() => { hide() }" :onConfirm="remove" />
+  <n-input :on-update:value="setName" />
+  <Badge :on-dark="true" :online="isOnline" :before-text="label" on-label="On" />
+</template>`, "Bar.vue"), [
+    "handler :before-upload checkSize", "handler :on-close hide", "handler :on-remove handleRemove", "handler :on-update:value setName",
+    "handler :onConfirm remove", "handler v-bind:on-exceed warn",
+  ]);
+  assert.deepStrictEqual(values('<Row :on-close="hide" />', "Bar.svelte"), []);
+});
+
 test("record reads route() in the Vue and React pages of Laravel", () => {
   assert.deepStrictEqual(values(`<script setup>
 form.post(route('login'));
