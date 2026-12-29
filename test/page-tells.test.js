@@ -1368,6 +1368,29 @@ test("animate-layout flags transitions and keyframes on width, height, position 
   assert.deepStrictEqual(linesFor("animate-layout", "@keyframes loading-bar { to { width: 100% } }\n@keyframes rise { to { transform: none } }\n", "a.css"), []);
 });
 
+test("animate-layout leaves an SVG shape that changes its own size alone", () => {
+  const lines = (src, file = "Chart.tsx") => linesFor("animate-layout", src, file);
+  assert.deepStrictEqual(lines("<motion.rect initial={{ height: 0 }} animate={{ height: 40 }} />\n"), []);
+  assert.deepStrictEqual(lines("<m.rect\n  x={x}\n  animate={{ height: bar, y: 200 - bar }}\n/>\n"), []);
+  assert.deepStrictEqual(lines('<rect className="transition-[height] duration-300" />\n'), []);
+  assert.deepStrictEqual(lines('<rect style={{ transition: "width .3s" }} />\n'), []);
+  assert.deepStrictEqual(lines('<svg><rect style="transition: height .3s"></rect></svg>\n', "a.html"), []);
+  assert.deepStrictEqual(lines("<style>\nrect.bar { transition: height .3s; }\n</style>\n", "a.html"), []);
+  assert.deepStrictEqual(lines(".chart rect, .plot > image:hover { transition: height .3s, y .3s; }\n", "a.css"), []);
+  assert.deepStrictEqual(lines(".chart {\n  color: red;\n  rect { fill: blue; transition: height .3s; }\n}\n", "a.scss"), []);
+  assert.deepStrictEqual(lines('const Chart = styled("svg")({ "& rect": { transition: "height .3s" } });\n'), []);
+
+  assert.deepStrictEqual(lines("<motion.svg animate={{ height: 40 }} />\n"), [1]);
+  assert.deepStrictEqual(lines('const styles = { image: { transition: "width .3s" } };\n'), [1]);
+  assert.deepStrictEqual(lines("<motion.foreignObject animate={{ height: 40 }} />\n"), [1]);
+  assert.deepStrictEqual(lines("<motion.div animate={{ height: 40 }}><rect /></motion.div>\n"), [1]);
+  assert.deepStrictEqual(lines('<div className="transition-[height]"><rect /></div>\n'), [1]);
+  assert.deepStrictEqual(lines(".rect { transition: height .3s; }\n", "a.css"), [1]);
+  assert.deepStrictEqual(lines(".chart rect, .legend { transition: height .3s; }\n", "a.css"), [1]);
+  assert.deepStrictEqual(lines("rect + .label { transition: height .3s; }\n", "a.css"), [1]);
+  assert.deepStrictEqual(lines(".chart {\n  rect { fill: blue; }\n  transition: height .3s;\n}\n", "a.scss"), [3]);
+});
+
 test("animate-layout leaves a layout property that switches in 0s alone", () => {
   assert.deepStrictEqual(linesFor("animate-layout", ".panel { transition: opacity .3s ease, height 0s linear .3s; }\n", "a.css"), []);
   assert.deepStrictEqual(linesFor("animate-layout", ".panel { transition: top 0ms 200ms, transform 200ms; }\n", "a.css"), []);

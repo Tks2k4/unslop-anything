@@ -14532,19 +14532,33 @@ const rules = [
       const animated = (layer) => Number(/(?<![\w.-])(\d{0,9}\.?\d{1,9})m?s(?![\w-])/i.exec(layer)?.[1] ?? 1) > 0;
       const moves = (list) => splitCssValue(accordion ? list.replace(/(?<![\w-])grid-template-rows(?![\w-])/gi, "") : list, ",")
         .some((layer) => layout.test(layer) && animated(layer));
+      const onSvgShape = (index) => {
+        if(stack !== "css" && /^<(?:m(?:otion)?\.)?(?:rect|image)(?![\w.:-])/.test(ownerTag(code, index) ?? "")) {
+          return true;
+        }
+
+        const before = code.slice(Math.max(0, index - 1000), index);
+        const open = before.lastIndexOf("{");
+        if(open < 1 || before.includes("}", open)) {
+          return false;
+        }
+
+        const from = Math.max(...["{", "}", ";"].map((c) => before.lastIndexOf(c, open - 1))) + 1;
+        return splitCssValue(before.slice(from, open), ",").every((s) => /(?:^|[\s>+~])(?:rect|image)(?:(?:[.#[]|::?[\w-])[^\s>+~"'`]*)?(?:["'`]\s*:)?\s*$/.test(s));
+      };
       // Prettier puts each item of a long transition list on its own line after a trailing comma.
       // The wrapped list has to end in a semicolon, so the next keys of a style object
       // (height: 40, or a bare shorthand height) are never read as part of it
       for (const m of matches(/(?<![\w-])transition(?:-property)?\s*:\s*([^;{}"'`<>\r\n]*(?:(?:\r?\n(?<=,[ \t]*\r?\n)(?![^\n:]*:)[^;{}"'`<>\r\n]*)+(?=;))?)/i, code)) {
-        if (moves(m[1])) hits.push(m.index);
+        if (moves(m[1]) && !onSvgShape(m.index)) hits.push(m.index);
       }
       if (stack === "js" || stack === "web") {
         for (const m of matches(/(?<![\w$-])(["']?)transition(?:Property)?\1\s*(?:=\s*(?:\{\s*)?|:\s*)(["'`])([^"'`\n]*)\2/, code)) {
-          if (moves(m[3].replace(/(?<![\w-])(?:min|max)-(?:width|height|block-size|inline-size)/g, ""))) hits.push(m.index);
+          if (moves(m[3].replace(/(?<![\w-])(?:min|max)-(?:width|height|block-size|inline-size)/g, "")) && !onSvgShape(m.index)) hits.push(m.index);
         }
       }
       for (const m of matches(/(?<![\w:-])(?:tw-)?transition-\[([^\]\s"'`]*)\]/, code)) {
-        if (moves(m[1].replace(/_/g, " "))) hits.push(m.index);
+        if (moves(m[1].replace(/_/g, " ")) && !onSvgShape(m.index)) hits.push(m.index);
       }
 
       // Motion animates a layout property from a prop object: animate={{ height: "auto" }}
@@ -14554,7 +14568,7 @@ const rules = [
         if (m.index < readTo) continue;
         const open = m.index + m[0].length - 1;
         readTo = closeOf(code, open);
-        if(motionLayout.test(code.slice(open, readTo))) {
+        if(motionLayout.test(code.slice(open, readTo)) && !onSvgShape(m.index)) {
           hits.push(m.index);
         }
       }
