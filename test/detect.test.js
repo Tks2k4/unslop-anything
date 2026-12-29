@@ -6145,13 +6145,14 @@ test("clickable-div reads a clickable Heading", () => {
   assert.deepStrictEqual(rulesFor("<Typography onClick={go}>Inbox</Typography>\n"), ["clickable-div"]);
 });
 
-test("clickable-div reads a clickable Material Web card", () => {
+test("clickable-div reads the cards of Material Web", () => {
   const rulesFor = (src, file = "home.html") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
-  assert.deepStrictEqual(rulesFor('<mwc-card onclick="go()">Inbox</mwc-card>\n'), ["clickable-div"]);
-  assert.deepStrictEqual(rulesFor("<mwc-card>Inbox</mwc-card>\n"), []);
-  assert.deepStrictEqual(rulesFor('<mwc-card href="/inbox" onclick="go()">Inbox</mwc-card>\n'), []);
-  assert.deepStrictEqual(rulesFor('<mwc-card-header onclick="go()">Inbox</mwc-card-header>\n'), []);
-  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+  for (const card of ["md-elevated-card", "md-filled-card", "md-outlined-card"]) {
+    assert.deepStrictEqual(rulesFor(`<${card} onclick="go()">Inbox</${card}>\n`), ["clickable-div"]);
+    assert.deepStrictEqual(rulesFor(`<${card}>Inbox</${card}>\n`), []);
+    assert.deepStrictEqual(rulesFor(`<${card} role="button" tabindex="0" onclick="go()" onkeydown="go()">Inbox</${card}>\n`), []);
+  }
+  assert.deepStrictEqual(rulesFor('<md-filled-button onclick="go()">Inbox</md-filled-button>\n'), []);
 });
 
 test("clickable-div reads a clickable TableBody", () => {

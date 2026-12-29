@@ -5897,7 +5897,7 @@ const ELEMENT_BOXES = {
   Polymer: ["paper-card"],
   Shoelace: ["sl-card"],
   Spectrum: ["sp-card"],
-  "Material Web": ["mwc-card"],
+  "Material Web": ["md-elevated-card", "md-filled-card", "md-outlined-card"],
   UI5: ["ui5-card"],
   Vaadin: ["vaadin-card"],
 };
