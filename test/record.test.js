@@ -1184,6 +1184,75 @@ test("record reads past a Swift condition that spans lines or holds a closure", 
   assert.deepStrictEqual(action("if tags.contains(where: { $0.id == tag.id }) { return }\n tags.append(tag)"), ["handler action tags.append"]);
 });
 
+test("record reads a meta refresh as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('<meta http-equiv="refresh" content="0;url=/login">\n', "a.html"), ["/login"]);
+  assert.deepStrictEqual(links('<meta content="0; URL=/orders" http-equiv="refresh">\n', "a.html"), ["/orders"]);
+  assert.deepStrictEqual(links('<meta http-equiv="content-type" content="text/html">\n', "a.html"), []);
+  assert.deepStrictEqual(links('<meta http-equiv="refresh" content="5">\n', "a.html"), []);
+  assert.deepStrictEqual(links('<a href="/login">Login</a>\n', "a.html"), ["/login"]);
+});
+
+test("record reads an iframe src as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('<iframe src="/login"></iframe>\n', "a.html"), ["/login"]);
+  assert.deepStrictEqual(links('<iframe title="Help" src="/help"></iframe>\n', "a.html"), ["/help"]);
+  assert.deepStrictEqual(links('<iframe src={"/orders"} />\n', "a.tsx"), ["/orders"]);
+  assert.deepStrictEqual(links('<iframe src={url}></iframe>\n', "a.tsx"), []);
+  assert.deepStrictEqual(links('<iframe></iframe>\n', "a.html"), []);
+  assert.deepStrictEqual(links('<a href="/login">Login</a>\n', "a.html"), ["/login"]);
+});
+
+test("record reads parent and top location as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('parent.location = "/login";\n', "nav.ts"), ["/login"]);
+  assert.deepStrictEqual(links('top.location.assign("/orders");\n', "nav.ts"), ["/orders"]);
+  assert.deepStrictEqual(links('self.location.replace("/home");\n', "nav.ts"), ["/home"]);
+  assert.deepStrictEqual(links('parent.location.href = "/inbox";\n', "nav.ts"), ["/inbox"]);
+  assert.deepStrictEqual(links('window.location = "/login";\n', "nav.ts"), ["/login"]);
+  assert.deepStrictEqual(links('other.location = "/x";\n', "nav.ts"), []);
+  assert.deepStrictEqual(links('parent.location = "/users/" + id;\n', "nav.ts"), []);
+});
+
+test("record reads Response.redirect as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('return Response.redirect("/login");\n', "worker.ts"), ["/login"]);
+  assert.deepStrictEqual(links('Response.redirect("https://a.com/docs", 302);\n', "worker.ts"), ["https://a.com/docs"]);
+  assert.deepStrictEqual(links('res.redirect("/x");\n', "app.ts"), []);
+  assert.deepStrictEqual(links('other.Response.redirect("/x");\n', "worker.ts"), []);
+  assert.deepStrictEqual(links('Response.redirect("/users/" + id);\n', "worker.ts"), []);
+});
+
+test("record reads an embed src as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('<embed src="/login">\n', "a.html"), ["/login"]);
+  assert.deepStrictEqual(links('<embed type="text/html" src="/help">\n', "a.html"), ["/help"]);
+  assert.deepStrictEqual(links('<embed src={"/orders"} />\n', "a.tsx"), ["/orders"]);
+  assert.deepStrictEqual(links('<embed src={url}>\n', "a.tsx"), []);
+  assert.deepStrictEqual(links('<embed>\n', "a.html"), []);
+  assert.deepStrictEqual(links('<a href="/login">Login</a>\n', "a.html"), ["/login"]);
+});
+
+test("record reads an object data as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('<object data="/login"></object>\n', "a.html"), ["/login"]);
+  assert.deepStrictEqual(links('<object type="text/html" data="/help"></object>\n', "a.html"), ["/help"]);
+  assert.deepStrictEqual(links('<object data={"/orders"} />\n', "a.tsx"), ["/orders"]);
+  assert.deepStrictEqual(links('<object data={url}></object>\n', "a.tsx"), []);
+  assert.deepStrictEqual(links('<object></object>\n', "a.html"), []);
+  assert.deepStrictEqual(links('<a href="/login">Login</a>\n', "a.html"), ["/login"]);
+});
+
+test("record reads a frame src as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('<frame src="/login">\n', "a.html"), ["/login"]);
+  assert.deepStrictEqual(links('<frame name="main" src="/help">\n', "a.html"), ["/help"]);
+  assert.deepStrictEqual(links('<frame src={"/orders"} />\n', "a.tsx"), ["/orders"]);
+  assert.deepStrictEqual(links('<frame src={url}>\n', "a.tsx"), []);
+  assert.deepStrictEqual(links('<frame>\n', "a.html"), []);
+  assert.deepStrictEqual(links('<a href="/login">Login</a>\n', "a.html"), ["/login"]);
+});
+
 test("record reads Inertia's visit as a link", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('import { router } from "@inertiajs/react";\nrouter.visit("/users");\n', "Users.tsx"), ["/users"]);

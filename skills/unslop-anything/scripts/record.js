@@ -913,6 +913,25 @@ function extract(text, file) {
   // #1767: htmx reads the data- prefixed form too (data-hx-post), which keeps the markup valid HTML;
   // a longer attribute name (x.data-hx-post, x-hx-post) is not htmx's
   each(/(?<![\w:.-])(?:data-)?hx-(?:get|post|put|patch|delete)\s*=\s*(?:(["'`])([^"'`\s{}]+)\1|\{\s*(["'`])([^"'`\s{}]+)\3(?!\s*[+.]))/, (m) => add("link", m[2] ?? m[4], m.index));
+  // <meta http-equiv="refresh" content="0;url=/login"> sends the browser to a page.
+  each(/<meta\b(?:[^<>"']|"[^"]*"|'[^']*')*>/gi, (m) => {
+    if(!/\bhttp-equiv\s*=\s*["']refresh["']/i.test(m[0])) {
+      return;
+    }
+
+    const dest = /\bcontent\s*=\s*["'][^"']*?\burl\s*=\s*([^"'\s;>]+)/i.exec(m[0]);
+    if(dest) {
+      add("link", dest[1], m.index);
+    }
+  });
+  // <iframe src="/login"> loads that page. A bound or concatenated src is not known.
+  each(/<iframe\s(?:[^<>"'{}]|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src\s*=\s*(?:(["'])([^"'\s<>{}]+)\1|\{\s*(["'])([^"'\s{}]+)\3\s*\})/, (m) => add("link", m[2] ?? m[4], m.index));
+  // <embed src="/login"> loads that page. A bound or concatenated src is not known.
+  each(/<embed\s(?:[^<>"'{}]|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src\s*=\s*(?:(["'])([^"'\s<>{}]+)\1|\{\s*(["'])([^"'\s{}]+)\3\s*\})/, (m) => add("link", m[2] ?? m[4], m.index));
+  // <object data="/login"> loads that page. A bound or concatenated data is not known.
+  each(/<object\s(?:[^<>"'{}]|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])data\s*=\s*(?:(["'])([^"'\s<>{}]+)\1|\{\s*(["'])([^"'\s{}]+)\3\s*\})/, (m) => add("link", m[2] ?? m[4], m.index));
+  // <frame src="/login"> loads that page. A bound or concatenated src is not known.
+  each(/<frame\s(?:[^<>"'{}]|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src\s*=\s*(?:(["'])([^"'\s<>{}]+)\1|\{\s*(["'])([^"'\s{}]+)\3\s*\})/, (m) => add("link", m[2] ?? m[4], m.index));
   // <turbo-frame src="/orders"> and <%= turbo_frame_tag "orders", src: orders_path %> load a page; a link names the frame it fills
   if(stack === "web") {
     each(/<turbo-frame\s(?:[^<>"']|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src\s*=\s*(["'])([^"'\s<>{}]+)\1/, (m) => add("link", m[2], m.index));
@@ -966,6 +985,10 @@ function extract(text, file) {
   // Electron opens a page with shell.openExternal("https://...").
   // The string must be the whole URL, so a path built from parts records nothing.
   each(/(?<![\w$])shell\s*\.\s*openExternal\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  // The Fetch API redirects with Response.redirect("/login") or a full URL.
+  // A member call (res.redirect) is Express and stays out, and the path must be
+  // the whole argument, so "/account/" + id records nothing.
+  each(/(?<![\w$.]|\.\s+)Response\s*\.\s*redirect\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
   each(/(?<![\w$.]|\.\s+)(?:navigate|redirect)\s*\(\s*\{\s*(?:to|pathname)\s*:\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   // React Navigation also takes StackActions.push("Order"), navigation.popTo("Cart") and <Link screen="Help">
   if(stack === "js") {
@@ -984,15 +1007,15 @@ function extract(text, file) {
   // the path is new URL's first argument and must be the whole of it, so a variable or
   // "/account/" + id records nothing, and another object's redirect is still not read
   each(/(?<![\w$.])NextResponse\s*\.\s*(?:redirect|rewrite)\s*\(\s*new\s+URL\s*\(\s*["'`](\/[^"'`\s]*)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  each(/(?<![\w$.])(?:(?:window|document)\s*\.\s*)?location\s*\.\s*(?:assign|replace)\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
-  each(/(?<![\w$.])(?:(?:window|document)\s*\.\s*)?location\s*=(?!=)\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  each(/(?<![\w$.])(?:(?:window|document|parent|top|self)\s*\.\s*)?location\s*\.\s*(?:assign|replace)\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  each(/(?<![\w$.])(?:(?:window|document|parent|top|self)\s*\.\s*)?location\s*=(?!=)\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   // Symfony names the page: href="{{ path('order_list') }}", action="{{ url('login') }}#form"
   if(/\.twig$/i.test(file)) {
     each(/(?<![\w:.-])(?:href|action|formaction|(?:data-)?hx-(?:get|post|put|patch|delete))\s*=\s*["']\s*\{\{-?\s*(path|url)\s*\(\s*(["'])([^"'\n]+)\2\s*[,)](?:(?!\}\})[\s\S]){0,300}\}\}([^"'\s{}<>)][^"'\s{}<>]*(?![^"'\s<>]))?/, (m) => add("link", `${m[1]}('${m[3]}')${m[4] ?? ""}`, m.index));
   }
   // in markup the href pattern above already reads it; in a script that one only counts on a JSX tag
   if(stack === "js") {
-    each(/(?<![\w$.]|\.\s+)(?:(?:window|document|globalThis)\s*\.\s*)?location\s*\.\s*href\s*=(?!=)\s*(["'`])([^"'`\s]+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
+    each(/(?<![\w$.]|\.\s+)(?:(?:window|document|globalThis|parent|top|self)\s*\.\s*)?location\s*\.\s*href\s*=(?!=)\s*(["'`])([^"'`\s]+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
   }
   each(/(?<![\w$.])(?:window\.)?history\s*\.\s*(?:pushState|replaceState)\s*\([^,()]+,[^,()]+,\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   each(/(?<![\w$.])window\s*\.\s*open\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
