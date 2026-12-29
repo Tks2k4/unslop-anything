@@ -6567,7 +6567,7 @@ const rules = [
         // report the selector as before for a CSS background declaration.
         for (const rule of styleRules(sheet.text, !!sheet.tagged)) {
           if (sheet.tagged ? !taggedButtonSelector(rule)
-            : !/(?:^|[\s>+~,(])button(?![\w-])|\.(?:[\w-]*[-_])?(?:btn|button|cta)(?!\w)/i.test(rule.prelude)) continue;
+            : !/(?:^|[\s>+~,(])(?:button(?![\w-])|input\[type=["']?(?:submit|button)\b)|\.(?:[\w-]*[-_])?(?:btn|button|cta)(?!\w)/i.test(rule.prelude)) continue;
           for (const [start, end] of rule.ranges || [[rule.start, rule.end]]) {
             const body = sheet.text.slice(start, end);
             for (const piece of matches(/[^;]+/g, body)) {
@@ -6628,13 +6628,14 @@ const rules = [
         const inActionTag = (at) => {
           // as far back as ownerTag reads, so a long onClick handler before the class still has its button
           const winStart = Math.max(0, at - 1000);
-          const before = inline.slice(winStart, at);
-          const owner = [...matches(/<(button|Button|a|Link|NuxtLink|RouterLink|router-link|nuxt-link)(?=[\s/>])/, before)].pop();
+          const win = inline.slice(winStart, at + 1000);
+          const owner = [...matches(/<((?:[\w-]+\.)*(?:[\w-]*(?:[Bb]utton|[Bb]tn|Link|-link|Action)|a)|input)(?=[\s/>])/, win.slice(0, at - winStart))].pop();
           if(!owner) return false;
 
-          const end = jsxTagEnd(inline, winStart + owner.index + 1);
+          const end = jsxTagEnd(win, owner.index + 1);
+          if(owner[1] === "input" && !/\stype\s*=\s*["'](?:submit|button)["']/i.test(win.slice(owner.index, end === -1 ? undefined : end))) return false;
 
-          return end === -1 || end >= at;
+          return end === -1 || end >= at - winStart;
         };
 
         // a double-quoted class list on a button runs past 300 characters with responsive variants

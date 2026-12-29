@@ -521,6 +521,7 @@ const hostile = [
   ["default-accent", "css", ":root { --a: var(--b); --b: var(--a) var(--a) var(--a); }\n" + repeat(".btn{background:var(--a)} ", 300000)],
   ["default-accent", "js", repeat("<button \"bg-indigo-600 ", 300000)],
   ["default-accent", "js", repeat("primary: \"#4f46e", 300000)],
+  ["default-accent", "web", repeat("<input class=\"bg-indigo-600\" ", 300000)],
   ["default-accent", "web", repeat("<meta name=\"theme-color\" content=\"#4f46e", 300000)],
   ["token-sprawl", "css", repeat("border-radius: 1px ", 300000)],
   ["token-sprawl", "css", repeat("@font-face { font-weight: 1; ", 300000)],
@@ -1933,6 +1934,21 @@ test("default-accent reads a button whose long onClick handler comes before its 
   assert.deepStrictEqual(linesFor("default-accent", src, "Delay.tsx"), [src.split("\n").findIndex((l) => l.includes("className")) + 1]);
   // the class of a tag after a closed button is not the button's
   assert.deepStrictEqual(linesFor("default-accent", `<button\n  ${handler}\n>\n  Set\n</button>\n<div className="h-8 bg-[#612BD3]" />\n`, "Delay.tsx"), []);
+});
+
+test("default-accent knows motion buttons, named button components, and submit inputs as buttons", () => {
+  const accent = "rounded-md bg-indigo-600 px-4 text-white";
+  for(const tag of ["motion.button", "motion.a", "Menu.Button", "MenuButton", "SubmitButton", "NavLink", "AlertDialogAction", "UButton", "v-btn", "el-button"]) {
+    assert.deepStrictEqual(linesFor("default-accent", `<${tag} className="${accent}">Save</${tag}>\n`, "Form.tsx"), [1], tag);
+  }
+  assert.deepStrictEqual(linesFor("default-accent", `<form>\n  <input type="submit" value="Save" class="${accent}">\n</form>\n`, "edit.html"), [2]);
+  assert.deepStrictEqual(linesFor("default-accent", `<input class="${accent}" type="button" value="Save">\n`, "edit.html"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", 'input[type="submit"] { background: #4f46e5; }\n', "forms.css"), [1]);
+  for(const tag of ["motion.div", "ButtonGroup", "button-group", "LinkPreview", "Permalink", "section"]) {
+    assert.deepStrictEqual(linesFor("default-accent", `<${tag} className="${accent}">Save</${tag}>\n`, "Form.tsx"), [], tag);
+  }
+  assert.deepStrictEqual(linesFor("default-accent", `<input type="range" class="${accent}">\n<input type="checkbox" class="${accent}">\n`, "edit.html"), []);
+  assert.deepStrictEqual(linesFor("default-accent", 'input[type="checkbox"]:checked { background: #4f46e5; }\n', "forms.css"), []);
 });
 
 test("default-accent reads an accent after a neutral arbitrary color in the same class string", () => {
