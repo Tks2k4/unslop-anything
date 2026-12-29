@@ -5499,7 +5499,7 @@ function bootstrapStripe(tokens) {
 // Whether Tailwind classes draw a box a stripe can sit on: rounded corners, or
 // padding with a background or a shadow.
 function tailwindBox(tokens) {
-  const rounded = tokens.some((t) => /^(?:[\w-]+:)*(?:rounded(?:-(?!none\b)[\w[\].-]+)?|card)$/.test(t));
+  const rounded = tokens.some((t) => /^(?:[\w-]+:)*(?:rounded(?:-(?!(?:none|full)\b)[\w[\].-]+)?|card)$/.test(t));
   const padded = tokens.some((t) => /^(?:[\w-]+:)*p[xytrblse]?-(?:[2-9]|1\d|\[)/.test(t));
   const filled = tokens.some((t) => /^(?:[\w-]+:)*(?:bg-(?!transparent\b|none\b)[\w[\]#/.-]+|shadow(?:-(?!none\b)[\w[\]-]+)?)$/.test(t));
   return rounded || (padded && filled);
@@ -5565,8 +5565,8 @@ function thickHuedSides(decls) {
 // Whether a declaration block draws a box a stripe can sit on: rounded corners, or padding
 // with a background or a shadow.
 function cssCardBox(decls) {
-  const has = (re) => decls.some(([prop, value]) => re.test(prop) && !/^(?:0|0px|none|transparent)$/i.test(value.trim()));
-  return has(/^border-radius$/) || (has(/^padding(?:-|$)/) && has(/^(?:background(?:-color)?|box-shadow|elevation)$/));
+  const has = (re, none = /^(?:0|0px|none|transparent)$/i) => decls.some(([prop, value]) => re.test(prop) && !none.test(value.trim()));
+  return has(/^border-radius$/, /^(?:0|0px|none|full|50%|100%|\d{3,}(?:px)?)$/i) || (has(/^padding(?:-|$)/) && has(/^(?:background(?:-color)?|box-shadow|elevation)$/));
 }
 
 function cssDeclarations(body) {

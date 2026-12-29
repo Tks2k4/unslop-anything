@@ -995,6 +995,29 @@ test("edge-stripe stays quiet on quotes, cells, focus and active states, rails, 
   for (const [src, file] of no) assert.ok(!flags("edge-stripe", src, file), src);
 });
 
+test("edge-stripe leaves a loading spinner alone", () => {
+  for(const [src, file] of [
+    [".loader {\n  border: 16px solid #f3f3f3;\n  border-top: 16px solid #3498db;\n  border-radius: 50%;\n  width: 120px;\n  height: 120px;\n  animation: spin 2s linear infinite;\n}\n", "loader.css"],
+    ["const Loader = styled.div`\n  border: 4px solid #eee;\n  border-top: 4px solid #6366f1;\n  border-radius: 100%;\n  animation: ${spin} 1s linear infinite;\n`;\n", "Loader.tsx"],
+    ['<div style="border: 4px solid #eee; border-top: 4px solid #3498db; border-radius: 50%; width: 32px; height: 32px"></div>', "index.html"],
+    ['<div style={{ border: "4px solid #eee", borderTop: "4px solid #3498db", borderRadius: "50%", width: 32, height: 32 }} />', "Loader.tsx"],
+    ['<div className="h-12 w-12 animate-spin rounded-full border-t-4 border-blue-500" />', "Loader.tsx"],
+    [".loader { @apply h-8 w-8 animate-spin rounded-full border-b-4 border-indigo-600; }\n", "app.css"],
+    ['<Box borderTop="4px solid" borderColor="blue.500" borderRadius="full" boxSize="40px" animation="spin 1s linear infinite" />', "Loader.tsx"],
+  ]) {
+    assert.ok(!flags("edge-stripe", src, file), src);
+  }
+
+  for(const [src, file] of [
+    [".plan { border-top: 4px solid #3498db; border-radius: 50px; }\n", "plan.css"],
+    [".plan { border-left: 4px solid #3498db; border-radius: 999px; padding: 8px 16px; background: #fff; }\n", "plan.css"],
+    ['<div className="rounded-2xl border-t-4 border-blue-500">Pro</div>', "Plan.tsx"],
+    ['<div className="rounded-full border-l-4 border-blue-500 bg-blue-50 px-4">Pro</div>', "Plan.tsx"],
+  ]) {
+    assert.ok(flags("edge-stripe", src, file), src);
+  }
+});
+
 test("narrated-ui reads an escaped apostrophe or one written as an HTML entity", () => {
   const lines = (src, file = "pricing.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "narrated-ui").map((f) => f.line);
   assert.deepStrictEqual(lines("<p>Below, you&apos;ll find our pricing.</p>\n"), [1]);
