@@ -1905,12 +1905,12 @@ function extract(text, file) {
   }
   // React Native: Linking.openURL("https://...") and Expo's WebBrowser.openBrowserAsync("https://...")
   if(js) {
-    each(/(?<![\w$.])(?:Linking\s*\??\.\s*openURL|WebBrowser\s*\??\.\s*openBrowserAsync)\s*\(\s*(["'`])((?:(?!\1)\S)+)\1(?=\s*[,)])/, (m) => {
+    each(/(?<![\w$.])(?:Linking\s*\??\.\s*openURL|WebBrowser\s*\??\.\s*(?:openBrowserAsync|openAuthSessionAsync))\s*\(\s*(["'`])((?:(?!\1)\S)+)\1(?=\s*[,)])/, (m) => {
       if(!inJsOpaque(m.index)) {
         add("link", m[2], m.index);
       }
     });
-    openedByName(each, code, /(?<![\w$.])(?:Linking\s*\??\.\s*openURL|WebBrowser\s*\??\.\s*openBrowserAsync)\s*\(\s*/, (kind, value, at) => {
+    openedByName(each, code, /(?<![\w$.])(?:Linking\s*\??\.\s*openURL|WebBrowser\s*\??\.\s*(?:openBrowserAsync|openAuthSessionAsync))\s*\(\s*/, (kind, value, at) => {
       if(!inJsOpaque(at)) {
         add(kind, value, at);
       }
