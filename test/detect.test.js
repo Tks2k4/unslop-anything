@@ -4854,6 +4854,32 @@ test("img-no-alt leaves an <img> named as an example in a sentence alone", () =>
   assert.deepStrictEqual(lines("el.innerHTML = 'see <img />';\n"), [1]);
 });
 
+test("img-no-alt leaves an <img> that a pattern or a message only names alone", () => {
+  const lines = (src) => scanSource(src, "images.ts", { kind: "web" }).filter((f) => f.rule === "img-no-alt").map((f) => f.line);
+  for(const src of [
+    "html = html.replace(/<img [^>]*src=\"([^\"]+)\"[^>]*>/g, toFigure);\n",
+    "const count = html.split(/<img/g).length - 1;\n",
+    "const found = new RegExp('<img [^>]*src=\"' + name + '\"').test(html);\n",
+    "const fix = 'Add an alt to every `<img>` element.';\n",
+    "throw new Error('No <img> found in ' + file);\n",
+    "const tags = ['<br>', '<hr>', '<img>'];\n",
+    "const hint = \"Width of the <img>, when it is set.\";\n",
+    "const voids = 'Void tags such as <br>, <hr> and <img src>';\n",
+    "warn(`The loader found an \\`<img>\\` tag without a size: ${url}`);\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+
+  for(const src of [
+    "const cell = '<td class=\"icon\"><img></td>';\n",
+    "gallery.append('<img />');\n",
+    "const image = jQuery('<img/>');\n",
+    "const logo = 'Made by <img src=\"/logo.svg\"> in Izmir';\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [1], src);
+  }
+});
+
 test("img-no-alt flags MUI <CardMedia component=\"img\"> without alt (issue #714)", () => {
   const rulesFor = (src) => scanSource(src, "a.tsx").map((f) => f.rule);
   // Flagged: component="img" renders a plain <img>, on one line, across lines, or as {"img"}.

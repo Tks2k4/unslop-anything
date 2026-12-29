@@ -2073,19 +2073,37 @@ function proseExample(code, start, end) {
   return end !== -1 && /[a-z]{2,} \(?$/i.test(code.slice(Math.max(0, start - 40), start)) && /^>\)? [a-z]/i.test(code.slice(end, end + 4));
 }
 
-function quotedStrings(code) {
-  const strings = stringLiterals(code, "js", { skipJsRegex: true })
-    .filter((literal) => literal.closed && code[literal.start] !== "`")
-    .map((literal) => ({ from: literal.start, to: literal.from + literal.contents.length }));
+function scriptLiterals(code) {
+  const regexSpans = new Map();
+  const literals = stringLiterals(code, "js", { skipJsRegex: true, regexSpans })
+    .filter((literal) => literal.closed)
+    .map((literal) => ({ from: literal.start, to: literal.from + literal.contents.length, quote: code[literal.start] }));
+  regexSpans.forEach((to, from) => literals.push({ from, to, quote: "/" }));
+  literals.sort((a, b) => a.from - b.from);
   let next = 0;
 
   return (index) => {
-    while(next < strings.length && strings[next].to < index) {
+    while(next < literals.length && literals[next].to < index) {
       next++;
     }
 
-    return next < strings.length && strings[next].from < index ? strings[next] : null;
+    return next < literals.length && literals[next].from <= index ? literals[next] : null;
   };
+}
+
+function namesTag(code, index, tag, literal) {
+  if(literal.quote === "/" || ownTagAttribute(tag, /\[\^/)) {
+    return true;
+  }
+
+  if(!/^<\w+(?:\s+src(?:\s*=\s*(\\?["'])(?:\.\.\.|…)\1)?)?\s*\/?$/.test(tag)) {
+    return false;
+  }
+
+  const intoPage = /(?:(?:inner|outer)HTML\s*\+?=|(?:\$|\b(?:jQuery|html|append|prepend|before|after|write|insertAdjacentHTML|replaceWith))\([^()]*|\bhtml)\s*$/;
+  return !/>\s*$/.test(code.slice(Math.max(literal.from, index - 40), index)) &&
+    !/^>\s*</.test(code.slice(index + tag.length, index + tag.length + 40)) &&
+    !intoPage.test(code.slice(Math.max(0, literal.from - 80), literal.from));
 }
 
 function operandEnd(code, from) {
@@ -12372,7 +12390,7 @@ const rules = [
       // <input type="image"> is an image submit button and needs alt the same way (#784).
       // next-cloudinary's <CldImage> and react-lazy-load-image-component's <LazyLoadImage> render an <img> too
       const budget = { spent: 0 };
-      let stringAt = null;
+      let literalAt = null;
       const rnFile = /\breact-native\b|\bStyleSheet\.create\b|\bfrom\s+["']expo-image["']/.test(code);
       const named = [...matches(/(\btype\s{1,9})?\{([^{}"';]*)\}\s*from\s*["']([^"'\n]*)["']/, code)].filter((m) => !m[1]);
       const imports = (name, library) => named.some((m) => library.test(m[3]) && m[2].split(",").some((part) => part.trim() === name));
@@ -12411,10 +12429,14 @@ const rules = [
         }
 
         if(stack === "js" && m[0] === "<img" && !/\salt\s*=/.test(tag)) {
-          stringAt ??= quotedStrings(code);
-          const string = stringAt(m.index);
+          literalAt ??= scriptLiterals(code);
+          const literal = literalAt(m.index);
+          if(literal && namesTag(code, m.index, tag, literal)) {
+            continue;
+          }
+
           const template = ownTagAttribute(tag, /`/);
-          const close = template ? m.index + template.index : string && (end === -1 || end > string.to) ? string.to : -1;
+          const close = template ? m.index + template.index : literal && literal.quote !== "`" && (end === -1 || end > literal.to) ? literal.to : -1;
           if(close !== -1) {
             tag = joinedTag(code, m.index, close, budget);
           }
