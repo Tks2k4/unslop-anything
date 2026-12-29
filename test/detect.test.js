@@ -18020,6 +18020,25 @@ test("invented-stat leaves a percentage that is a choice alone", () => {
   }
 });
 
+test("invented-stat leaves the 99+ of a full counter badge alone", () => {
+  const lines = (src, file) => scanSource(src, file).filter((f) => f.rule === "invented-stat").map((f) => f.line);
+  for(const [src, file] of [
+    ['<span v-if="unread > 99">99+</span>\n<span v-else>{{ unread }}</span>\n', "Bell.vue"],
+    ['<span v-if="unread < 100">{{ unread }}</span>\n<span v-else>99+</span>\n', "Bell.vue"],
+    ["{unread > 9 ? <Badge>9+</Badge> : <Badge>{unread}</Badge>}\n", "Bell.tsx"],
+    ["@if ($unread > 99)\n  <span>99+</span>\n@else\n  <span>{{ $unread }}</span>\n@endif\n", "bell.blade.php"],
+    ['if unread > 99 {\n  Text("99+")\n} else {\n  Text("\\(unread)")\n}\n', "Bell.swift"],
+    ['Badge { if (unread >= 1000) Text("999+") else Text(unread.toString()) }\n', "Bell.kt"],
+    ['if (unread > 99) {\n  badge.text = "99+"\n}\n', "Bell.kt"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  assert.deepStrictEqual(lines("<h3>99+</h3>\n<p>Happy clients</p>\n", "Stats.tsx"), [1]);
+  assert.deepStrictEqual(lines("{clients > 99 && <Crown />}\n<h3>50+</h3>\n", "Stats.tsx"), [2]);
+  assert.deepStrictEqual(lines("{width > 990 && <Aside />}\n<h3>99+</h3>\n", "Stats.tsx"), [2]);
+});
+
 test("invented-stat skips a select option whose label repeats its value", () => {
   const lines = (src) => scanSource(src, "constants.js").filter((f) => f.rule === "invented-stat").map((f) => f.line);
   const sizes = 'export const COMPANY_SIZE_OPTIONS = [\n  { value: "500+", label: "500+" },\n  { value: "10k+", label: "10k +" },\n  { label: "10k+", value: "10k+" },\n  { "value": "1M+", "label": "1M+" },\n  { value: "50%", meta: {}, label: "50%" },\n];\n';

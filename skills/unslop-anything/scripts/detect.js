@@ -12796,6 +12796,11 @@ const rules = [
           }
         }
 
+        const full = /(?<![\d.,])(9+)\+/.exec(m[0]);
+        if(full && new RegExp(String.raw`(?:[<>]=?|&[lg]t;=?)\s*(?:${full[1]}|${+full[1] + 1})(?![\d.,])`).test(code.slice(Math.max(0, m.index - 300), m.index))) {
+          continue;
+        }
+
         if(m[2] && /^["']?value/.test(m[0]) && isOptionValue(code, m.index, m[0].slice(m[0].lastIndexOf(m[2], m[0].length - 2) + 1, -1))) {
           continue;
         }
