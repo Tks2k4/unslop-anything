@@ -889,6 +889,31 @@ let line = Path().path(in: box)`, "Parks.swift"), [
   assert.deepStrictEqual(values("shape.path.append(Corner.round)", "Shape.swift"), []);
 });
 
+test("record reads the screens a UIKit app pushes, presents or opens by a segue", () => {
+  assert.deepStrictEqual(values(`final class MenuViewController: UIViewController {
+  func open(_ item: Item) {
+    navigationController?.pushViewController(SettingsViewController(), animated: true)
+    let order = OrderViewController(order: item)
+    order.hidesBottomBarWhenPushed = true
+    navigationController?.pushViewController(order, animated: true)
+    present(UINavigationController(rootViewController: CartViewController(store: store)), animated: true)
+    let sheet = UINavigationController(rootViewController: FilterVC())
+    self.present(sheet, animated: true, completion: nil)
+    show(HelpViewController(), sender: self)
+    performSegue(withIdentifier: "showLogin", sender: self)
+    performSegue(withIdentifier: segue.rawValue, sender: self)
+    let profile = storyboard!.instantiateViewController(withIdentifier: "Profile") as! ProfileViewController
+    navigationController?.pushViewController(profile, animated: true)
+    navigationController?.pushViewController(next, animated: true)
+    present(UIAlertController(title: "Sure?", message: nil, preferredStyle: .alert), animated: true)
+    let unused = DraftViewController()
+    show(Toast("Saved"))
+  }
+}`, "Menu.swift").filter((v) => v.startsWith("link")), [
+    "link CartViewController", "link FilterVC", "link HelpViewController", "link OrderViewController", "link Profile", "link SettingsViewController", "link showLogin",
+  ]);
+});
+
 test("record reads router calls without picking up ordinary push and replace calls (issue #1279)", () => {
   const source = [
     'name.replace("-", "_");',

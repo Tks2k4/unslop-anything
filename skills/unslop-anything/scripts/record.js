@@ -957,10 +957,13 @@ const KEPT_ADDRESS = /^(?:(?:URL|(?:android\.net\.)?Uri\s*\.\s*parse)\s*\(\s*(?:
 
 // openURL(Links.terms), launchUrl(_url) and Linking.openURL(TERMS_URL) open the address the file keeps under that name,
 // or a constant from another file
-function openedByName(each, code, call, add, kept = /(?<![\w$.])([A-Za-z_$][\w$]*)\s*(?::\s*\w+\s*[?!]?\s*)?=\s*(?=["'`A-Za])/, address = (at) => {
-  const found = KEPT_ADDRESS.exec(code.slice(at, at + 600));
-  return found && (found[2] ?? found[3]);
-}) {
+function openedByName(each, code, call, add, options = {}) {
+  const kept = options.kept ?? /(?<![\w$.])([A-Za-z_$][\w$]*)\s*(?::\s*\w+\s*[?!]?\s*)?=\s*(?=["'`A-Za])/;
+  const constant = options.constant ?? OPENED_NAME;
+  const address = options.address ?? ((at) => {
+    const found = KEPT_ADDRESS.exec(code.slice(at, at + 600));
+    return found && (found[2] ?? found[3]);
+  });
   const addresses = new Map();
   each(kept, (m) => {
     const value = address(m.index + m[0].length);
@@ -981,7 +984,7 @@ function openedByName(each, code, call, add, kept = /(?<![\w$.])([A-Za-z_$][\w$]
 
     const word = name?.replace(/\W/g, "\\$&");
     const parameter = values && new RegExp(String.raw`(?<![\w$.])(?:${word}\s*:\s*(?:URL|Uri|[sS]tring)\b(?!\s*[?!]?\s*=)|(?:URL|Uri|String)\s+${word}\s*[,)])|\(\s*${word}\s*\)\s*=>`);
-    if(values ? !parameter.test(code.slice(Math.max(values[0].at, at - 2000), at)) : name && OPENED_NAME.test(name)) {
+    if(values ? !parameter.test(code.slice(Math.max(values[0].at, at - 2000), at)) : name && constant.test(name)) {
       add("link", values?.[0].value ?? name, m.index);
     }
   });
@@ -1256,7 +1259,10 @@ function extract(text, file) {
         add("link", address, m.index);
       }
     });
-    openedByName(each, code, /(?<![\w$])(?!can[LO])(?:launch|_?(?:launch|open|[a-z]\w*(?:Launch|Open))\w*?(?:U[rR][lLiI]|Link|Browser)\w*)\s*\(\s*(?:context\s*,\s*)?(?:Uri\s*\.\s*parse\s*\(\s*)?/, add, /(?<![\w$.])([A-Za-z_]\w*)\s*=>?\s*(?=["']|Uri\b)/, (at) => dartAddress(code, at));
+    openedByName(each, code, /(?<![\w$])(?!can[LO])(?:launch|_?(?:launch|open|[a-z]\w*(?:Launch|Open))\w*?(?:U[rR][lLiI]|Link|Browser)\w*)\s*\(\s*(?:context\s*,\s*)?(?:Uri\s*\.\s*parse\s*\(\s*)?/, add, {
+      kept: /(?<![\w$.])([A-Za-z_]\w*)\s*=>?\s*(?=["']|Uri\b)/,
+      address: (at) => dartAddress(code, at),
+    });
     // showDialog(builder: (_) => const DeleteDialog()); Flutter's own widgets name no screen
     each(/\bshow(?:Adaptive|Cupertino|General)?(?:Dialog|ModalBottomSheet|ModalPopup|BottomSheet)\s*(?:<[^()]{0,80}>\s*)?\((?:[^(){}]|\([^()]*\)){0,300}?\b(?:builder|pageBuilder)\s*:\s*\([^()]*\)\s*(?:=>|\{\s*return\b)\s*(?:const\s+)?([A-Z]\w*)\s*\(/, (m) => {
       if(!/^(?:(?:Alert|Simple|CupertinoAlert)?Dialog|CupertinoActionSheet|Scaffold|SafeArea|Material|Theme|\w*Builder|(?:Will)?PopScope|\w*Provider|ProviderScope|Consumer|Column|Row|Stack|Center|Align|Padding|Container|SizedBox|Wrap|ListView|DraggableScrollableSheet|FractionallySizedBox|SingleChildScrollView|GestureDetector|InkWell|Card|ClipRRect|BackdropFilter|AnimatedPadding|AnimatedContainer|DecoratedBox|ConstrainedBox|Intrinsic\w+|Form|Text)$/.test(m[1])) {
@@ -1561,6 +1567,20 @@ function extract(text, file) {
         each(/(?<!\w)\w*[pP]ath\s*\.\s*append\s*\(\s*((?:[A-Z]\w*)?\.[a-z]\w*)\s*(?=[(,)])/, (m) => add("link", m[1], m.index));
       }
 
+      // pushViewController(CartViewController(), animated: true), present(cart, animated: true) and performSegue(withIdentifier: "showCart", sender: self)
+      const controller = (at) => {
+        const found = /^(?:UI(?:Navigation|Hosting)Controller\s*\(\s*root(?:ViewController|View)\s*:\s*)?(?!(?:AV|CN|EK|GK|MF|MP|PH|PK|QL|SF|SK|UI|VN)[A-Z])([A-Z]\w*)\s*\(/.exec(code.slice(at, at + 300));
+        return found?.[1];
+      };
+      const showing = /\b(?:pushViewController\s*\(|(?<!func\s+)(?:present|show|showDetailViewController)\s*\((?=(?:[^()"]|"[^"\n]*"|\((?:[^()"]|"[^"\n]*"|\([^()]*\))*\)){0,300}?,\s*(?:animated|sender)\s*:))\s*/;
+      each(showing, (m) => {
+        const name = controller(m.index + m[0].length);
+        if(name) {
+          add("link", name, m.index);
+        }
+      });
+      openedByName(each, code, showing, add, { kept: /(?<![\w.])([A-Za-z_]\w*)\s*=\s*(?=[A-Z])/, address: controller, constant: /^$/ });
+      each(/\b(?:performSegue|instantiateViewController)\s*\(\s*(?:withIdentifier|identifier)\s*:\s*"([^"\\\n]+)"/, (m) => add("link", m[1], m.index));
       each(/(?<![\w$.])openWindow\s*\(\s*id\s*:\s*"([^"\\\n]+)"/, (m) => add("link", m[1], m.index));
       each(/(?<![\w$.])openWindow\s*\((?:\s*id\s*:[^,()]+,)?\s*value\s*:\s*([A-Z]\w*\.[a-z]\w*)/, (m) => add("link", m[1], m.index));
       // .onTapGesture(count: 2, perform: like) names its action, as .onDelete does
