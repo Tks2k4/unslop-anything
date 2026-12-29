@@ -1203,7 +1203,7 @@ function extract(text, file) {
     const f = /(?:^|\s)(?:(?:v-bind:|:)?name|\[(?:attr\.)?name\])\s*=\s*(?:\{?\s*["'`]([^"'`]+)["'`]|"\s*'([^']+)'\s*"|'\s*"([^"]+)"\s*')/.exec(tag.top);
     if(f) add("field", f[1] ?? f[2] ?? f[3], m.index);
   });
-  each(/(?<![\w-])(?:formControlName|v-model(?::[\w-]+)?(?:\.[\w]+)*|\[\(ngModel\)\]|bind:value|bind:checked|bind:group)\s*=\s*\{?\s*["'`]?((?:[\w$.[\]]|(?<=\[)(?:'[^'"\n]*'|"[^'"\n]*")(?=\]))+)/, (m) => add("field", m[1], m.index));
+  each(/(?<![\w-])(?:formControlName|v-model(?::[\w-]+)?(?:\.[\w]+)*|bind:value|bind:checked|bind:group)\s*=\s*\{?\s*["'`]?((?:[\w$.[\]]|(?<=\[)(?:'[^'"\n]*'|"[^'"\n]*")(?=\]))+)/, (m) => add("field", m[1], m.index));
   each(/(?<![\w-])\[formControlName\]\s*=\s*(?:"\s*'([^'\s{}]+)'\s*"|'\s*"([^"\s{}]+)"\s*')/, (m) => add("field", m[1] ?? m[2], m.index));
   // Livewire's wire:model.live="email" and Alpine's x-model="open" bind a field the same way
   if(stack === "web") {
@@ -1239,7 +1239,7 @@ function extract(text, file) {
     });
   }
   // a standalone control has no name, so the bound expression is what must stay
-  each(/(?<![\w-])\[formControl\]\s*=\s*(?:"([^"]+)"|'([^']+)')/, (m) => add("field", m[1] ?? m[2], m.index));
+  each(/(?<![\w-])\[(?:formControl|formField|ngModel|\((?:checked|ngModel|value)\))\]\s*=\s*(?:"([^"]+)"|'([^']+)'|([\w$.]+))/, (m) => add("field", (m[1] ?? m[2] ?? m[3]).trim().replace(/\(\)$/, ""), m.index));
   // the name can be cast: register("email" as const)
   each(/\bregister\(\s*["'`]([^"'`]+)["'`](?=\s*(?:as\s+[\w$.]+(?:<[^<>()]*>)?\s*)?[,)])/, (m) => add("field", m[1], m.index));
   // react-hook-form's hooks: useController({ name: "email", control }) and useFieldArray({ control, name: "items" })

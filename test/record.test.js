@@ -1201,6 +1201,19 @@ test("record reads an Angular field bound with [formControl]", () => {
   assert.deepStrictEqual(values(src, "search.component.html"), ["field city", "field form.controls['email']", "field phone", "field search"]);
 });
 
+test("record reads an Angular field bound to a signal form, a one-way ngModel or a two-way value", () => {
+  assert.deepStrictEqual(values(`<input type="email" [formField]="loginForm.email">
+<input [formField]="address().street">
+<input [ngModel]="query()" (ngModelChange)="query.set($event)">
+<input [(ngModel)]="user().name">
+<input [(ngModel)]=city>
+<mat-select [(value)]="plan"></mat-select>
+<mat-checkbox [(checked)]="isOn">On</mat-checkbox>
+<app-panel [value]="total" [(open)]="isOpen" [formFieldState]="state"></app-panel>`, "login.component.html"), [
+    "field address().street", "field city", "field isOn", "field loginForm.email", "field plan", "field query", "field user().name", "handler (ngModelChange) query.set",
+  ]);
+});
+
 test("record reads the page a Turbo frame loads", () => {
   assert.deepStrictEqual(values(`<turbo-frame id="orders" src="/orders" loading="lazy"></turbo-frame>
 <div data-turbo-frame="modal"></div>`, "orders.html"), ["id orders", "link /orders", "link turbo-frame modal"]);
