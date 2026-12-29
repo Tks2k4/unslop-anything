@@ -1025,6 +1025,9 @@ function openedByName(each, code, call, add, options = {}) {
 
 // the parameters of a Kotlin lambda: { checked -> vm.set(checked) }, { view, on: Boolean -> ... }
 const KOTLIN_PARAMS = /^\s*(?:[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?(?:,\s*[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?)*)?->/;
+const SVG_DEFINITION = /^(?:(?:[lL]inear|[rR]adial)Gradient|[cC]lipPath|mask|filter|pattern|marker)$/;
+const SVG_SHAPE = /^(?:svg|g|path|rect|circle|ellipse|line|poly(?:gon|line)|text|tspan|use|image)$/;
+const EXPORTED_ID = /^(?:Artboard|Bitmap|Combined-Shape|Ellipse|Fill|Frame|Group|Layer|Line|Oval|Page|Path|Polygon|Rectangle|Shape|Star|Stroke|Triangle|Union|Vector)(?:[ _-]\d+)?(?:[ _-]Copy(?:[ _-]\d+)?)?$/;
 const SWIFT_PARAMS = /^\s*(?:(?:@[A-Z]\w*|\[[^\]]*\])\s*)*(?:\([^()]*\)|[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)?\s*(?:->\s*[\w.?]+\s*)?\bin\s+/;
 
 const callsTo = (names) => names.map((name) => name.replace(/\$/g, "\\$&").replace(/\(\)/g, "\\s*\\(\\s*\\)").split(".").join("\\s*\\.\\s*")).join("|");
@@ -1837,7 +1840,12 @@ function extract(text, file) {
   }
 
   if (stack === "web" || stack === "js") {
-    each(/(?<![\w:.-])id\s*=\s*(?:(["'`])([^"'`\s{}$]+)\1|\{\s*(["'`])([^"'`\s{}$]+)\3\s*\})/, (m) => add("id", m[2] ?? m[4], m.index));
+    each(/(?<![\w:.-])id\s*=\s*(?:(["'`])([^"'`\s{}$]+)\1|\{\s*(["'`])([^"'`\s{}$]+)\3\s*\})/, (m) => {
+      const tag = /<([A-Za-z][\w.:-]*)\s(?:[^<>]|=>)*$/.exec(code.slice(Math.max(0, m.index - 600), m.index))?.[1] ?? "path";
+      if(!SVG_DEFINITION.test(tag) && !(SVG_SHAPE.test(tag) && EXPORTED_ID.test(m[2] ?? m[4]))) {
+        add("id", m[2] ?? m[4], m.index);
+      }
+    });
     each(/(?<![\w:.-])(?:(?:v-bind:|:)id|\[(?:attr\.)?id\])\s*=\s*(?:"\s*'([^'\s{}$]+)'\s*"|'\s*"([^"\s{}$]+)"\s*')/, (m) => add("id", m[1] ?? m[2], m.index));
   }
 

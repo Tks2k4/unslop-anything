@@ -2506,6 +2506,18 @@ Button(onClick = { vm.save() }) { Text("Save") }`;
   ]);
 });
 
+test("record leaves the ids inside an SVG drawing out", () => {
+  assert.deepStrictEqual(values(`<svg id="Layer_1" viewBox="0 0 8 8">
+  <defs><linearGradient id="paint0_linear_1_2" x1="0"><stop offset="0" /></linearGradient><clipPath id="clip0_1_2"><path d="M0 0" /></clipPath></defs>
+  <mask id="mask0"><rect id="Rectangle_12" width="8" /></mask><filter id="blur" />
+  <g id="Group-28-Copy-5" clip-path="url(#clip0_1_2)"><path id="Path_33" d="M0 0" /></g>
+  <symbol id="icon-cart"><path d="M0 0" /></symbol>
+  <path id="tr-34" class="province" d="M0 0" />
+</svg>
+<section id="Group"><h2 id="mask">Masks</h2></section>`, "map.html"), ["id Group", "id icon-cart", "id mask", "id tr-34"]);
+  assert.deepStrictEqual(values('<Svg><Defs><LinearGradient id="fade"><Stop offset="0" /></LinearGradient></Defs><G id="wheel" /></Svg>', "Wheel.tsx"), ["id wheel"]);
+});
+
 test("record reads the menu, refresh and keyboard listeners of an Android view", () => {
   assert.deepStrictEqual(values(`toolbar.setNavigationOnClickListener { finish() }
 toolbar.setOnMenuItemClickListener { item: MenuItem -> viewModel.open(item) }
