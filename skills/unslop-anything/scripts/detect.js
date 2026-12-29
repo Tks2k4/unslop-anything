@@ -3253,7 +3253,7 @@ function motionLoops(code, file) {
     }
 
     const skeleton = /skeleton|(?<![\w-])(?:tw-)?bg-(?:gray|slate|zinc|neutral|stone|muted|accent)\b|(?<![\w-])role\s*=\s*["']status["']|(?<![\w-])aria-busy\s*=\s*(?:["']true["']|\{\s*true\s*\})/i.test(tag);
-    if(skeleton || /(?:^|[\\/])skeleton\.[\w.]+$/i.test(file || "")) {
+    if(skeleton || smallRoundDot(tag) && /\bdelay\s*:/.test(tag) || /(?:^|[\\/])skeleton\.[\w.]+$/i.test(file || "")) {
       continue;
     }
 
@@ -3494,6 +3494,7 @@ function skeletonCallArgs(code, call) {
 // in older versions) and says "skeleton" in its tag, its data-slot or its file name instead.
 // `call` is the cn(...) / clsx(...) call that holds the string, if any (tailwindCallScopes).
 function isSkeletonPulse(code, m, file, call) {
+  if(typingDot(code, m)) return true;
   // An arbitrary value that starts with the pulse keyframe (animate-[pulse_2s_infinite]) is the
   // same pulse as animate-pulse (#1202).
   if (!/(?<![\w/-])(?:tw-)?animate-(?:pulse\b|\[pulse[_\]])/.test(m[0])) return false;
@@ -3588,6 +3589,33 @@ function pulsesLoadingText(code, index) {
   const shown = text.replace(/&hellip;/gi, (ent) => (ent === "&hellip;" ? ent : " ".repeat(ent.length)));
 
   return /\b(?:Loading|Saving|Uploading|Processing|Generating|Thinking|Connecting|Syncing|Searching)\b[^<>{}"'`\n]{0,40}?(?:\.{3}|…|&hellip;|&#8230;|&#[xX]2026;)/i.test(shown);
+}
+
+function smallRoundDot(text) {
+  return /(?<![\w-])(?:tw-)?rounded-full(?![\w-])/.test(text)
+    && /(?<![\w-])(?:tw-)?(?:size|h)-(?:0\.5|1|1\.5|2|2\.5|3|\[(?:\d|1[0-2])px\])(?![\w./-])/.test(text)
+    && !/(?<![\w-])absolute(?![\w-])/.test(text);
+}
+
+function typingDot(code, m) {
+  const moves = /(?<![\w:-])(?:motion-safe:)?!?(?:tw-)?animate-(?:bounce|pulse)(?![\w-])/;
+  if(!moves.test(m[0]) || !smallRoundDot(m[0])) {
+    return false;
+  }
+
+  const delay = /animation-?delay\s*:|(?<![\w-])delay-[\d[]/i;
+  if(delay.test(ownerTag(code, m.index, true) ?? "")) {
+    return true;
+  }
+
+  const bare = (classes) => classes.split(/\s+/).filter((c) => c && !delay.test(c)).sort().join(" ");
+  const own = bare(m[0].slice(1, -1));
+  const from = Math.max(0, m.index - 400);
+  const near = code.slice(from, m.index + m[0].length + 400);
+
+  return [...near.matchAll(/(?<![\w-])class(?:Name)?=["']([^"'\n]*)["']/g)].some((dot) => {
+    return bare(dot[1]) === own && delay.test(ownerTag(code, from + dot.index, true) ?? "");
+  });
 }
 
 function childrenOf(code, index) {

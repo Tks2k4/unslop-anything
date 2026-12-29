@@ -16048,6 +16048,26 @@ test("decorative-pulse and reduced-motion read aria-busy as each framework write
   assert.deepStrictEqual(rules(`<div role="status">\n  ${live} All systems normal\n</div>\n`), dot);
 });
 
+test("decorative-pulse and reduced-motion leave typing dots that move one after another alone", () => {
+  const rules = (src, file = "a.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule).filter((r) => r === "decorative-pulse" || r === "reduced-motion");
+  const dot = (rest = "", attrs = "") => `  <span className="size-2 animate-bounce rounded-full bg-blue-400${rest}"${attrs} />\n`;
+  assert.deepStrictEqual(rules(`<div className="flex gap-1">\n${dot(" [animation-delay:-0.3s]")}${dot(" [animation-delay:-0.15s]")}${dot()}</div>\n`), []);
+  assert.deepStrictEqual(rules(`<div className="flex gap-1">\n${dot()}${dot("", ' style={{ animationDelay: "0.1s" }}')}${dot("", ' style={{ animationDelay: "0.2s" }}')}</div>\n`), []);
+  assert.deepStrictEqual(rules('{[0, 1, 2].map((i) => (\n  <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-400" style={{ animationDelay: `${i * 0.2}s` }} />\n))}\n'), []);
+  assert.deepStrictEqual(rules('<i class="h-[6px] w-[6px] animate-bounce rounded-full bg-blue-400" style="animation-delay: 150ms"></i>\n', "a.html"), []);
+  assert.deepStrictEqual(rules('{[0, 1, 2].map((i) => (\n  <motion.span key={i} className="size-2 rounded-full bg-blue-400" animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, delay: i * 0.15 }} />\n))}\n'), []);
+
+  const found = ["decorative-pulse", "reduced-motion"];
+  assert.deepStrictEqual(rules(dot()), found);
+  assert.deepStrictEqual(rules(dot() + dot()), ["decorative-pulse", "decorative-pulse", "reduced-motion"]);
+  assert.deepStrictEqual(rules('<span className="animate-bounce rounded-full px-2 [animation-delay:150ms]">New</span>\n'), found);
+  assert.deepStrictEqual(rules('<div className="size-72 animate-pulse rounded-full bg-purple-500 blur-3xl" style={{ animationDelay: "1s" }} />\n'), found);
+  assert.deepStrictEqual(rules('<span className="absolute size-1 animate-pulse rounded-full bg-blue-300" style={{ animationDelay: "1s" }} />\n'), found);
+  assert.deepStrictEqual(rules('<span className="size-2 animate-ping rounded-full bg-blue-400" style={{ animationDelay: "1s" }} />\n'), found);
+  assert.deepStrictEqual(rules('<motion.i className="absolute size-1 rounded-full" animate={{ y: [0, -30, 0] }} transition={{ repeat: Infinity, delay: i }} />\n'), ["decorative-pulse"]);
+  assert.deepStrictEqual(rules('<motion.i className="size-2 rounded-full" animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity }} />\n'), ["decorative-pulse"]);
+});
+
 test("decorative-pulse and reduced-motion leave a pulse on a wrapper around gray bars alone", () => {
   const rules = (src, file = "a.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule).filter((r) => r === "decorative-pulse" || r === "reduced-motion");
   const bars = '<div class="size-10 rounded-full bg-gray-200"></div>\n  <div class="flex-1 space-y-6 py-1">\n    <div class="h-2 rounded bg-gray-200"></div>\n  </div>\n';
