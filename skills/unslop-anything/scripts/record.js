@@ -752,11 +752,12 @@ function objectLinkValue(value) {
   return first != null && others.every((value) => value === first) ? first : null;
 }
 
-const PICKED = /(^|\?\??|\|\||:)[\s(]*(?:(["'`])([^"'`\s{}\\]+)\2|([A-Za-z_$][\w$.]*)\s*\(\s*(["'`])([^"'`\s{}\\]+)\5((?:\s*,(?:[^()]|\([^()]*\))*)?)\s*\))\s*(?:as\s+[\w$.]+\s*)?(?=[\s)]*(?:$|as\s|\?\?|\|\||:))/g;
+const CONSTANT = String.raw`(?!(?:Astro|URL|import|window)\b)(?:(?:[\w$]+\.)*[A-Z][A-Z\d_]+(?:\.[\w$]+)*|[A-Z][\w$]*(?:\.[\w$]+)+|[\w$]*(?:[cC]onfig|[cC]onstants|[lL]inks|[pP]aths|[rR]outes|[uU]rls)(?:\.[\w$]+)+)(?![\w$])(?:\s*\((?:[^()"'\x60]|\([^()]*\))*\))?`;
+const PICKED = new RegExp(String.raw`(^|\?\??|\|\||:)[\s(]*(?:(["'\x60])([^"'\x60\s{}\\]+)\2|([A-Za-z_$][\w$.]*)\s*\(\s*(["'\x60])([^"'\x60\s{}\\]+)\5((?:\s*,(?:[^()]|\([^()]*\))*)?)\s*\)|(${CONSTANT}))\s*(?:as\s+[\w$.]+\s*)?(?=[\s)]*(?:$|as\s|\?\?|\|\||:))`, "g");
 
-function pickedDestinations(value) {
+function pickedDestinations(value, isRaw = false) {
   const found = [];
-  if(value.length > 1000 || !/[?|(]/.test(value) || /\)\s*\+|(?<!\|)\|(?!\|)/.test(value)) {
+  if(value.length > 1000 || /\)\s*\+|(?<!\|)\|(?!\|)/.test(value)) {
     return found;
   }
 
@@ -767,10 +768,10 @@ function pickedDestinations(value) {
       before = left.replace(/\([^()]*\)|\[[^[\]]*\]|\{[^{}]*\}/g, "0");
     }
 
-    const isRead = m[1] === "" && (m[3] || /^(?:route|url)$/.test(m[4]));
+    const isRead = m[1] === "" && (m[3] || /^(?:route|url)$/.test(m[4]) || (isRaw && m[8]));
     if(!isRead && m[3] !== "#" && !/[[{]|[\w$)\]]\s*\(/.test(before)) {
       const page = /^\s*,\s*(["'`])([^"'`\s{}\\]+)\1/.exec(m[7])?.[2];
-      found.push(m[3] ?? (/^(?:[/#]|[a-z][\w+.-]*:)/i.test(m[6]) ? m[6] : `${m[4]}('${page ? `${m[6]}', '${page}` : m[6]}')`));
+      found.push(m[3] ?? m[8]?.replace(/\s*\([\s\S]*$/, "") ?? (/^(?:[/#]|[a-z][\w+.-]*:)/i.test(m[6]) ? m[6] : `${m[4]}('${page ? `${m[6]}', '${page}` : m[6]}')`));
     }
   }
 
@@ -1072,7 +1073,7 @@ function extract(text, file) {
     each(/(?<![\w:.-])field\s*=\s*\{\s*@?[a-z_][\w.]*\[\s*:([a-z_]\w*[?!]?)\s*\]\s*\}/, (m) => add("field", m[1], m.index));
   }
   each(/(?<![\w:-])\[(?:routerLink|(?:attr\.)?href)\]\s*=\s*(?:"([^"]+)"|'([^']+)')/, (m) => {
-    for(const url of pickedDestinations(m[1] ?? m[2])) {
+    for(const url of pickedDestinations(m[1] ?? m[2], m[0].startsWith("[routerLink"))) {
       add("link", url, m.index);
     }
   });
@@ -1635,11 +1636,11 @@ function extract(text, file) {
     }
   }
 
-  const readLinkExpression = (from, to, index) => {
+  const readLinkExpression = (from, to, index, isRaw) => {
     linkExpressions.push([from, to]);
     const expression = markup.slice(from, to);
     add("link", objectLinkValue(expression.replace(/^\s*\$?localePath\s*\(([\s\S]*)\)\s*$/, "$1")), index);
-    for(const url of pickedDestinations(expression)) {
+    for(const url of pickedDestinations(expression, isRaw)) {
       add("link", url, index);
     }
   };
@@ -1799,7 +1800,7 @@ function extract(text, file) {
             noClose[q] = Math.min(noClose[q] ?? Infinity, j);
             break;
           }
-          if (boundLink) readLinkExpression(j + 1, close, nameStart);
+          if (boundLink) readLinkExpression(j + 1, close, nameStart, true);
           i = close + 1;
           continue;
         }
@@ -1867,7 +1868,7 @@ function extract(text, file) {
 
   // <Route path="..."> and React Navigation's <Stack.Screen name="..."> for any navigator (issue #1632)
   const tagRoutes = (re, prop) => {
-    const value = new RegExp(String.raw`(?:^|\s)${prop}\s*=\s*\{?\s*["'\x60]([^"'\x60]*)["'\x60]`);
+    const value = new RegExp(String.raw`(?:^|\s)${prop}\s*=\s*(?:\{?\s*["'\x60]([^"'\x60]*)["'\x60]|\{\s*(${CONSTANT})\s*\})`);
     let unclosed = false;
     let end = -1;
     each(re, (m) => {
@@ -1880,7 +1881,7 @@ function extract(text, file) {
 
       end = tag.end;
       const p = value.exec(tag.top);
-      if(p) add("route", p[1], m.index);
+      if(p) add("route", p[1] ?? p[2], m.index);
     }, markup);
   };
   // TanStack Router: export const Route = createFileRoute("/posts/$postId")({ ... })
@@ -1913,6 +1914,16 @@ function extract(text, file) {
     if (!inPathExpression(m.index) && !inJsOpaque(m.index)) add("route", m[1], m.index);
   }, markup);
   if(stack === "js" || stack === "web") {
+    each(new RegExp(String.raw`(?<![\w$.-])path\s*:\s*(${CONSTANT})(?=\s*,\s*(?:children|[cC]omponent|element|lazy|load\w*|name|redirect\w*|title)\s*[:,}])`), (m) => {
+      if(!inJsOpaque(m.index)) {
+        add("route", m[1], m.index);
+      }
+    }, markup);
+    each(new RegExp(String.raw`(?<![\w$.-])(?:href|to|routerLink|url|link)\s*:\s*(${CONSTANT})(?=\s*[,}])`), (m) => {
+      if(!inJsOpaque(m.index) && isMenuEntry(markup, m.index)) {
+        add("link", m[1].replace(/\s*\([\s\S]*$/, ""), m.index);
+      }
+    }, markup);
     const inDestination = linkExpressionReader();
     each(/(?<![\w$.-])(href|to|routerLink|url|link)\s*:\s*(\[\s*)?(["'`])([^"'`\s]+)\3(?!\s*[+.|])/, (m) => {
       const [, key, list, , url] = m;

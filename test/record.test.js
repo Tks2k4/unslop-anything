@@ -345,6 +345,28 @@ const c = <a href={getUrl(item)}>Item</a>;`, "Nav.tsx"), ["link /docs", "link /p
   assert.deepStrictEqual(values('<a href={getRelativeLocaleUrl("es", "about")}>Sobre</a>', "Nav.astro"), ["link getRelativeLocaleUrl('es', 'about')"]);
 });
 
+test("record reads a destination named by a constant", () => {
+  assert.deepStrictEqual(values(`const links = [
+  { name: "Orders", to: paths.orders.getHref(), icon: Box },
+  { name: "Help", href: HELP_URL },
+];
+const a = <a href={CHECKOUT_URL}>Buy</a>;
+const b = <a href={siteConfig.links.github}>GitHub</a>;
+const c = <Link to={AppRoutes.Home}>Home</Link>;
+const d = <Link to={user ? ROUTES.ACCOUNT : ROUTES.LOGIN}>Me</Link>;
+const e = links.map((link) => <Link to={link.to}>{link.name}</Link>);
+const f = <a href={href}>{item.name}</a>;
+interface Item { href: URL; to: Route.Path }`, "Nav.tsx"), [
+    "link AppRoutes.Home", "link CHECKOUT_URL", "link HELP_URL", "link ROUTES.ACCOUNT", "link ROUTES.LOGIN", "link paths.orders.getHref", "link siteConfig.links.github",
+  ]);
+  assert.deepStrictEqual(values(`<a href={LINKS.docs}>Docs</a><a href={post.url}>{post.title}</a><a href={Astro.props.href}>Go</a>`, "Nav.astro"), ["link LINKS.docs"]);
+  assert.deepStrictEqual(values(`<a [href]="links.GITHUB">GitHub</a><a [href]="item.url">Item</a><a [routerLink]="PAGES.DOCS">Docs</a>`, "nav.component.html"), ["link PAGES.DOCS", "link links.GITHUB"]);
+  assert.deepStrictEqual(values(`const routes = [{ path: PAGES.DOCS, component: Docs }, { path: file, component: File }];
+const tree = <Route path={ROUTES.HOME} element={<Home />} />;
+const stack = <Stack.Screen name={SCREENS.CART} component={Cart} />;
+cookies.set("id", id, { path: COOKIE_PATH });`, "App.tsx"), ["route PAGES.DOCS", "route ROUTES.HOME", "route SCREENS.CART"]);
+});
+
 test("record finds real nested JSX links, not examples written in strings", () => {
   assert.deepStrictEqual(
     values(`const example = '<Link to={{ path: "/example" }} />';
