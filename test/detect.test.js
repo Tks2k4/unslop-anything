@@ -8787,6 +8787,31 @@ test("hover-scale ignores hover:-translate-y-0, which moves by zero (issue #322)
   }
 });
 
+test("hover-scale leaves an element that stays centered on hover alone", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "hover-scale").map((f) => f.line);
+  for(const cls of ["-translate-y-1/2 hover:-translate-y-1/2", "group-hover:-translate-y-1/2", "hover:translate-y-[-50%]", "hover:-translate-y-[50%]"]) {
+    assert.deepStrictEqual(lines(`<button className="absolute top-1/2 ${cls}">x</button>\n`, "a.tsx"), [], cls);
+  }
+
+  assert.deepStrictEqual(lines('<button className="hover:-translate-y-1/2">x</button>\n', "a.tsx"), [1]);
+  assert.deepStrictEqual(lines('<button className="top-1/2">x</button>\n<button className="hover:-translate-y-1/2">x</button>\n', "a.tsx"), [2]);
+
+  for(const decl of ["transform: translateY(-50%) translateX(4px)", "transform: translate(-50%, -50%) rotate(90deg)", "transform: translate3d(0, -100%, 0)", "translate: 0 -50%"]) {
+    assert.deepStrictEqual(lines(`.arrow:hover { ${decl}; }\n`, "a.css"), [], decl);
+  }
+
+  assert.deepStrictEqual(lines('<motion.div whileHover={{ y: "-50%" }} />\n', "a.tsx"), []);
+  assert.deepStrictEqual(lines('<Box _hover={{ transform: "translateY(-50%) rotate(90deg)" }} />\n', "a.tsx"), []);
+
+  for(const decl of ["transform: translateY(-50%) scale(1.1)", "transform: translate(-50%, -4px)", "transform: translateY(-5%)", "transform: translateY(-50px)", "translate: 0 -4%"]) {
+    assert.deepStrictEqual(lines(`.card:hover { ${decl}; }\n`, "a.css"), [1], decl);
+  }
+
+  assert.deepStrictEqual(lines('<button className="-translate-y-1/2 hover:-translate-y-1">x</button>\n', "a.tsx"), [1]);
+  assert.deepStrictEqual(lines('<button className="hover:-translate-y-[5%]">x</button>\n', "a.tsx"), [1]);
+  assert.deepStrictEqual(lines('<motion.div whileHover={{ y: "-5%" }} />\n', "a.tsx"), [1]);
+});
+
 test("hover-scale flags standalone CSS scale at 1.02 and above, not neutral, shrinking, or similarly named properties", () => {
   const rulesFor = (src) => scanSource(src, "a.css", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor(".card:hover { scale: 1.02; }\n"), ["hover-scale"]);
