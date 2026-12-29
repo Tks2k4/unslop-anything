@@ -10460,7 +10460,7 @@ const rules = [
       const callState = { next: 0 };
       // Whether `around` (the text a removal is judged by) still has a focus style besides every removal token in it.
       // It does not depend on which string of `around` matched, so it is kept per call and per tag.
-      const keepsFocusStyle = (around) => around.split(/[\s"'`]+/).some((name) => {
+      const drawnBy = (around, variant) => around.split(/[\s"'`]+/).some((name) => {
         // The removal token itself, with any variants (`focus:outline-none`,
         // Tailwind v4's `focus-visible:outline-hidden`), must not count as the
         // replacement focus style it is missing. Non-token boundaries keep
@@ -10478,8 +10478,32 @@ const rules = [
           return false;
         }
 
-        return /\bfocus(?:-visible)?(?:\/[\w-]+)?:|\bfocus-within:|(?<!not\():focus(?:-visible|-within)?(?![\w-])\S*\]|data-\[(?:highlighted|selected|focus|focused|state=)|data-(?:highlighted|selected):|data-(?:open|closed):animate-|aria-selected:/.test(name);
+        return variant.test(name);
       });
+      const focusVariant = /\bfocus(?:-visible)?(?:\/[\w-]+)?:|\bfocus-within:|(?<!not\():focus(?:-visible|-within)?(?![\w-])\S*\]|data-\[(?:highlighted|selected|focus|focused|state=)|data-(?:highlighted|selected):|data-(?:open|closed):animate-|aria-selected:/;
+      const keepsFocusStyle = (around) => drawnBy(around, focusVariant);
+      const innerFocusVariant = /(?:^|:)(?:focus-within|has-focus(?:-visible|-within)?|has-\[[^\]]*:focus[^\]]*\]|data-\[?focus-within[^:]*):/;
+      const fieldTag = (tag) =>
+        /^<(?:[\w-]*[.-])*(?:\w*(?:input|textarea|text-?field|select|combobox|search|editor|autocomplete))(?![\w.:-])/i.test(tag) ||
+        /(?<![\w-])(?:contenteditable(?![\w-])|role\s*=\s*["'](?:textbox|combobox|searchbox)["'])/i.test(tag) ||
+        /(?<![\w-])(?:before|after):(?:absolute|inset-0)(?![\w-])/.test(tag);
+      let enclosing;
+      const wrapperDraws = (index, tag) => {
+        if(!fieldTag(tag)) {
+          return false;
+        }
+
+        enclosing ??= enclosingElementTracker(code);
+        let entry = enclosing(index);
+        for(let up = 0; entry && up < 4; up++, entry = entry.parent) {
+          entry.drawsInnerFocus ??= drawnBy(entry.tag, innerFocusVariant);
+          if(entry.drawsInnerFocus) {
+            return true;
+          }
+        }
+
+        return false;
+      };
       const pointerVariant = /(?:^|:)(?:(?:(?:group|peer)-)?(?:hover|active)(?:\/[\w-]+)?|\[&:(?:hover|active)\]):/;
       const partVariant = /(?:^|:)(?:\*\*?:data-\[slot=[^\]]*\]|\[&\S*\.recharts-[^\]]*\]):/;
       const keepsOwnRing = (classes) => classes.split(/[\s"'`]+/)
@@ -10537,7 +10561,10 @@ const rules = [
             kept = keepsFocusStyle(code.slice(Math.max(0, m.index - 400), m.index + m[0].length + 400));
           }
         }
-        if (!kept && !keepsOwnRing(m[0]) && !scriptFocusedTag(ownerTag(code, m.index, true) ?? "")) hits.push(m.index);
+        if (kept || keepsOwnRing(m[0])) continue;
+        const own = ownerTag(code, m.index, true);
+        if (own && (scriptFocusedTag(own) || wrapperDraws(m.index, own))) continue;
+        hits.push(m.index);
       }
       const removals = [];
       // `0\b` alone also matches the 0 of a decimal width (`outline: 0.125rem solid`,
@@ -10629,12 +10656,32 @@ const rules = [
         if (restoresOutline(at, block.end)) continue;
         unreplacedRemovalRules.add(rule);
       }
+      const wrapperSegment = /^(?:wrap|wrapper|box|container|group|field|control|bar|form|inner|row|shell|holder|area|outer|root|label)$/;
+      const fieldSegment = /^(?:input|textarea|textbox|text|field|control|search|editor|query|select)$/;
+      const nameStems = (target, segment) => {
+        const name = /\.([\w-]+)[^\s>+~]*$/.exec(target)?.[1];
+        if (!name) return [];
+        const segments = name.split(/[-_]+|(?<=[a-z0-9])(?=[A-Z])/).map((part) => part.toLowerCase());
+        if (!segment.test(segments.at(-1))) return segment === wrapperSegment ? [segments.join("-")] : [];
+        return [segments.join("-"), segments.slice(0, -1).join("-")].filter(Boolean);
+      };
       // Each element a :focus-visible rule covers, or a :focus rule that draws something, with the conditions it needs.
       const visibleFor = new Map();
+      const wrapperFor = new Map();
+      const cover = (map, key, r) => {
+        if (!map.has(key)) map.set(key, new Map());
+        map.get(key).set(r.conditions.join("\n"), r.conditions);
+      };
       for (const r of cssRules) {
         if (unreplacedRemovalRules.has(r)) continue;
         const draws = r.parts.some((s) => s.includes(":focus")) && (drawsFocusIndicator(r.body, mixins) || drawsOutline(r.body));
         for (const s of r.parts) {
+          const wrapper = draws && /^(.*):focus-within[^\s>+~]*$/s.exec(s);
+          if (wrapper) {
+            const target = focusTarget(wrapper[1], true);
+            cover(wrapperFor, target, r);
+            for (const stem of nameStems(target, wrapperSegment)) cover(wrapperFor, stem, r);
+          }
           const drawnOnFocus = draws && /(?<!:not\():focus(?![\w-])/.test(s) && !s.includes(":focus-visible");
           if (!drawnOnFocus && !/(?<!:not\():focus-visible/.test(s)) continue;
           // `:focus-visible`, `*:focus-visible`, `body :focus-visible` and
@@ -10642,12 +10689,21 @@ const rules = [
           // only the elements inside `.nav`, `body:focus-visible` only the body.
           const target = focusTarget(s, true);
           const key = /^(?:(?:html|body|\*:root) )?\*$/.test(target) ? "*" : target;
-          if (!visibleFor.has(key)) visibleFor.set(key, new Map());
-          visibleFor.get(key).set(r.conditions.join("\n"), r.conditions);
+          cover(visibleFor, key, r);
         }
       }
       // A rule inside `@media print` does not cover a removal on screen.
-      const covers = (key, rule) => visibleFor.has(key) && [...visibleFor.get(key).values()].some((conditions) => conditions.every((c) => rule.conditions.includes(c)));
+      const covers = (key, rule, map = visibleFor) => map.has(key) && [...map.get(key).values()].some((conditions) => conditions.every((c) => rule.conditions.includes(c)));
+      const wrapped = (selector, rule) => {
+        const target = focusTarget(selector);
+        const stems = nameStems(target, fieldSegment);
+        if(!stems.length && !/(?:^|[\s>+~])(?:input|textarea|select)(?![\w-])[^\s>+~]*$/i.test(target)) {
+          return false;
+        }
+
+        return [...target.matchAll(/[ >]/g)].some((m) => covers(target.slice(0, m.index), rule, wrapperFor)) ||
+          stems.some((stem) => covers(stem, rule, wrapperFor));
+      };
       const fileHasFocusVisible = /focus-visible/.test(code);
       // An image takes no focus, and ::-moz-focus-inner is Firefox's old inner border, not the outline.
       const unfocusable = (s) => /^(?!@)(?:[^]*[\s>+~])?img(?:[.#][\w-]+)*$|::-moz-focus-inner$/i.test(s);
@@ -10669,7 +10725,7 @@ const rules = [
           }
 
           const tag = ownerTag(code, at, true);
-          if(tag && (scriptFocusedTag(tag) || (/^<img(?![\w.:-])/i.test(tag) && !/tabindex|contenteditable|\{\s*\.\.\./i.test(tag)))) {
+          if(tag && (scriptFocusedTag(tag) || wrapperDraws(at, tag) || (/^<img(?![\w.:-])/i.test(tag) && !/tabindex|contenteditable|\{\s*\.\.\./i.test(tag)))) {
             continue;
           }
 
@@ -10688,7 +10744,7 @@ const rules = [
         const polyfilled = (s) =>
           /(?:\.js-focus-visible|\[data-js-focus-visible\])(?![\w-])/.test(s) &&
           /:not\((?:[^)]*,)?\s*(?:\.focus-visible(?![\w-])|\[data-focus-visible-added\])\s*(?:,[^)]*)?\)/.test(s);
-        if (covers("*", rule) || rule.parts.every((s) => /:not\((?:[^)]*,)?\s*:focus-visible\s*(?:,[^)]*)?\)/.test(s) || polyfilled(s) || covers(focusTarget(s), rule))) continue;
+        if (covers("*", rule) || rule.parts.every((s) => /:not\((?:[^)]*,)?\s*:focus-visible\s*(?:,[^)]*)?\)/.test(s) || polyfilled(s) || covers(focusTarget(s), rule) || wrapped(s, rule))) continue;
         hits.push(at);
       }
       // A Tailwind v3 project keeps component classes in `@apply`, and the

@@ -6205,6 +6205,36 @@ test("focus-removed leaves an element that only a script can focus alone", () =>
   }
 });
 
+test("focus-removed accepts the ring that a field's wrapper draws", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  for(const [src, file] of [
+    ['<label className="flex rounded-md border focus-within:ring-2">\n  <SearchIcon />\n  <input className="bg-transparent outline-none" />\n</label>\n', "Search.tsx"],
+    ['<div className={cn("border has-[:focus-visible]:border-blue-500", className)}>\n  <div className="px-2">\n    <textarea className="outline-none" />\n  </div>\n</div>\n', "Composer.tsx"],
+    ['<div class="border has-focus:outline-2">\n  <input class="focus:outline-none">\n</div>\n', "search.html"],
+    ['<li class="relative has-[a:focus-visible]:ring-2">\n  <a href="/docs" class="after:absolute after:inset-0 focus-visible:outline-none">Docs</a>\n</li>\n', "cards.html"],
+    [".search:focus-within { border-color: #2563eb; }\n.search input { outline: none; }\n", "search.css"],
+    [".search {\n  &:focus-within { border-color: #2563eb; }\n  input { outline: none; }\n}\n", "search.scss"],
+    [".composer__box:focus-within { box-shadow: 0 0 0 2px #2563eb; }\n.composer__input { outline: none; }\n", "composer.css"],
+    [".search:focus-within { border-color: #2563eb; }\n.search-input { outline: none; }\n", "search.css"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  // the wrapper draws nothing on focus, or belongs to another field
+  for(const [src, file, line] of [
+    ['<label className="border hover:ring-2">\n  <input className="outline-none" />\n</label>\n', "Search.tsx", 2],
+    ['<label className="border focus-within:ring-0">\n  <input className="outline-none" />\n</label>\n', "Search.tsx", 2],
+    ['<label className="focus-within:ring-2"><input className="outline-none" /></label>\n<input className="outline-none" />\n', "Search.tsx", 2],
+    ['<div className="border focus-within:ring-2">\n  <button className="outline-none">Clear</button>\n</div>\n', "Search.tsx", 2],
+    [".search:focus-within { border-color: #2563eb; }\n.search button { outline: none; }\n", "search.css", 2],
+    [".search:focus-within { z-index: 1; }\n.search input { outline: none; }\n", "search.css", 2],
+    [".search:focus-within { border-color: #2563eb; }\n.login input { outline: none; }\n", "search.css", 2],
+    [".menu-box:focus-within { border-color: #2563eb; }\n.menu-item { outline: none; }\n", "menu.css", 2],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [line], src);
+  }
+});
+
 test("focus-removed treats focus:border-none as a removal, like focus:border-0 (issue #1104)", () => {
   const lines = (src, file = "Search.tsx") => scanSource(src, file).filter((f) => f.rule === "focus-removed").map((f) => f.line);
   const inputs = [
