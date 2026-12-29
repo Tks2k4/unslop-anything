@@ -16165,6 +16165,21 @@ test("Android tools: preview text stays quiet for every text rule (issue #1041)"
   assert.deepStrictEqual(rulesFor('<TextView xmlns:android="http://schemas.android.com/apk/res/android" android:text="Welcome back, John Doe" />\n'), ["welcome-back", "placeholder-content"]);
 });
 
+test("a SwiftUI or Compose preview stays quiet for every rule, as it never ships", () => {
+  const found = (src, file) => scanSource(src, file, { kind: "mobile" }).map((f) => `${f.rule}:${f.line}`);
+  const swiftBody = '  Text("🔥 Streak")\n    .font(.system(size: 17))\n    .ignoresSafeArea()\n';
+  assert.deepStrictEqual(found(`#Preview("Long name") {\n${swiftBody}}\n`, "Streak.swift"), []);
+  assert.deepStrictEqual(found(`#Preview(traits: .landscapeLeft) {\n${swiftBody}}\n`, "Streak.swift"), []);
+  assert.deepStrictEqual(found(`struct Streak_Previews: PreviewProvider {\n  static var previews: some View {\n${swiftBody}  }\n}\n`, "Streak.swift"), []);
+  const kotlinBody = '  Text("🔥 Streak", fontWeight = FontWeight.Black)\n';
+  assert.deepStrictEqual(found(`@Preview(showBackground = true)\n@Composable\nprivate fun StreakPreview() {\n${kotlinBody}}\n`, "Streak.kt"), []);
+  assert.deepStrictEqual(found(`@PreviewLightDark\n@Composable\nfun PreviewStreak() {\n${kotlinBody}}\n`, "Streak.kt"), []);
+
+  // The same code outside the preview reports, and so does a screen that carries @Preview itself.
+  assert.deepStrictEqual(found(`#Preview { Streak() }\nvar body: some View {\n${swiftBody}}\n`, "Streak.swift"), ["emoji-icon:3", "fixed-text-size:4", "safe-area-off:5"]);
+  assert.deepStrictEqual(found(`@Composable\n@Preview\nfun App() {\n${kotlinBody}}\n`, "App.kt"), ["emoji-icon:4", "heavy-weight:4"]);
+});
+
 test("invented-stat reports the line the stat is on, not the tag above it", () => {
   const lines = (src) => scanSource(src, "SectionCards.tsx", { kind: "web" }).filter((f) => f.rule === "invented-stat").map((f) => f.line);
   assert.deepStrictEqual(lines('<Badge variant="outline">\n  <IconTrendingUp />\n  +12.5%\n</Badge>\n'), [3]);

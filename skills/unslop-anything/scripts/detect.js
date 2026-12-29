@@ -5191,6 +5191,18 @@ function previewRanges(code, stack) {
   return ranges;
 }
 
+function blankPreviews(code, stack) {
+  let out = "";
+  let pos = 0;
+  for (const [start, end] of previewRanges(code, stack)) {
+    const text = code.slice(start, end);
+    if (!text.endsWith("}") || (stack === "kotlin" && !/Preview/.test(/\bfun\s+(\w+)/.exec(text)[1]))) continue;
+    out += code.slice(pos, start) + text.replace(/[^\n]/g, " ");
+    pos = end;
+  }
+  return out + code.slice(pos);
+}
+
 // Blank the bodies of LazyVStack, LazyHStack, LazyVGrid and LazyHGrid so their rows do not count (issue #844).
 function withoutLazyBodies(text, budget = { spent: 0 }) {
   // SwiftUI's List is lazy too, so a ForEach inside one draws its rows on demand (#1159 follow-up).
@@ -13501,6 +13513,7 @@ function scanSource(text, file, options = {}) {
     code = blankTemplateLiteralComments(code);
   }
 
+  if (stack === "swift" || stack === "kotlin") code = blankPreviews(code, stack);
   // Android's tools: attributes exist only in the layout preview; the build strips them and the
   // user never sees the value. Keep the offsets, blank the value (issue #1041).
   if (stack === "xml") code = code.replace(/(\s)tools:[\w-]+\s*=\s*(?:"[^"]*"|'[^']*')/g, (m) => m.replace(/[^\n]/g, " "));
