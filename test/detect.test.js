@@ -16256,6 +16256,30 @@ test("decorative-pulse and reduced-motion leave a pulse that a loading block or 
   assert.deepStrictEqual(rules('{loading && (\n  <span className="animate-bounce bg-green-500" />\n)}\n'), dot);
 });
 
+test("decorative-pulse and reduced-motion leave a pulse in what a component returns while loading alone", () => {
+  const rules = (src) => scanSource(src, "a.tsx", { kind: "web" }).map((f) => f.rule).filter((r) => r === "decorative-pulse" || r === "reduced-motion");
+  const bar = '<div className="h-40 animate-pulse rounded-xl bg-blue-100" />';
+  assert.deepStrictEqual(rules(`export function Card() {\n  if (isLoading) return ${bar};\n  return <p>{name}</p>;\n}\n`), []);
+  assert.deepStrictEqual(rules(`if (query.isLoading) {\n  return (\n    <section>\n      <p>a</p>\n      ${bar}\n    </section>\n  );\n}\n`), []);
+  assert.deepStrictEqual(rules(`if (ready && loading) return (${bar});\n`), []);
+  assert.deepStrictEqual(rules(`if (loading || !user) return ${bar};\n`), []);
+  assert.deepStrictEqual(rules(`if (isLoading()) return ${bar};\n`), []);
+  assert.deepStrictEqual(rules(`return isLoading ? (\n  ${bar}\n) : (\n  <List />\n);\n`), []);
+  assert.deepStrictEqual(rules(`const Row = () => loading ? ${bar} : <List />;\n`), []);
+  assert.deepStrictEqual(rules(`const body = loading ? ${bar} : <List />;\n`), []);
+  assert.deepStrictEqual(rules(`<div>{error ? <Failed /> : isLoading ? ${bar} : <List />}</div>\n`), []);
+
+  const dot = ["decorative-pulse", "reduced-motion"];
+  const live = '<span className="size-2 animate-pulse rounded-full bg-green-500" />';
+  assert.deepStrictEqual(rules(`if (!isLoading) return ${live};\n`), dot);
+  assert.deepStrictEqual(rules(`if (online || loading) return ${live};\n`), dot);
+  assert.deepStrictEqual(rules(`if (loadingDone) return ${live};\n`), dot);
+  assert.deepStrictEqual(rules(`if (isLoading) return <Spinner />;\nreturn ${live};\n`), dot);
+  assert.deepStrictEqual(rules(`if (isLoading) {\n  return (\n    <p>wait</p>\n  );\n}\nreturn ${live};\n`), dot);
+  assert.deepStrictEqual(rules(`return isLoading ? <Spinner /> : ${live};\n`), dot);
+  assert.deepStrictEqual(rules(`const body = loading === false ? ${live} : null;\n`), dot);
+});
+
 test("decorative-pulse and reduced-motion leave a pulse in an Angular loading block alone", () => {
   const rules = (src) => scanSource(src, "list.component.html", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rules('@if (loading) {\n  <div class="h-4 w-32 animate-pulse bg-blue-300"></div>\n}\n'), []);

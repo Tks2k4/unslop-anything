@@ -3282,9 +3282,11 @@ function insideLoadingBlock(code, index) {
 
   const from = Math.max(0, index - 1500);
   const back = code.slice(from, index);
-  const guard = new RegExp(String.raw`\{\s*${refs}\s*(?:&&|\?)\s*\(?\s*(?=<[A-Za-z>])|\{#if\s+${refs}\s*\}|<[A-Za-z][\w.:-]*\s[^<>]*?${vueIf}|@if\s*\(\s*${refs}${ngRead}\s*(?:;[^()]*)?\)\s*\{`, "g");
+  const jsxIf = String.raw`(?:[{(:?]|=>|(?<![=!<>])=(?!=)|\breturn\b)\s*${refs}(?:\(\s*\))?\s*(?:&&|\?)\s*\(?\s*(?=<[A-Za-z>])`;
+  const earlyReturn = String.raw`\bif\s*\(\s*${refs}(?:\(\s*\))?\s*(?:\|\|\s*![\w$.]+\s*)*\)\s*(?:\{\s*)?return\b\s*\(?\s*(?=<[A-Za-z>])`;
+  const guard = new RegExp(String.raw`${jsxIf}|\{#if\s+${refs}\s*\}|<[A-Za-z][\w.:-]*\s[^<>]*?${vueIf}|@if\s*\(\s*${refs}${ngRead}\s*(?:;[^()]*)?\)\s*\{|${earlyReturn}`, "g");
   for(const m of back.matchAll(guard)) {
-    if(!isLoadingFlag(m[1] ?? m[2] ?? m[3] ?? m[4])) {
+    if(!isLoadingFlag(m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5])) {
       continue;
     }
 
@@ -3308,7 +3310,7 @@ function loadingBlockOpen(code, m, start, index) {
     return angularBlockOpen(code, body, index);
   }
 
-  return tagOpenAt(code, m[1] ? body : start, index);
+  return tagOpenAt(code, m[3] ? start : body, index);
 }
 
 // An Angular @if block ends at its closing brace; } @else { closes it too, and {{ }} interpolations balance
