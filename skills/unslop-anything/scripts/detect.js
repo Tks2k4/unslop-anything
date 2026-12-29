@@ -2688,6 +2688,10 @@ function focusTarget(selector, keepStates = false) {
 // The selector of the CSS block that `at` sits in, read back to its opening brace past
 // child blocks and ${...}, or null when it cannot be read whole within the window.
 function enclosingSelector(code, at) {
+  return enclosingBlock(code, at)?.selector ?? null;
+}
+
+function enclosingBlock(code, at) {
   const from = Math.max(0, at - 600);
   // comments and quoted text keep their length but lose their braces and semicolons
   const buf = code.slice(from, at).replace(/\/\*[\s\S]*?\*\/|"[^"\n]*"|'[^'\n]*'/g, (s) => "x".repeat(s.length));
@@ -2704,7 +2708,22 @@ function enclosingSelector(code, at) {
     return null;
   }
 
-  return code.slice(from + start + 1, from + open).trim();
+  return { selector: code.slice(from + start + 1, from + open).trim(), start: from + start + 1 };
+}
+
+const CONTROL_PART = /(?<![a-z])thumb(?![a-z])|(?:resize|drag|crop|flow|slider|range)[\w-]*handle|scrollbar|radio|checkbox|(?:clr|colou?rs?)[\w-]*(?:picker|panel|marker|cursor|slider)|sp-dragger|(?<![a-z])pag(?:ination|er)(?![a-z])|flex-control-nav|(?:slick|slide(?:r|show)?|carousel|swiper|splide|glide|gallery|owl)[\w-]*(?:(?:dot|bullet|page|pagination|indicator|control|nav)|[^,{}]*\.dots?(?![\w-]))/i;
+
+function insideControlPart(css, at) {
+  let block = enclosingBlock(css, at);
+  for(let depth = 0; block && depth < 5; depth++) {
+    if(block.selector && block.selector.split(",").every((part) => CONTROL_PART.test(part))) {
+      return true;
+    }
+
+    block = enclosingBlock(css, block.start);
+  }
+
+  return false;
 }
 
 // Whether the "}" at `at` in text ends a ${...} interpolation, nested braces included.
@@ -3570,7 +3589,7 @@ function insideRanges(ranges, index) {
 // The dot in <RadioGroup.Indicator> or <DropdownMenu.ItemIndicator> is the control's selected mark,
 // and the knob of <Switch.Thumb> or <Slider.Thumb>, or of a plain switch (slidingThumb), is the control itself.
 function insideSelectionIndicator(code, index) {
-  if(slidingThumb(code, index)) {
+  if(/^<(?:(?:[\w-]+\.)*(?:[\w-]*[Bb]utton|a)|input)(?=[\s/>])/.test(ownerTag(code, index, true) ?? "") || slidingThumb(code, index)) {
     return true;
   }
 
@@ -7233,7 +7252,7 @@ const rules = [
           const square = heights.length
             ? heights.some((h) => parseJsDim({ 1: h[2], 2: h[3], 3: h[4] }) === w)
             : /(?<![\w$-])(["']?)aspectRatio\1\s*:\s*(?:1(?![\d.])|(["'`])\s*1(?:\s*\/\s*1)?\s*\2)/.test(around);
-          if (square) hits.push(m.index);
+          if (square && !insideSelectionIndicator(code, m.index)) hits.push(m.index);
         }
         // Prettier breaks a long template literal at a ${, so its first line can end there with no closing
         // quote: the classes before the first ${ are read, never the expression after it
@@ -7277,10 +7296,7 @@ const rules = [
         const c = m[0];
         if (!/(?<![\w-])(?:tw-)?rounded-full(?![\w-])/.test(c) || /(?<![\w-])(?:tw-)?animate-spin(?![\w-])/.test(c)) continue;
         // a rule for a slider or switch thumb, or a radio's checked mark, styles a control part
-        const near = code.slice(Math.max(0, m.index - 600), m.index);
-        const head = near.slice(0, Math.max(0, near.lastIndexOf("{")));
-        const selector = head.slice(Math.max(head.lastIndexOf("}"), head.lastIndexOf(";"), head.lastIndexOf("{")) + 1);
-        if(/\S/.test(selector) && selector.split(",").every((part) => /(?<![a-z])thumb(?![a-z])|radio[\w-]*indicator/i.test(part))) {
+        if(insideControlPart(code, m.index)) {
           continue;
         }
 
@@ -7370,7 +7386,7 @@ const rules = [
             const aspect = effective(r.text, "aspect-ratio");
             const square = hDecl ? measure(hDecl) === w : (aspect && /^1(?:\s*\/\s*1)?$/i.test(aspect.raw));
             if (!square) continue;
-            if (round(effective(r.text, "border-radius"), w)) hits.push(offset + m.index + m[0].search(/width|inline-size/i));
+            if (round(effective(r.text, "border-radius"), w) && !(r.open === undefined ? insideSelectionIndicator(css, m.index) : insideControlPart(css, m.index + 1))) hits.push(offset + m.index + m[0].search(/width|inline-size/i));
           }
         };
         if (styleBlocks) {

@@ -17757,6 +17757,35 @@ test("status-dot leaves a switch or slider thumb and a radio indicator rule alon
   }
 });
 
+test("status-dot leaves slider thumbs, radio marks, scrollbars, and carousel pagers in plain CSS alone", () => {
+  const lines = (src, file = "app.scss") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "status-dot").map((f) => f.line);
+  const round = "width: 8px; height: 8px; border-radius: 50%; background: #2563eb;";
+  for(const selector of [
+    'input[type="range"]::-webkit-slider-thumb', "input[type=range]::-moz-range-thumb", ".switch__thumb", ".crop-handle",
+    'input[type="radio"]:checked::after', ".custom-radio input:checked + span::before", "::-webkit-scrollbar",
+    ".swiper-pagination-bullet", ".slick-dots li button", ".carousel-indicators [data-bs-target]", ".hero-slider .dots .dot", ".flex-control-nav li a",
+    ".pagination button", ".range-thumb, .radio-mark", ".clr-marker", ".minicolors-grid .minicolors-picker > div", ".sp-dragger",
+    ".el-color-svpanel__cursor > div", ".color-picker .handle",
+  ]) {
+    assert.deepStrictEqual(lines(`${selector} { ${round} }\n`), [], selector);
+  }
+  assert.deepStrictEqual(lines(`.carousel-dots {\n  display: flex;\n  button { ${round} }\n}\n`), []);
+  assert.deepStrictEqual(lines(`<style>\n.volume::-webkit-slider-thumb { ${round} }\n</style>\n`, "Player.vue"), []);
+  for(const selector of [".status-dot", ".live::before", ".slider-thumb, .status-dot", ".hero-slider .status-dot", ".thumbnail .dot", ".user-handle::after"]) {
+    assert.deepStrictEqual(lines(`${selector} { ${round} }\n`), [1], selector);
+  }
+});
+
+test("status-dot leaves a carousel's round pager buttons alone", () => {
+  const lines = (src) => scanSource(src, "Hero.tsx", { kind: "web" }).filter((f) => f.rule === "status-dot").map((f) => f.line);
+  assert.deepStrictEqual(lines('<button\n  key={i}\n  aria-label={`Go to slide ${i + 1}`}\n  onClick={() => go(i)}\n  className={`h-2 w-2 rounded-full ${i === index ? "bg-white" : "bg-white/60"}`}\n/>\n'), []);
+  assert.deepStrictEqual(lines('<motion.button className="size-[8px] rounded-full bg-slate-400" onClick={next} />\n'), []);
+  assert.deepStrictEqual(lines('<a href="#slide-2" className="h-2 w-2 rounded-full bg-slate-400" />\n'), []);
+  assert.deepStrictEqual(lines('<button style={{ width: 8, height: 8, borderRadius: "50%" }} onClick={next} />\n'), []);
+  assert.deepStrictEqual(lines('<button className="px-4 py-2">\n  <span className="h-2 w-2 rounded-full bg-green-500" /> Live\n</button>\n'), [2]);
+  assert.deepStrictEqual(lines('<button className="px-4">\n  <i style={{ width: 8, height: 8, borderRadius: "50%" }} /> Live\n</button>\n'), [2]);
+});
+
 test("status-dot leaves sizes behind a child or pseudo-element variant alone", () => {
   const lines = (src, file = "avatar.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "status-dot").map((f) => f.line);
   // the 32px count bubble only sizes the svg inside it at 12px
