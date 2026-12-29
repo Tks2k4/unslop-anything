@@ -2551,6 +2551,16 @@ function sameBlock(code, from, to) {
 
 // The first of the declarations that share one rule block or one style attribute: -webkit-background-clip: text
 // next to background-clip: text is one declaration written twice for older browsers.
+function filledWithPicture(code, at) {
+  const before = code.slice(Math.max(0, at - 1500), at).replace(/\$\{[^{}]*\}/g, "x");
+  const after = code.slice(at, at + 1500).replace(/\$\{[^{}]*\}/g, "x");
+  const style = code.startsWith("bg-clip", at) || code.startsWith("tw-bg-clip", at)
+    ? ownerTag(code, at, true) ?? ""
+    : before.slice(before.lastIndexOf("{") + 1) + after.slice(0, (after.indexOf("}") + 1 || after.length + 1) - 1);
+
+  return /(?<![\w-])(?:tw-)?bg-\[(?:image:)?url\(|(?<![\w-])background(?:-image|Image)?["']?\s*:[^;},]{0,200}?url\(/.test(style) && !/gradient|(?<![\w-])(?:tw-)?(?:from|via)-/i.test(style);
+}
+
 function oncePerBlock(code, indices) {
   const ret = [];
   let prev;
@@ -6901,6 +6911,10 @@ const rules = [
         // the gradient inside the block reports on its own line (issue #1136), as glass-everywhere does.
         if (/background-clip/.test(m[0]) && insideSupportsCondition(code, m.index)) continue;
         if(/background-clip/.test(m[0]) && (hidesAutofillBackground(code, m.index) || /instagram/i.test(enclosingSelector(code, m.index) ?? ""))) {
+          continue;
+        }
+
+        if(/clip/i.test(m[0]) && filledWithPicture(code, m.index)) {
           continue;
         }
 

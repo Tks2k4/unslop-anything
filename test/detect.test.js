@@ -3940,6 +3940,19 @@ test("gradient-text leaves an Instagram icon filled with Instagram's gradient al
   assert.deepStrictEqual(lines(`.fa-instagram { color: #e4405f; }\n.hero h1 { ${fill} }\n`), [2]);
 });
 
+test("gradient-text leaves text filled with a picture alone", () => {
+  const lines = (src, file = "hero.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "gradient-text").map((f) => f.line);
+  const clip = "background-size: cover; -webkit-background-clip: text; background-clip: text; color: transparent;";
+  assert.deepStrictEqual(lines(`.hero h1 { background-image: url("./img/leaf.jpg"); ${clip} }\n`), []);
+  assert.deepStrictEqual(lines(`.hero h1 { ${clip} background: center / cover url(./img/leaf.jpg); }\n`), []);
+  assert.deepStrictEqual(lines("<h1 style={{ backgroundImage: `url(${photo})`, WebkitBackgroundClip: \"text\", color: \"transparent\" }}>Fern</h1>\n", "Hero.tsx"), []);
+  assert.deepStrictEqual(lines('<h1 className="bg-[url(/img/leaf.jpg)] bg-cover bg-clip-text text-transparent">Fern</h1>\n', "Hero.tsx"), []);
+  assert.deepStrictEqual(lines(`.hero h1 { background-image: linear-gradient(#0005, #0005), url("./img/leaf.jpg"); ${clip} }\n`), [1]);
+  assert.deepStrictEqual(lines(`.hero { background-image: url("./img/leaf.jpg"); }\n.hero h1 { background-image: linear-gradient(90deg, #f97316, #db2777); ${clip} }\n`), [2]);
+  assert.deepStrictEqual(lines(`.hero h1 { background: var(--fill); cursor: url(hand.cur), auto; ${clip} }\n`), [1]);
+  assert.deepStrictEqual(lines('<div className="bg-[url(/img/leaf.jpg)]">\n  <h1 className="bg-gradient-to-r from-orange-500 to-pink-600 bg-clip-text text-transparent">Fern</h1>\n</div>\n', "Hero.tsx"), [2]);
+});
+
 test("gradient-text flags a SwiftUI gradient masked by text (issue #558)", () => {
   const lines = (src) => scanSource(src, "Hero.swift", { kind: "mobile" }).filter((f) => f.rule === "gradient-text").map((f) => f.line);
   const g = "LinearGradient(colors: [.purple, .pink], startPoint: .leading, endPoint: .trailing)";
