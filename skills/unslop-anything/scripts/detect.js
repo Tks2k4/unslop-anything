@@ -2738,6 +2738,7 @@ function enclosingBlock(code, at) {
   return { selector: code.slice(from + start + 1, from + open).trim(), start: from + start + 1 };
 }
 
+const NO_BLUR = /^(?:(?:none|unset|initial|revert(?:-layer)?|(?:blur\(\s*0[a-z]*|(?:brightness|contrast|grayscale|hue-rotate|invert|opacity|saturate|sepia)\([^()]*)\))\s*)+(?:!\s*important\s*)?$/i;
 const LOADING_ANIMATION = /(?<![\w-])(?:spin|rotate|spinner-border)(?![\w-])|bounc|typing|loading/i;
 const LOADING_CLASS = String.raw`(?:[\w-]*(?:typing|loading|bounc)[\w-]*|\[(?:spin|rotate|[\w-]*(?:typing|loading|bounc))[^\]\s]*\])`;
 const CONTROL_OR_LOADER = /(?<![a-z])(?:typing|(?:pre)?load(?:ing|er)|spinner|thinking)|(?<![a-z])thumb(?![a-z])|(?:resize|drag|crop|flow|slider|range)[\w-]*handle|scrollbar|radio|checkbox|(?:clr|colou?rs?)[\w-]*(?:picker|panel|marker|cursor|slider)|sp-dragger|(?<![a-z])pag(?:ination|er)(?![a-z])|flex-control-nav|(?:slick|slide(?:r|show)?|carousel|swiper|splide|glide|gallery|owl)[\w-]*(?:(?:dot|bullet|page|pagination|indicator|control|nav)|[^,{}]*\.dots?(?![\w-]))/i;
@@ -7844,7 +7845,7 @@ const rules = [
       // Compose gets the look from the Haze library (dev.chrisbanes.haze): each
       // .hazeEffect( and .hazeChild( is one glass surface, while .hazeSource(
       // is the content under it (#573).
-      const base = [...matches(/\.(?:ultraThin|thin|regular|thick|ultraThick)Material\b|<BlurView\b|(?<![\w$])<GlassView\b|\bUIBlurEffect\(|\bUIGlassEffect\(|(?<![\w$])<VibrancyView\b|(?:(?<![\w-])|(?<=(?<![\w-])-webkit-))backdrop-filter(?!\s*:\s*none\b)|BackdropFilter\(|ImageFilter\.blur|\.glassEffect\(|\.hazeEffect\(|\.hazeChild\(|(?<![\w-])(?:tw-)?backdrop-blur(?!-(?:none|0)\b)|\bbackdropFilter\b(?!["']?\s*:\s*["'`]none["'`])/, code)];
+      const base = [...matches(/\.(?:ultraThin|thin|regular|thick|ultraThick)Material\b|<BlurView\b|(?<![\w$])<GlassView\b|\bUIBlurEffect\(|\bUIGlassEffect\(|(?<![\w$])<VibrancyView\b|(?:(?<![\w-])|(?<=(?<![\w-])-webkit-))backdrop-filter(?!\s*:\s*none\b)|BackdropFilter\(|ImageFilter\.blur|\.glassEffect\(|\.hazeEffect\(|\.hazeChild\(|(?<![\w.-]|\\:)(?:tw-)?backdrop-blur(?!-(?:none|0)\b)|\bbackdropFilter\b(?!["']?\s*:\s*["'`]none["'`])/, code)];
       let all = base;
       if (stack === "swift") {
         const blanked = blankLiterals(code, stack);
@@ -7878,6 +7879,14 @@ const rules = [
         // backdrop-filter with no ":" after it is a property named as a value, in transition,
         // transition-property, will-change or Tailwind's transition-[...], not a blur (issue #1135).
         if (m[0] === "backdrop-filter" && !/^["'`]?\s*:/.test(code.slice(m.index + m[0].length, m.index + m[0].length + 20))) return false;
+        if(/^backdrop-?filter$/i.test(m[0])) {
+          const end = m.index + m[0].length;
+          const value = /^["'`]?\s*:\s*["'`]?([^;}\]"'`]{0,200})/.exec(code.slice(end, end + 240));
+          if(value && NO_BLUR.test(value[1])) {
+            return false;
+          }
+        }
+
         if (code.slice(m.index - 8, m.index) === "-webkit-") {
           return !/(?<!-webkit-)backdrop-filter\s*:(?!\s*none\b)[^{}<]*$/.test(code.slice(0, m.index - 8));
         }

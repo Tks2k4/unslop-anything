@@ -9732,6 +9732,21 @@ test("glass-everywhere does not count CSS backdrop-filter: none", () => {
   assert.deepStrictEqual(scanSource(flagged, "glass.css").map((f) => f.rule), ["glass-everywhere"]);
 });
 
+test("glass-everywhere does not count a rule that resets the blur or only tints the backdrop", () => {
+  const lines = (src, file = "glass.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "glass-everywhere").map((f) => f.line);
+  const two = ".nav { backdrop-filter: blur(12px); }\n.sheet { backdrop-filter: blur(8px) saturate(180%); }\n";
+  for(const value of ["blur(0)", "blur(0px)", "unset", "initial", "revert", "none !important", "grayscale(1)", "saturate(180%) brightness(0.9)"]) {
+    assert.deepStrictEqual(lines(`${two}.solid { backdrop-filter: ${value}; }\n`), [], value);
+  }
+  for(const value of ["blur(4px)", "saturate(180%) blur(4px)", "var(--glass)", "url(#lens)", "blur(0.5rem)"]) {
+    assert.deepStrictEqual(lines(`${two}.card { backdrop-filter: ${value}; }\n`), [1], value);
+  }
+  assert.deepStrictEqual(lines("@media (prefers-reduced-transparency: reduce) {\n  .backdrop-blur-sm, .backdrop-blur-md, .md\\:backdrop-blur-xl {\n    backdrop-filter: none !important;\n  }\n}\n"), []);
+  const panel = '<div className="backdrop-blur-md" />\n<div className="backdrop-blur-lg" />\n';
+  assert.deepStrictEqual(lines(`${panel}<div style={{ backdropFilter: "blur(0px)" }} />\n`, "Panel.tsx"), []);
+  assert.deepStrictEqual(lines(`${panel}<div style={{ backdropFilter: \`blur(\${size}px)\` }} />\n`, "Panel.tsx"), [1]);
+});
+
 test("glass-everywhere counts backdropFilter in JS style objects", () => {
   // The repro from issue #288.
   const flagged = [
