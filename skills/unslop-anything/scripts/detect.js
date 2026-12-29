@@ -12898,12 +12898,12 @@ const rules = [
 
         return !!cls && /(?<![\w:-])(?:(?:tw-)?sr-only|visually-hidden)(?![\w-])/.test(cls[1]) && !/not-sr-only/.test(cls[1]);
       };
-      const iconAfterLabel = new RegExp(`>([^<>{}]*?)(?:</span\\s*>)?\\s*(?:${JSX_SPACE}\\s*)?<(?:\\w+\\.)?${arrowIcon}(?=[\\s/>])`, "u");
+      const iconAfterLabel = new RegExp(`>\\s*([^<>{}\\s](?:[^<>{}]*[^<>{}\\s])?)\\s*(?:</span\\s*>\\s*)?(?:${JSX_SPACE}\\s*)?<(?:\\w+\\.)?${arrowIcon}(?=[\\s/>])`, "u");
       const closeLabelTag = new RegExp(`^\\s*</(?:${ARROW_LABEL_TAGS.join("|")})\\s*>`);
       const iconBudget = { spent: 0 };
       for (const m of new RegExp(arrowIcon).test(code) ? matches(iconAfterLabel, code) : []) {
         if (iconBudget.spent > SCAN_BUDGET) break;
-        const label = m[1].trim();
+        const label = m[1];
         if (!/\p{L}/u.test(label) || /^(?:next|continue|forward|go|older|newer|more|see all|view all)$/i.test(label) || PAGER_LABEL.test(label)) continue;
         // a label only screen readers get leaves an icon-only button on screen
         if(/<\/span\s*>/.test(m[0]) && screenReaderOnly(code.slice(code.lastIndexOf("<", m.index), m.index + 1))) {
@@ -12912,7 +12912,7 @@ const rules = [
 
         const end = budgetedTagEnd(code, m.index + m[0].length, iconBudget);
         if (end === -1 || code[end - 1] !== "/" || !closeLabelTag.test(code.slice(end + 1, end + 60))) continue;
-        hits.push(m.index + 1 + m[1].search(/\p{L}/u));
+        hits.push(m.index + m[0].indexOf(label) + label.search(/\p{L}/u));
       }
       for (const m of matches(new RegExp(`["'\`](\\p{L}[^"'\`\\n<>]{0,40})\\s(?:\\u2192|\\u00bb)["'\`]`, "u"), code)) {
         if(!PAGER_LABEL.test(m[1].trim()) && !insideLogCall(code, m.index, stack)) {

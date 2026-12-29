@@ -454,6 +454,7 @@ const hostile = [
   ["static-badge", "js", '<Badge>{"' + repeat(' ', 300000)],
   ["img-no-alt", "js", repeat('from "expo-imag <Image source={x} ', 150000)],
   ["template-punctuation", "web", repeat("a →</v-btn </el-butto ", 300000)],
+  ["template-punctuation", "js", "<ArrowRight /><a>Go" + " ".repeat(300000)],
   ["off-grid-spacing", "js", "mt-[" + "9".repeat(300000)],
   ["off-grid-spacing", "js", repeat("mt-[0.9 p-[.5r ", 300000)],
   ["drawer-nav", "js", repeat("import { HiMenu } fro ", 300000)],
