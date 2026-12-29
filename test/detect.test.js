@@ -1593,6 +1593,20 @@ test("the slop hue band", () => {
   for (const indigo of ["4F46E5", "4338CA", "615FFF", "4F39F6", "312E81"]) assert.ok(isSlopHue(indigo), indigo);
 });
 
+test("slop-gradient leaves Instagram's own gradient on its link or icon", () => {
+  const lines = (src, file = "Social.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "slop-gradient").map((f) => f.line);
+  const brand = "linear-gradient(45deg, #f09433, #dc2743, #bc1888)";
+  assert.deepStrictEqual(lines(`.social a.instagram:hover { background: ${brand}; }\n`, "a.css"), []);
+  assert.deepStrictEqual(lines(`:root { --gradient-instagram: ${brand}; }\n.badge { background: var(--gradient-instagram); }\n`, "a.css"), []);
+  assert.deepStrictEqual(lines('<a href="https://instagram.com/shop" className="bg-gradient-to-r from-purple-500 via-pink-500 to-orange-500">Follow</a>\n'), []);
+  assert.deepStrictEqual(lines('<div className="size-10 bg-gradient-to-br from-purple-500 to-orange-500">\n  <Instagram className="size-5" />\n</div>\n'), []);
+  assert.deepStrictEqual(lines('const links = [{ icon: Instagram, tone: "bg-gradient-to-br from-purple-500 to-orange-500" }];\n'), []);
+  assert.deepStrictEqual(lines('const tones = { instagram: "bg-gradient-to-br from-purple-500 to-orange-500", tiktok: "bg-black" };\n'), []);
+  assert.deepStrictEqual(lines(`.social a.facebook { background: ${brand}; }\n`, "a.css"), [1]);
+  assert.deepStrictEqual(lines('const tones = { instagram: "bg-black", pro: "bg-gradient-to-br from-purple-500 to-pink-500" };\n'), [1]);
+  assert.deepStrictEqual(lines(`<section className="bg-gradient-to-br from-purple-600 to-pink-500">\n${"  <p>Plan a week of posts.</p>\n".repeat(12)}  <a href="https://instagram.com/shop">Instagram</a>\n</section>\n`), [1]);
+});
+
 test("slop-gradient reads navy and pure blue as blue", () => {
   const lines = (src) => scanSource(src, "a.css", { kind: "web" }).filter((f) => f.rule === "slop-gradient").map((f) => f.line);
   assert.deepStrictEqual(lines(".title-bar { background: linear-gradient(90deg, #000080, #1084d0); }\n"), []);

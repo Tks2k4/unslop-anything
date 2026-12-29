@@ -4414,6 +4414,26 @@ function gradientScope(text, start, name) {
   return scope;
 }
 
+function onInstagram(code, index) {
+  if(/instagram/i.test(enclosingSelector(code, index) ?? "")) {
+    return true;
+  }
+
+  const tag = ownerTag(code, index, true);
+  if(tag) {
+    const at = code.lastIndexOf(tag, index);
+    const element = code.slice(at, at + tag.length + 300);
+    const end = jsxElementEnd(element, 0);
+
+    return /instagram/i.test(end === -1 ? tag : element.slice(0, end));
+  }
+
+  const before = code.slice(Math.max(0, index - 400), index);
+  const entry = before.slice(before.lastIndexOf("{") + 1) + code.slice(index, index + 400).split("}")[0];
+
+  return /instagram["'`]?\s*:\s*(?:return\s+)?["'`]?[^"'`\n]*$/i.test(before) || /:\s*["'`]?[\w:/. -]{0,40}instagram/i.test(entry);
+}
+
 function blendedStops(scope, isSlop) {
   if(!/^(?:linear|radial|conic)-gradient\(/i.test(scope)) {
     return scope;
@@ -5993,7 +6013,7 @@ const rules = [
         };
 
         for(const m of matches(/(?<![\w-])(?:background|border-image)(?:-image|-source)?\s*:([^;{}<>]*)/i, code)) {
-          if([...m[1].matchAll(/var\(\s*--([\w-]+)/g)].some((ref) => holdsSlop(ref[1]))) {
+          if([...m[1].matchAll(/var\(\s*--([\w-]+)/g)].some((ref) => !/instagram/i.test(ref[1]) && holdsSlop(ref[1]))) {
             hits.push(m.index);
           }
         }
@@ -6050,7 +6070,8 @@ const rules = [
           if (/(?<![\w-])-?(?:tw-)?bg-(?:gradient-to-|linear-|(?:radial|conic)(?=[-/!\s]|$))/.test(m[0]) && tailwindSlopStops(m[0], stack)) hits.push(sheet.offset + m.index);
         }
       }
-      return hits;
+
+      return /instagram/i.test(code) ? hits.filter((at) => !onInstagram(code, at)) : hits;
     },
   },
   {
