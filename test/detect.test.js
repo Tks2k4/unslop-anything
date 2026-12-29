@@ -18342,6 +18342,15 @@ test("invented-stat leaves a zero and the marks of a scale alone", () => {
   assert.deepStrictEqual(lines('Text("0%")\nText("Uptime")\nText("98%")\n', "Stats.swift"), [3]);
 });
 
+test("invented-stat leaves code samples and the fallback text of progress and meter alone", () => {
+  const lines = (src, file = "docs.html") => scanSource(src, file).filter((f) => f.rule === "invented-stat").map((f) => f.line);
+  assert.deepStrictEqual(lines("<p>The width is <code>50%</code> by default.</p>\n"), []);
+  assert.deepStrictEqual(lines("<td><code>100%</code></td>\n<pre>99.9%</pre>\n"), []);
+  assert.deepStrictEqual(lines('<progress id="file" max="100" value="70">70%</progress>\n<meter value="0.6">60%</meter>\n'), []);
+  assert.deepStrictEqual(lines("<code>width</code> <b>98%</b>\n"), [1]);
+  assert.deepStrictEqual(lines('<Progress value={98} />\n<b>98%</b>\n', "Uptime.tsx"), [2]);
+});
+
 test("invented-stat skips a select option whose label repeats its value", () => {
   const lines = (src) => scanSource(src, "constants.js").filter((f) => f.rule === "invented-stat").map((f) => f.line);
   const sizes = 'export const COMPANY_SIZE_OPTIONS = [\n  { value: "500+", label: "500+" },\n  { value: "10k+", label: "10k +" },\n  { label: "10k+", value: "10k+" },\n  { "value": "1M+", "label": "1M+" },\n  { value: "50%", meta: {}, label: "50%" },\n];\n';

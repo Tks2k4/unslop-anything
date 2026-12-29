@@ -13028,7 +13028,8 @@ const rules = [
         const end = m.index + m[0].length;
         if(m[0][0] === ">") {
           const from = m.index + m[0].search(/[^>\s]/);
-          if(isChoiceLabel(code, from, end - 1, elementAt(from))) {
+          const element = elementAt(from);
+          if(isChoiceLabel(code, from, end - 1, element) || /^(?:progress|meter)$/.test(element?.name) || insideCodeSampleFast(code, from)) {
             continue;
           }
         } else if(/^Text\(.*%/s.test(m[0])) {
