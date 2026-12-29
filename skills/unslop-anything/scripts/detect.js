@@ -12672,9 +12672,14 @@ const rules = [
     fix: "Give every control you style on :hover a :focus-visible style in the palette, shown at once. If a shared stylesheet already draws focus for these controls, add hover-no-focus to ignoreRules.",
     find({ code, stack }) {
       const sheets = stylesheets(code, stack);
-      // Radix and Base UI set data-highlighted on the item the arrow keys move to, and React Aria
-      // sets data-focus-visible, so styling either one styles keyboard focus
-      if (!sheets.length || sheets.some((s) => /:focus(?:-visible|-within)?(?![\w-])|(?<!:not\(\s*)\[data-(?:highlighted|focus-visible)(?![\w-])(?!\s*=\s*["']?false)/.test(s.text))) return [];
+      // Radix and Base UI set data-highlighted on the item the arrow keys move to, React Aria sets
+      // data-focus-visible, and Angular's CDK the class cdk-keyboard-focused, so styling one of them styles keyboard focus
+      const styledFocus = /:focus(?:-visible|-within)?(?![\w-])|(?<!:not\(\s*)(?:\[data-(?:highlighted|focus(?:ed|-visible|-within)?)(?![\w-])(?!\s*=\s*["']?false)|\.(?:[\w-]*[-_])?focus(?:ed|-visible|Visible)?(?![\w-]))/;
+      const focusMixin = /@(?:include|extend)\s+([\w.%-]+)|[;{\s]\.([\w-]+)\s*(?:\([^(){};]*\)\s*)?;/i;
+      const focusUtility = /["'`\s]focus(?:-visible|-within)?:(?:outline|ring|border|bg|shadow|text|underline|decoration)(?![\w])/;
+      const mixesInFocus = (m) => /focus/i.test(m[1] ?? m[2]) && !/none|reset|remove|(?<![a-z])no(?![a-z])/i.test(m[1] ?? m[2]);
+      if (!sheets.length || sheets.some((s) => styledFocus.test(s.text) || [...matches(focusMixin, s.text)].some(mixesInFocus))) return [];
+      if (focusUtility.test(code) || [...applyDirectives(code, stack)].some((m) => /(?<![\w-])focus(?:-visible|-within)?:/.test(m[0]))) return [];
       // "tab" counts only as its own word, so table and stable stay quiet; camelCase is split below (issue #1029).
       const control = /(?:^|[\s>+~,(])(?:a|button|input|select|textarea|summary)(?![\w-])|\[role\s*=\s*["']?(?:button|link|tab|menuitem)|\.[\w-]*(?:btn|button|link|nav|menu|cta)[\w-]*/i;
       const tabClass = /\.[\w-]*(?<![a-z])(?:tabs?|tablist|tabbar)(?![a-z])/i;

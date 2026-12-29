@@ -45,6 +45,32 @@ test("hover-no-focus counts a data-highlighted or data-focus-visible style as fo
   assert.deepStrictEqual(linesFor("hover-no-focus", '.btn:hover { background: #222; }\n.btn[data-state="open"] { color: red; }\n', "a.css"), [1]);
 });
 
+test("hover-no-focus counts a focus style from a mixin, @apply, a utility class or a state class", () => {
+  for(const [src, file] of [
+    [".link {\n  @include focus-visible();\n  &:hover { color: #222; }\n}\n", "a.scss"],
+    [".link {\n  @extend %focus-ring;\n  &:hover { color: #222; }\n}\n", "a.scss"],
+    [".link {\n  .focus-ring();\n  &:hover { color: #222; }\n}\n", "a.less"],
+    [".btn { @apply px-4 focus-visible:ring-2; }\n.btn:hover { background: #222; }\n", "a.css"],
+    ['<template><button class="btn focus-visible:ring-2">Save</button></template>\n<style scoped>\n.btn:hover { background: #222; }\n</style>\n', "a.vue"],
+    [".btn:hover { background: #222; }\n.btn.cdk-keyboard-focused { outline: 2px solid; }\n", "a.css"],
+    [".btn:hover { background: #222; }\n.btn.focus-visible { outline: 2px solid; }\n", "a.css"],
+    [".btn:hover { background: #222; }\n.btn[data-focused] { outline: 2px solid; }\n", "a.css"],
+  ]) {
+    assert.deepStrictEqual(linesFor("hover-no-focus", src, file), [], src);
+  }
+
+  for(const [src, file, line] of [
+    [".link {\n  @include no-focus-outline;\n  &:hover { color: #222; }\n}\n", "a.scss", 3],
+    [".link {\n  @include button-reset;\n  &:hover { color: #222; }\n}\n", "a.scss", 3],
+    [".btn { @apply px-4 hover:underline; }\n.btn:hover { background: #222; }\n", "a.css", 2],
+    [".btn:hover { background: #222; }\n.btn.focus-group { gap: 4px; }\n", "a.css", 1],
+    [".btn:hover { background: #222; }\n.btn:not(.focus-visible) { outline: none; }\n", "a.css", 1],
+    ['<script setup>\nconst opts = { focus: true };\n</script>\n<style scoped>\n.btn:hover { background: #222; }\n</style>\n', "a.vue", 5],
+  ]) {
+    assert.deepStrictEqual(linesFor("hover-no-focus", src, file), [line], src);
+  }
+});
+
 test("hover-no-focus counts opacity and background-image on a control (issue #1201)", () => {
   assert.deepStrictEqual(linesFor("hover-no-focus", ".btn:hover { opacity: 0.8; }\n", "buttons.css"), [1]);
   assert.deepStrictEqual(linesFor("hover-no-focus", ".btn:hover { background-image: linear-gradient(#4f46e5, #4338ca); }\n", "buttons.css"), [1]);
