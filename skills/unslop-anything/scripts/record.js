@@ -834,7 +834,7 @@ const callsTo = (names) => names.map((name) => name.replace(/\$/g, "\\$&").repla
 const OPENS_PATH = new RegExp(
   `(?<![\\w$.]|\\.\\s+)(?:window\\s*\\.\\s*)?(?:${callsTo([
     ...["Response.redirect", "FlowRouter.go", "highway.redirect", "page.redirect", "smoothState.load", "$.mobile.changePage", "up.visit"],
-    ...["setLocation", "InAppBrowser.open", "cordova.InAppBrowser.open", "nw.Shell.openExternal", "nw.Window.open", "webview.loadURL"],
+    ...["InAppBrowser.open", "cordova.InAppBrowser.open", "nw.Shell.openExternal", "nw.Window.open", "webview.loadURL"],
     ...["browserHistory", "hashHistory", "memoryHistory", "createBrowserHistory()", "useRouter()"].flatMap((name) => [`${name}.push`, `${name}.replace`]),
     "useNavigate()",
   ])})\\s*\\(\\s*["'\`]([^"'\`\\s]+)["'\`](?=\\s*(?:as\\s[^,()]{1,80})?[,)])`,
@@ -997,6 +997,7 @@ function extract(text, file) {
   // The string must be the whole URL, so a path built from parts records nothing.
   each(/(?<![\w$])shell\s*\.\s*openExternal\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
   each(OPENS_PATH, (m) => add("link", m[1], m.index));
+  each(/(?<![\w$.]|\.\s+)setLocation\s*\(\s*["'`](~?\/[^"'`\s]*)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
   each(OPENS_OPTIONS, (m) => add("link", m[2], m.index));
   each(/(?<![\w$.]|\.\s+)up\s*\.\s*replace\s*\(\s*["'`][^"'`]+["'`]\s*,\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
   each(/(?<![\w$.]|\.\s+)(?:navigate|redirect)\s*\(\s*\{\s*(?:to|pathname)\s*:\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));

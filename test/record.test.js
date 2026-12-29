@@ -1203,6 +1203,14 @@ test("record reads an iframe src as a link", () => {
   assert.deepStrictEqual(links('<a href="/login">Login</a>\n', "a.html"), ["/login"]);
 });
 
+test("record takes setLocation for a page only when it gets a path", () => {
+  const links = (src, file = "nav.ts") => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('setLocation("/about");\n'), ["/about"]);
+  assert.deepStrictEqual(links('setLocation("~/orders", { replace: true });\n'), ["~/orders"]);
+  assert.deepStrictEqual(links('const [location, setLocation] = useState("");\nsetLocation("Istanbul");\n'), []);
+  assert.deepStrictEqual(links('map.setLocation("/x");\n'), []);
+});
+
 test("record reads parent and top location as a link", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('parent.location = "/login";\n', "nav.ts"), ["/login"]);
