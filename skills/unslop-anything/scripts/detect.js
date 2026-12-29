@@ -10441,9 +10441,11 @@ const rules = [
           .replace(/(?<![\w:-])(?:[\w-]+:)*(?:focus|focus-visible):!?-?(?:tw-)?(?:-?z-|ring-offset-|cursor-|placeholder-)[^\s"'`]+/g, "");
         return /\b(?:focus|focus-visible|focus-within|group-focus-visible|peer-focus-visible):|data-\[(?:highlighted|selected|focus|focused)|aria-selected:|data-\[state=/.test(withoutRemovals);
       };
-      const removedOnPointer = (classes) => classes.split(/[\s"'`]+/)
+      const pointerVariant = /(?:^|:)(?:(?:(?:group|peer)-)?(?:hover|active)(?:\/[\w-]+)?|\[&:(?:hover|active)\]):/;
+      const partVariant = /(?:^|:)(?:\*\*?:data-\[slot=[^\]]*\]|\[&\S*\.recharts-[^\]]*\]):/;
+      const keepsOwnRing = (classes) => classes.split(/[\s"'`]+/)
         .filter((name) => /(?<![\w/-])(?:tw-)?outline-(?:none|hidden|0)(?![\w./-])/.test(name))
-        .every((name) => /(?:^|:)(?:(?:(?:group|peer)-)?(?:hover|active)(?:\/[\w-]+)?|\[&:(?:hover|active)\]):/.test(name));
+        .every((name) => pointerVariant.test(name) || partVariant.test(name));
       const pointerState = (selector) => /:(?:hover|active)(?![\w-])/.test(selector.replace(/:(?:not|is|where)\([^()]*\)/g, ""));
       // The last `<` before the match, walked forward as the matches ascend, and the tag it opens. A long call
       // or tag holding many matched strings is read once, not once per string (#738).
@@ -10486,7 +10488,7 @@ const rules = [
             kept = keepsFocusStyle(code.slice(Math.max(0, m.index - 400), m.index + m[0].length + 400));
           }
         }
-        if (!kept && !removedOnPointer(m[0])) hits.push(m.index);
+        if (!kept && !keepsOwnRing(m[0])) hits.push(m.index);
       }
       const removals = [];
       // `0\b` alone also matches the 0 of a decimal width (`outline: 0.125rem solid`,
@@ -10604,7 +10606,7 @@ const rules = [
       for (const at of removals) {
         const block = blockAt(at);
         const rule = block?.rule;
-        if(rule?.parts.every((s) => unfocusable(s) || pointerState(s)) || (rule && nested && fileHasFocusVisible)) {
+        if(rule?.parts.every((s) => unfocusable(s) || pointerState(s) || s.includes(".recharts-")) || (rule && nested && fileHasFocusVisible)) {
           continue;
         }
 
@@ -10650,7 +10652,7 @@ const rules = [
         const close = code.indexOf("}", m.index);
         const sel = code.slice(code.lastIndexOf("}", open) + 1, open);
         const applied = [...code.slice(open + 1, close === -1 ? undefined : close).matchAll(/@apply\b([^;{}]*)/g)].map((a) => a[1]).join(" ");
-        if (keepsFocusStyle(applied) || removedOnPointer(m[0]) || splitCssValue(sel, ",").every(pointerState)) continue;
+        if (keepsFocusStyle(applied) || keepsOwnRing(m[0]) || splitCssValue(sel, ",").every(pointerState)) continue;
         if (/:focus/.test(sel) && /(?<![\w:-])(?:tw-)?(?:ring|border|shadow|outline)-(?!none\b|0\b|hidden\b|offset)/.test(applied)) continue;
         hits.push(m.index + at);
       }

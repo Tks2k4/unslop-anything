@@ -6089,6 +6089,19 @@ test("focus-removed treats focus:ring-0 and focus:shadow-none as removals, not r
   assert.deepStrictEqual(lines('<input className="focus:outline-none focus:border-blue-500 focus:cursor-text" />\n'), []);
 });
 
+test("focus-removed leaves the parts of a chart and of a shadcn component alone", () => {
+  const lines = (src, file = "chart.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  // Recharts shows the first point's tooltip on keyboard focus
+  assert.deepStrictEqual(lines('<div className={cn("flex text-xs [&_.recharts-layer]:outline-none [&_.recharts-surface]:outline-hidden", className)} />\n'), []);
+  assert.deepStrictEqual(lines(".recharts-surface:focus,\n.recharts-wrapper .recharts-sector {\n  outline: none;\n}\n", "chart.css"), []);
+  // the link's own classes hold its focus style
+  assert.deepStrictEqual(lines('<Content className={cn("w-full **:data-[slot=navigation-menu-link]:focus:ring-0 **:data-[slot=navigation-menu-link]:focus:outline-none", className)} />\n'), []);
+  // a bare element inside, or the element itself, still loses its ring
+  assert.deepStrictEqual(lines('<div className="flex [&_input]:outline-none" />\n'), [1]);
+  assert.deepStrictEqual(lines('<div className={cn("outline-none [&_.recharts-layer]:outline-none", className)} />\n'), [1]);
+  assert.deepStrictEqual(lines(".recharts-surface, .btn {\n  outline: none;\n}\n", "chart.css"), [2]);
+});
+
 test("focus-removed treats focus:border-none as a removal, like focus:border-0 (issue #1104)", () => {
   const lines = (src, file = "Search.tsx") => scanSource(src, file).filter((f) => f.rule === "focus-removed").map((f) => f.line);
   const inputs = [
