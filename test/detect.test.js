@@ -7750,6 +7750,26 @@ test("placeholder-label reads Headless UI's Field wrapper (issue #1878 sibling)"
   assert.deepStrictEqual(rulesFor('<Input placeholder="a@b.c" />\n'), ["placeholder-label"]);
 });
 
+test("placeholder-label reads the label of a React Aria, Primer or Radix field", () => {
+  const lines = (src, file = "Form.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "placeholder-label").map((f) => f.line);
+
+  for(const field of ["TextField", "SearchField", "NumberField", "ColorField", "ComboBox", "AriaTextField", "Aria.SearchField", "TextFieldPrimitive"]) {
+    assert.deepStrictEqual(lines(`<${field}>\n  <Label>City</Label>\n  <Input placeholder="New York" />\n</${field}>\n`), [], field);
+    assert.deepStrictEqual(lines(`<${field} aria-label="City">\n  <Input placeholder="New York" />\n</${field}>\n`), [], field);
+    assert.deepStrictEqual(lines(`<${field}>\n  <Input placeholder="New York" />\n</${field}>\n`), [2], field);
+    assert.deepStrictEqual(lines(`<${field} title="no aria-label=">\n  <Input placeholder="New York" />\n</${field}>\n`), [2], field);
+  }
+
+  assert.deepStrictEqual(lines('<TextField>\n  <Label>City</Label>\n</TextField>\n<Input placeholder="New York" />\n'), [4]);
+  assert.deepStrictEqual(lines('<FormControl>\n  <FormControl.Label>City</FormControl.Label>\n  <Textarea placeholder="New York" />\n</FormControl>\n'), []);
+  assert.deepStrictEqual(lines('<FormControl>\n  <FormControl.Caption>City</FormControl.Caption>\n  <Textarea placeholder="New York" />\n</FormControl>\n'), [3]);
+
+  const radix = (label) => `<Form.Field name="city">\n  ${label}\n  <Form.Control asChild>\n    <input placeholder="New York" />\n  </Form.Control>\n</Form.Field>\n`;
+  assert.deepStrictEqual(lines(radix("<Form.Label>City</Form.Label>")), []);
+  assert.deepStrictEqual(lines(radix("<Form.Message>City</Form.Message>")), [4]);
+  assert.deepStrictEqual(lines(radix("<label>City</label>")), [4]);
+});
+
 test("placeholder-label reads Mantine's Input.Wrapper (issue #1878 sibling)", () => {
   const rulesFor = (src) => scanSource(src, "Profile.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('<Input.Wrapper label="Email"><Input placeholder="a@b.c" /></Input.Wrapper>\n'), []);
