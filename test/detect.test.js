@@ -13852,6 +13852,25 @@ test("decorative-pulse and reduced-motion read a loader's name in BEM, CSS Modul
   }
 });
 
+test("decorative-pulse and reduced-motion read a stylesheet or a styled component named after its loader as loading", () => {
+  const rules = (src, file) => scanSource(src, file, { kind: "web" }).map((f) => `${f.rule}:${f.line}`).filter((r) => /^(?:decorative-pulse|reduced-motion):/.test(r));
+  const dot = ".dot { animation: pulse 1.5s infinite; }\n";
+  for(const file of ["Loader.module.css", "PageLoader.module.scss", "styles/_loading.scss", "page-loader.scss", "preloader.css", "skeleton.scss", "card-skeleton.component.scss"]) {
+    assert.deepStrictEqual(rules(dot, file), [], file);
+  }
+
+  assert.deepStrictEqual(rules(`<template>\n  <div class="dot"></div>\n</template>\n<style scoped>\n${dot}</style>\n`, "CardSkeleton.vue"), []);
+  assert.deepStrictEqual(rules("const SkeletonBar = styled.div`\n  animation: pulse 1.5s infinite;\n`;\n", "a.tsx"), []);
+  assert.deepStrictEqual(rules("export const Spinner = styled.svg`\n  animation: ${rotate} 1s linear infinite;\n`;\n", "a.tsx"), []);
+
+  for(const file of ["badge.css", "FileUploader.module.css", "uploader.scss", "downloading.css", "loader-page/hero.css"]) {
+    assert.deepStrictEqual(rules(dot, file), ["decorative-pulse:1", "reduced-motion:1"], file);
+  }
+
+  assert.deepStrictEqual(rules("const Skeleton = styled.div`\n  color: red;\n`;\nconst Dot = styled.span`\n  animation: pulse 2s infinite;\n`;\n", "a.tsx"), ["decorative-pulse:4", "reduced-motion:5"]);
+  assert.deepStrictEqual(rules("const Spinner = styled.svg`\n  animation: ${rotate} 1s linear infinite;\n`;\nconst Hero = styled.div`\n  animation: ${rise} 1s;\n`;\n", "a.tsx"), ["reduced-motion:5"]);
+});
+
 test("decorative-pulse reads nested rules with their parents", () => {
   const lines = (src, file = "a.scss") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "decorative-pulse").map((f) => f.line);
   assert.deepStrictEqual(lines(".skeleton {\n  height: 1rem;\n  &__line { animation: pulse 1.5s infinite; }\n}\n"), []);

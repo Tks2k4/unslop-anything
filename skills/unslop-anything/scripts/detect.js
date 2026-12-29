@@ -3433,7 +3433,11 @@ function svelteBlockOpen(code, from, index) {
 // A file that only draws a loading skeleton: skeleton.tsx, SkeletonLoader.vue, DataTableSkeleton.tsx.
 // The word opens or closes the name, so no-skeleton-here.tsx and Exoskeleton.tsx are not one.
 function isSkeletonFile(file) {
-  if(/(?:^|[\\/])(?:skeleton\.[\w.]+|loading\.[jt]sx?)$/i.test(file || "")) {
+  if(/(?:^|[\\/])(?:skeleton\.[\w.]+|loading\.[jt]sx?|(?:[\w-]*[-_])?(?:preloader|loader|loading)\.(?:(?:module|component)\.)?(?:css|scss|less))$/i.test(file || "")) {
+    return true;
+  }
+
+  if(/[a-z\d](?:Loader|Loading)\.(?:module\.)?(?:css|scss|less)$/.test(file || "")) {
     return true;
   }
 
@@ -3450,7 +3454,7 @@ function inLoadingComponent(code, index, file) {
   const back = code.slice(Math.max(0, index - 3000), index);
   const name = sfc ? sfc[1] : [...back.matchAll(/^(?:export\s+(?:default\s+)?)?(?:async\s+)?(?:function|const|let|var|class)\s+([\w$]+)/gm)].pop()?.[1];
 
-  return /(?:Skeleton|Loading|Loader|Shimmer)(?!\w*(?:Error|Fail|Done|Complete))/.test(name ?? "");
+  return /(?:Skeleton|Loading|Loader|Shimmer|Spinner)(?!\w*(?:Error|Fail|Done|Complete))/.test(name ?? "");
 }
 
 // A background color in a class string, with or without a variant: bg-green-500, bg-[#0f0], dark:bg-white.
@@ -4058,13 +4062,14 @@ function cssAnimationNames(body) {
 }
 
 // Loading-only animation: declarations and the @keyframes names they use (#580).
-function loadingCssMotion(code, stack) {
+function loadingCssMotion(code, stack, file) {
   const keyframes = new Set();
   const animations = new Set();
+  const loader = isSkeletonFile(file) || inLoadingComponent("", 0, file);
   for (const sheet of stylesheets(code, stack)) {
     // a rule nested in a loader is the loader too: .Spinner { svg { animation: rotate 1s infinite; } }
     for(const rule of styleRules(sheet.text)) {
-      if(!isLoadingCssSelector(nestedSelector(rule))) {
+      if(!loader && !isLoadingCssSelector(nestedSelector(rule))) {
         continue;
       }
 
@@ -10774,6 +10779,7 @@ const rules = [
             })) : []),
           ];
       for (const sheet of pulseSheets) {
+        if(isSkeletonFile(file) || inLoadingComponent(stack === "js" ? code : "", sheet.offset, file)) continue;
         const css = maskNesting(sheet.text);
         for (const rule of styleRules(css, true).sort((a, b) => a.at - b.at)) {
           const body = rule.ranges.map(([start, end]) => css.slice(start, end)).join(";");
@@ -10825,7 +10831,7 @@ const rules = [
       // Plain CSS: the first @keyframes block or animation: declaration.
       // Loading spinners are skipped like Tailwind animate-spin (#580): a rule
       // whose selectors all look like loading, and the @keyframes it names.
-      const loading = loadingCssMotion(code, stack);
+      const loading = loadingCssMotion(code, stack, file);
       // The animation-name longhand counts when its rule sets a non-zero duration (#783).
       for(const m of matches(/@keyframes\b|(?:(?<![\w$-])|(?<=(?<![\w-])-(?:webkit|moz)-))(["']?)animation\1\s*:\s*["'`]?(?!none\b)(?:[^;"'`\n]{0,500}?(?:0*[1-9]\d*(?:\.\d+)?|0*\.\d*[1-9]\d*)m?s\b|[^;"'`\n]{0,500}?\bvar\(\s*--animate-(?!spin\b|none\b)[\w-]+\s*\))|(?:(?<![\w-])|(?<=(?<![\w-])-(?:webkit|moz)-))animation-name\s*:\s*["'`]?(?!none\b)[^;{}]+/, code)) {
         if (/^@keyframes\b/.test(m[0])) {
@@ -10837,6 +10843,7 @@ const rules = [
         } else if (loading.animations.has(m.index)) {
           continue;
         }
+        if(stack === "js" && inLoadingComponent(code, m.index, file)) continue;
         hits.push(m.index);
         break;
       }
