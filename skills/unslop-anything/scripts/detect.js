@@ -3991,6 +3991,20 @@ function insideLogCall(code, index, stack, reach = 20) {
   return ret;
 }
 
+const TERMINAL_LIBRARY = /(?:\bfrom|\bimport|\brequire\()\s*["'](?:@actions\/core|@clack\/prompts|@inquirer\/prompts|@oclif\/core|ansis|boxen|cac|chalk|citty|colorette|commander|enquirer|inquirer|kleur|listr2|nanospinner|ora|picocolors|signale|yargs)["']/;
+
+function isTerminalProgram(file, code, stack) {
+  if(/^#!/.test(code)) {
+    return true;
+  }
+
+  if(stack !== "js") {
+    return false;
+  }
+
+  return /\bfrom\s*["']ink["']/.test(code) || (!/\.[jt]sx$/i.test(file || "") && TERMINAL_LIBRARY.test(code));
+}
+
 // An email template: a view in a Rails or Devise mailer folder (views/user_mailer/, views/devise/mailer/,
 // views/mailers/), a *.email.tsx file, or a file that imports React Email or JSX Email.
 function isMailTemplate(file, code) {
@@ -8032,7 +8046,11 @@ const rules = [
     stacks: ["swift", "kotlin", "dart", "js", "web", "xml", "localized"],
     message: "Emoji in interface text, often standing in for an icon.",
     fix: "Use the platform icon set (SF Symbols, Material Symbols) with an accessibility label, or drop it.",
-    find({ code, stack }) {
+    find({ code, stack, file }) {
+      if(isTerminalProgram(file, code, stack)) {
+        return [];
+      }
+
       // Only emoji sitting beside a word, as in "🚀 Fast" or "Video 📺". Emoji
       // pickers, reactions and user content are left alone.
       // A number or an interpolated value counts as the label too when a word
@@ -12746,6 +12764,10 @@ const rules = [
     message: "Meta joined with middle dots, or an arrow glued to the end of a link or button label.",
     fix: "Put each piece of meta on its own line, in its own column, or after a label. Let the label say where it goes, without the arrow.",
     find({ code, stack, file }) {
+      if(isTerminalProgram(file, code, stack)) {
+        return [];
+      }
+
       const hits = [];
       const dot = "(?:[\\u00b7\\u2022]|&middot;|&#183;|&#xb7;|&bull;|&#8226;)";
       // A piece can be an expression, like {post.date} or {{ post.date }} (issue #1101).

@@ -1589,6 +1589,27 @@ test("emoji-icon ignores native logs while still reporting UI copy (issue #636)"
   ].join("\n"), "Store.swift"), [5]);
 });
 
+test("emoji-icon and template-punctuation leave the text of a command line program alone", () => {
+  const rules = (src, file) => scanSource(src, file, { kind: "web" }).map((f) => f.rule).filter((id) => id === "emoji-icon" || id === "template-punctuation");
+  const steps = 'const steps = ["📁 Project files", "Open the docs →"];\n';
+  for(const [src, file] of [
+    [`#!/usr/bin/env node\n${steps}`, "bin/create.mjs"],
+    [`import * as p from "@clack/prompts";\nimport { Command } from "commander";\n${steps}p.note(steps.join("\\n"));\n`, "src/create.ts"],
+    [`const chalk = require("chalk");\n${steps}`, "scripts/release.js"],
+    ['import { Text } from "ink";\n\nexport const Done = () => <Text>✅ Saved</Text>;\n', "src/Done.tsx"],
+  ]) {
+    assert.deepStrictEqual(rules(src, file), [], src);
+  }
+
+  for(const [src, file, expected] of [
+    [`import { bold } from "./chalk";\n${steps}`, "src/steps.ts", ["emoji-icon", "template-punctuation"]],
+    ['import chalk from "chalk";\n\nexport default () => <a href="/docs">Open the docs →</a>;\n', "app/page.tsx", ["template-punctuation"]],
+    ['import { Text } from "react-native";\n\nexport const Done = () => <Text>✅ Saved</Text>;\n', "src/Done.tsx", ["emoji-icon"]],
+  ]) {
+    assert.deepStrictEqual(rules(src, file), expected, src);
+  }
+});
+
 test("oops-error and emoji-icon leave Swift and Dart assert messages alone", () => {
   const rules = (src, file) => scanSource(src, file).map((f) => f.rule);
   assert.deepStrictEqual(rules('assert(user != nil, "Something went wrong loading the user")\n', "Store.swift"), []);
