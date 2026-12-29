@@ -833,7 +833,7 @@ const KOTLIN_PARAMS = /^\s*(?:[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?(?:,\s*[A-Za-z_]
 const callsTo = (names) => names.map((name) => name.replace(/\$/g, "\\$&").replace(/\(\)/g, "\\s*\\(\\s*\\)").split(".").join("\\s*\\.\\s*")).join("|");
 const OPENS_PATH = new RegExp(
   `(?<![\\w$.]|\\.\\s+)(?:window\\s*\\.\\s*)?(?:${callsTo([
-    ...["Response.redirect", "FlowRouter.go", "highway.redirect", "page.redirect", "smoothState.load", "$.mobile.changePage", "up.visit"],
+    ...["Response.redirect", "FlowRouter.go", "highway.redirect", "page.redirect", "smoothState.load", "pjax.loadUrl", "$.mobile.changePage", "up.visit"],
     ...["InAppBrowser.open", "cordova.InAppBrowser.open", "nw.Shell.openExternal", "nw.Window.open", "webview.loadURL"],
     ...["browserHistory", "hashHistory", "memoryHistory", "createBrowserHistory()", "useRouter()"].flatMap((name) => [`${name}.push`, `${name}.replace`]),
     "useNavigate()",

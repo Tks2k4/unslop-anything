@@ -1211,6 +1211,14 @@ test("record takes setLocation for a page only when it gets a path", () => {
   assert.deepStrictEqual(links('map.setLocation("/x");\n'), []);
 });
 
+test("record reads pjax.loadUrl as a link", () => {
+  const links = (src, file = "nav.ts") => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('pjax.loadUrl("/orders");\n'), ["/orders"]);
+  assert.deepStrictEqual(links('pjax.loadUrl("/orders", { timeout: 10 });\n'), ["/orders"]);
+  assert.deepStrictEqual(links('pjax.loadUrl("/orders/" + id);\n'), []);
+  assert.deepStrictEqual(links('pjax.refresh();\n'), []);
+});
+
 test("record reads parent and top location as a link", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('parent.location = "/login";\n', "nav.ts"), ["/login"]);
