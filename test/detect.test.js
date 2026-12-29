@@ -10241,6 +10241,42 @@ test("tracked-caps-label leaves an uppercase heading at text-xl and up alone, as
   assert.deepStrictEqual(lines('<span className={cn("text-xs uppercase tracking-widest", big && "text-2xl")}>New</span>\n'), [1]);
 });
 
+test("tracked-caps-label leaves large text alone in a stylesheet, a style object and native code too", () => {
+  const lines = (src, file) => scanSource(src, file).filter((f) => f.rule === "tracked-caps-label").map((f) => f.line);
+  for(const [src, file] of [
+    [".site-title { font-size: 3rem; text-transform: uppercase; letter-spacing: 0.1em; }\n", "theme.css"],
+    [".hero p { text-transform: uppercase; letter-spacing: 0.1em; font-size: clamp(2rem, 6vw, 5rem); }\n", "theme.css"],
+    [".title { font: 700 48px/1.1 Inter; text-transform: uppercase; letter-spacing: 0.1em; }\n", "theme.css"],
+    ["h1, h2, h3, h4, h5, h6 { text-transform: uppercase; letter-spacing: 3px; }\n", "theme.css"],
+    [".hero-title { @apply text-5xl uppercase tracking-wide; }\n", "theme.css"],
+    ["const Title = styled.h1`\n  font-size: 48px;\n  text-transform: uppercase;\n  letter-spacing: 0.1em;\n`;\n", "Hero.tsx"],
+    ['<h1 style={{ fontSize: 48, textTransform: "uppercase", letterSpacing: "0.1em" }}>Launch</h1>\n', "Hero.tsx"],
+    ['<Heading fontSize={{ base: "3xl", md: "5xl" }} textTransform="uppercase" letterSpacing="wide">Launch</Heading>\n', "Hero.tsx"],
+    ['<Heading fontSize="4xl" textTransform="uppercase" letterSpacing="wide">Launch</Heading>\n', "Hero.tsx"],
+    ['<Text fz={40} tt="uppercase" lts="0.1em">Launch</Text>\n', "Hero.tsx"],
+    ['Text("LAUNCH DAY")\n  .font(.largeTitle)\n  .tracking(2)\n', "Hero.swift"],
+    ['Text("Launch day")\n  .font(.system(size: 40, weight: .bold))\n  .textCase(.uppercase)\n  .tracking(2)\n', "Hero.swift"],
+    ['Text("LAUNCH DAY", fontSize = 40.sp, letterSpacing = 2.sp)\n', "Hero.kt"],
+    ['Text("LAUNCH DAY", style = MaterialTheme.typography.displayLarge, letterSpacing = 2.sp)\n', "Hero.kt"],
+    ["Text('LAUNCH DAY', style: TextStyle(fontSize: 40, letterSpacing: 2))\n", "hero.dart"],
+    ['<TextView android:textSize="40sp" android:textAllCaps="true" android:letterSpacing="0.1" />\n', "res/layout/hero.xml"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  for(const [src, file] of [
+    ["h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; }\n", "theme.css"],
+    ["h5, h6 { text-transform: uppercase; letter-spacing: 0.1em; }\n", "theme.css"],
+    [".label { font: 700 11px/1.2 Inter; text-transform: uppercase; letter-spacing: 0.1em; }\n", "theme.css"],
+    ['const styles = StyleSheet.create({ title: { fontSize: 32 }, label: { fontSize: 11, textTransform: "uppercase", letterSpacing: 2 } });\n', "Hero.tsx"],
+    ['Text("OVERVIEW").font(.caption).tracking(2)\nText("Launch").font(.largeTitle)\n', "Hero.swift"],
+    ['Text("OVERVIEW", fontSize = 11.sp, letterSpacing = 2.sp)\n', "Hero.kt"],
+    ["Text('OVERVIEW', style: TextStyle(fontSize: 11, letterSpacing: 2))\n", "hero.dart"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [1], src);
+  }
+});
+
 test("tracked-caps-label reads a prop string spacing", () => {
   const rulesFor = (src) => scanSource(src, "a.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('<Text textTransform="uppercase" letterSpacing="0.1em">Features</Text>\n'), ["tracked-caps-label"]);

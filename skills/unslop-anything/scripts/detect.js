@@ -992,6 +992,21 @@ function largeTextClass(classes) {
   return sizes.some((px) => +px[1] > 16);
 }
 
+const FONT_SIZE = /(?<![\w-])(?:font-size\s*:\s*(?:clamp\(\s*)?|fontSize["']?\s*[:=]\s*(?:\{\s*)?["'`]?(?:clamp\(\s*)?|fz\s*=\s*(?:\{\s*)?["']?|size:\s*|android:textSize["']?\s*[=>]\s*["']?)(\d*\.?\d+)(r?em|vw)?|(?<![\w-])font\s*:[^;{}]{0,60}?(?<![\w.])(\d*\.?\d+)(px|r?em|vw)/;
+const LARGE_FONT_STEP = /(?<![\w-])(?:fontSize|fz)\s*=\s*(?:\{\s*(?:\{\s*\w+\s*:\s*)?)?["'][2-9]?xl["']|font-size\s*:\s*var\(\s*--[\w-]*-[2-9]?xl\s*\)|\.font\(\s*(?:\.system\(\s*)?\.(?:largeTitle|title[23]?)\b|\b(?:typography|textTheme)[?!]?\.(?:display|headline|titleLarge|h[1-6]\b)/;
+
+function largeTextStyle(text) {
+  const near = text.slice(0, 2000);
+  if(LARGE_FONT_STEP.test(near)) {
+    return true;
+  }
+
+  const size = FONT_SIZE.exec(near);
+  const unit = size?.[2] ?? size?.[4];
+
+  return unit === "vw" || (size?.[1] ?? size?.[3]) * (/em$/.test(unit) ? 16 : 1) >= 20;
+}
+
 function lineStarts(text) {
   const starts = [0];
   for (let i = 0; i < text.length; i++) if (text[i] === "\n") starts.push(i + 1);
@@ -9150,7 +9165,7 @@ const rules = [
           // React Native uses a bare number with its own threshold, while web
           // style objects quote CSS lengths and use the CSS threshold (#711).
           const ls = /(?<![\w$-])(["']?)letterSpacing\1\s*:\s*(?:(["'`])(?:(-?\d*\.?\d+)(em|rem|px)|(wide|wider|widest))\2|(\d+(?:\.\d+)?))/.exec(around);
-          if (!ls) continue;
+          if (!ls || largeTextStyle(centeringScope(code, m.index, /[{}]/))) continue;
           if (ls[5] !== undefined || (ls[6] !== undefined ? +ls[6] >= 0.8 : ls[4] === "px" ? +ls[3] >= 1 : +ls[3] >= 0.05)) {
             hits.push(m.index);
           }
@@ -9163,7 +9178,7 @@ const rules = [
           // the props of the same element only, however many sit between them
           const tag = ownerTag(code, m.index, true) || "";
           // a prop of this tag, not text in another prop's string or a nested element
-          if(ownTagAttribute(tag, /(?<![\w$-])letterSpacing\s*=\s*(?:(["'])(?:(?:0?\.(?:0[5-9]|[1-9])\d*|[1-9][\d.]*)r?em|[1-9][\d.]*px|wide|wider|widest)\1|\{\s*(["'`])(?:(?:0?\.(?:0[5-9]|[1-9])\d*|[1-9][\d.]*)r?em|[1-9][\d.]*px|wide|wider|widest)\2\s*\})/)) {
+          if(ownTagAttribute(tag, /(?<![\w$-])letterSpacing\s*=\s*(?:(["'])(?:(?:0?\.(?:0[5-9]|[1-9])\d*|[1-9][\d.]*)r?em|[1-9][\d.]*px|wide|wider|widest)\1|\{\s*(["'`])(?:(?:0?\.(?:0[5-9]|[1-9])\d*|[1-9][\d.]*)r?em|[1-9][\d.]*px|wide|wider|widest)\2\s*\})/) && !largeTextStyle(tag)) {
             hits.push(m.index);
           }
         }
@@ -9171,7 +9186,7 @@ const rules = [
         for (const m of matches(/(?<![\w-])tt\s*=\s*(?:["']uppercase["']|\{\s*(["'`])uppercase\1\s*\})/g, code)) {
           const tag = ownerTag(code, m.index, true) || "";
           // a prop of this tag, not text in another prop's string or a nested element
-          if(ownTagAttribute(tag, /(?<![\w-])lts\s*=\s*(?:(["'])(?:(?:0?\.(?:0[5-9]|[1-9])\d*|[1-9][\d.]*)r?em|[1-9][\d.]*px)\1|\{\s*(["'`])(?:(?:0?\.(?:0[5-9]|[1-9])\d*|[1-9][\d.]*)r?em|[1-9][\d.]*px)\2\s*\})/)) {
+          if(ownTagAttribute(tag, /(?<![\w-])lts\s*=\s*(?:(["'])(?:(?:0?\.(?:0[5-9]|[1-9])\d*|[1-9][\d.]*)r?em|[1-9][\d.]*px)\1|\{\s*(["'`])(?:(?:0?\.(?:0[5-9]|[1-9])\d*|[1-9][\d.]*)r?em|[1-9][\d.]*px)\2\s*\})/) && !largeTextStyle(tag)) {
             hits.push(m.index);
           }
         }
@@ -9181,7 +9196,10 @@ const rules = [
         for (const m of matches(/(?<![\w-])text-transform:\s*uppercase/, code)) {
           const sel = code.slice(Math.max(code.lastIndexOf("}", m.index), code.lastIndexOf("`", m.index)) + 1, code.lastIndexOf("{", m.index));
           if (/(?:^|[\s>+~,(])th(?:ead)?(?![\w-])|styled\.(?:th(?:ead)?|button|input|textarea|kbd)\b/.test(sel + code.slice(Math.max(0, code.lastIndexOf("`", m.index) - 20), code.lastIndexOf("`", m.index)))) continue;
-          if (trackedSpacing.test(declBlock(m.index))) hits.push(m.index);
+          const decls = declBlock(m.index);
+          if(trackedSpacing.test(decls) && !largeTextStyle(decls)) {
+            hits.push(m.index);
+          }
         }
         // MUI's Typography variant="overline" is the built-in tracked-caps eyebrow (#789). The
         // same tag may turn the style off with sx textTransform none or letterSpacing 0.
@@ -9278,7 +9296,12 @@ const rules = [
           const isHeaderMember = (member) => hasTheadType(member) || lastSegmentIsTh(member);
           const members = splitCssValue(selector, ",").filter(Boolean);
           if (members.length > 0 && members.every(isHeaderMember)) continue;
-          if(unlabeledSubject(selector)) {
+          if(unlabeledSubject(selector) || largeTextStyle(block)) {
+            continue;
+          }
+
+          const headings = members.every((member) => /^\s*h[1-6]\s*$/.test(member)) && members.some((member) => /[123]/.test(member));
+          if(headings && !/(?<![\w-])font(?:-size)?\s*:/.test(block)) {
             continue;
           }
 
@@ -9288,7 +9311,11 @@ const rules = [
       if (stack === "swift") {
         for (const m of matches(/\.textCase\(\s*\.uppercase\s*\)/, code)) {
           const around = code.slice(Math.max(0, m.index - 160), m.index + 160);
-          if (/\.(?:tracking|kerning)\(\s*[1-9]/.test(around)) hits.push(m.index);
+          const head = code.slice(Math.max(0, m.index - 400), m.index);
+          const view = head.slice(Math.max(0, head.lastIndexOf("Text("))) + /^[^\n]*(?:\n\s*\.[^\n]*)*/.exec(code.slice(m.index, m.index + 400))[0];
+          if(/\.(?:tracking|kerning)\(\s*[1-9]/.test(around) && !largeTextStyle(view)) {
+            hits.push(m.index);
+          }
         }
         // A literal already in capitals, or .uppercased(), with .tracking or
         // .kerning in the modifier chain (#551). SwiftUI puts the spacing in
@@ -9364,7 +9391,9 @@ const rules = [
           // .kerning(2)` flags, while `tracking(2 * 0)` is an expression,
           // not a value of 2 (#702).
           const spacings = [...chain.matchAll(/\.(?:tracking|kerning)\(\s*(\d+(?:\.\d+)?)\s*\)/g)];
-          if (spacings.some((s) => +s[1] >= 1)) hits.push(m.index);
+          if(spacings.some((s) => +s[1] >= 1) && !largeTextStyle(chain)) {
+            hits.push(m.index);
+          }
         }
       }
       const capsText = (m) => {
@@ -9375,13 +9404,13 @@ const rules = [
         if (close !== -1 && close < m.index - open) return false;
         const body = window.slice(0, close === -1 ? undefined : close);
         const lit = /^Text\(\s*(?:text\s*=\s*)?(["'])([^"'\n]*)\1\s*(\.(?:toUpperCase|uppercase)\s*\()?/.exec(body);
-        if (lit && (!!lit[3] || (!/[a-z]/.test(lit[2]) && (lit[2].match(/[A-Z]/g) || []).length >= 3))) return true;
+        if (lit && (!!lit[3] || (!/[a-z]/.test(lit[2]) && (lit[2].match(/[A-Z]/g) || []).length >= 3))) return !largeTextStyle(body);
         // The text can also be any expression, as long as the call uppercases the
         // result: text = stringResource(R.string.eyebrow).uppercase() in Compose,
         // l10n.eyebrow.toUpperCase() in Flutter (#722).
         const argsTo = body.endsWith(")") ? body.length - 1 : body.length;
         const textArg = (namedCallArgument(body, 5, argsTo, /\s*text\s*=\s*/y) || namedCallArgument(body, 5, argsTo, null)).trim();
-        return /\.(?:toUpperCase|uppercase)\s*\(\s*(?:Locale\.[A-Za-z_.]+)?\s*\)$/.test(textArg);
+        return /\.(?:toUpperCase|uppercase)\s*\(\s*(?:Locale\.[A-Za-z_.]+)?\s*\)$/.test(textArg) && !largeTextStyle(body);
       };
       if (stack === "dart") {
         for (const m of matches(/\bletterSpacing:\s*(\d+(?:\.\d+)?)/, code)) {
@@ -9404,7 +9433,9 @@ const rules = [
           const close = code.indexOf(">", m.index);
           const block = code.slice(open === -1 ? Math.max(0, m.index - 200) : open, close === -1 ? m.index + 200 : close);
           const ls = /android:letterSpacing\s*=\s*["'](\d+(?:\.\d+)?)["']/.exec(block);
-          if (ls && +ls[1] >= 0.05) hits.push(m.index);
+          if(ls && +ls[1] >= 0.05 && !largeTextStyle(block)) {
+            hits.push(m.index);
+          }
         }
         // Android text appearances can set both properties as <item>s in values styles.
         // Pair only within one <style>, and report the textAllCaps item itself.
@@ -9426,7 +9457,7 @@ const rules = [
             }
             if (name === "android:letterSpacing" && Number(value) >= 0.05) hasLetterSpacing = true;
           }
-          if (hasLetterSpacing) for (const index of capsItems) hits.push(bodyOffset + index);
+          if (hasLetterSpacing && !largeTextStyle(code.slice(bodyOffset, end.index))) for (const index of capsItems) hits.push(bodyOffset + index);
         }
       }
       // A Tailwind v3 sheet applies the same eyebrow from a class:
@@ -9439,7 +9470,7 @@ const rules = [
       for (const m of applyDirectives(code, stack)) {
         if (!/(?<![\w-])(?:tw-)?uppercase(?![\w%-])/.test(m[0]) || !/(?<![\w-])(?:tw-)?tracking-(?:(?:wide|wider|widest)(?![\w%-])|\[(?:\d|\.\d))/.test(m[0])) continue;
         const sel = code.slice(code.lastIndexOf("}", m.index) + 1, code.lastIndexOf("{", m.index));
-        if (/(?:^|[\s>+~,(])th(?:ead)?(?![\w-])/.test(sel) || unlabeledSubject(sel)) continue;
+        if (/(?:^|[\s>+~,(])th(?:ead)?(?![\w-])/.test(sel) || unlabeledSubject(sel) || largeTextClass(m[0])) continue;
         hits.push(m.index);
       }
       return hits;
