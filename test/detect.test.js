@@ -4908,6 +4908,28 @@ test("img-no-alt leaves an <img> that a pattern or a message only names alone", 
   }
 });
 
+test("img-no-alt accepts the alt that jQuery sets on a new <img>", () => {
+  const lines = (src) => scanSource(src, "gallery.js", { kind: "web" }).filter((f) => f.rule === "img-no-alt").map((f) => f.line);
+  for(const src of [
+    "$('<img>', { src: url, alt: name }).appendTo(list);\n",
+    "$(\"<img />\").attr(\"src\", url).attr(\"alt\", name).appendTo(list);\n",
+    "jQuery('<img class=\"thumb\">')\n  .addClass(size)\n  .attr({ src, alt })\n  .appendTo(list);\n",
+    "const $cover = $('<img>');\n$cover.addClass('cover').attr('alt', title);\n",
+    "this.$image = $('<img src=\"' + url + '\">');\nthis.$image[0].alt = title;\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+
+  for(const src of [
+    "$('<img>', { src: url, title: name }).appendTo(list);\n",
+    "$('<p><img></p>').attr('alt', name);\n",
+    "const cover = $('<img>');\nconst photo = $('<img>').attr('alt', name);\n",
+    "const cover = $('<img>').attr('src', url);\nlist.append(cover); $(this).attr('alt', name);\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [1], src);
+  }
+});
+
 test("img-no-alt flags MUI <CardMedia component=\"img\"> without alt (issue #714)", () => {
   const rulesFor = (src) => scanSource(src, "a.tsx").map((f) => f.rule);
   // Flagged: component="img" renders a plain <img>, on one line, across lines, or as {"img"}.

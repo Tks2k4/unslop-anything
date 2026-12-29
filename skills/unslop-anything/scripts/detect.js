@@ -2106,6 +2106,31 @@ function namesTag(code, index, tag, literal) {
     !intoPage.test(code.slice(Math.max(0, literal.from - 80), literal.from));
 }
 
+function altFromJQuery(code, index, literal) {
+  const call = /(?:([\w$.]+)\s*=\s*)?(?:\$|\bjQuery)\(\s*$/.exec(code.slice(Math.max(0, literal.from - 80), literal.from));
+  if(!call || code.slice(literal.from + 1, index).trim() !== "") {
+    return false;
+  }
+
+  const near = code.slice(code.lastIndexOf("(", literal.from), literal.from + 4000);
+  const method = /\s*\.\s*[\w$]+\s*\(/y;
+  let end = -1;
+  let next = closeIndex(near, 0, true);
+  while(next !== -1) {
+    end = next;
+    method.lastIndex = end;
+    next = method.test(near) ? closeIndex(near, method.lastIndex - 1, true) : -1;
+  }
+
+  const setsAlt = "(?:[\"']alt[\"']\\s*[,:]|(?<![\\w$-])alt\\s*[,:}=])";
+  if(new RegExp(setsAlt).test(near.slice(0, Math.max(0, end)))) {
+    return true;
+  }
+
+  return call[1] !== undefined &&
+    new RegExp(`(?<![\\w$.])${call[1].replace(/[.$]/g, "\\$&")}(?![\\w$])[^;]{0,400}?${setsAlt}`).test(near.slice(Math.max(0, end)));
+}
+
 function operandEnd(code, from) {
   for(let i = from; i < code.length; i++) {
     const literalEnd = skipExpressionLiteral(code, i, code.length);
@@ -12436,7 +12461,7 @@ const rules = [
         if(stack === "js" && m[0] === "<img" && !/\salt\s*=/.test(tag)) {
           literalAt ??= scriptLiterals(code);
           const literal = literalAt(m.index);
-          if(literal && namesTag(code, m.index, tag, literal)) {
+          if(literal && (namesTag(code, m.index, tag, literal) || altFromJQuery(code, m.index, literal))) {
             continue;
           }
 
