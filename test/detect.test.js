@@ -17988,6 +17988,38 @@ test("invented-stat skips percentages in <option> and <button> (issue #667)", ()
   assert.deepStrictEqual(lines('<div className="stat">98%</div>\n<span>10k+</span>\n<p>$2.5M</p>\n<dd>99.9%</dd>\n<button-stat>98%</button-stat>\n<Button.Stat>98%</Button.Stat>\n', "Stats.tsx"), [1, 2, 3, 4, 5, 6]);
 });
 
+test("invented-stat leaves a percentage that is a choice alone", () => {
+  const lines = (src, file) => scanSource(src, file).filter((f) => f.rule === "invented-stat").map((f) => f.line);
+  for(const [src, file] of [
+    ["<DropdownMenuItem onSelect={() => setScale(1.5)}>150%</DropdownMenuItem>\n", "Viewer.tsx"],
+    ['<SelectItem value="50">50%</SelectItem>\n<Select.Option value={0.5}>50%</Select.Option>\n', "Viewer.tsx"],
+    ['<ToggleGroupItem value="50">50%</ToggleGroupItem>\n<TabsTrigger value="50">50%</TabsTrigger>\n', "Tip.tsx"],
+    ["<button onClick={half}>\n  <span>50%</span>\n</button>\n", "Swap.tsx"],
+    ["<TouchableOpacity onPress={quarter}><Text style={styles.label}>25%</Text></TouchableOpacity>\n", "Swap.tsx"],
+    ['<el-option value="50">50%</el-option>\n<v-btn @click="half">50%</v-btn>\n', "Zoom.vue"],
+    ['Picker("Size", selection: $size) {\n  Text("50%").tag(0.5)\n  Text("100%")\n    .font(.body)\n    .tag(1.0)\n}\n', "Export.swift"],
+    ['Button { half() } label: { Text("50%") }\n', "Swap.swift"],
+    ['TextButton(onClick = half) { Text("50%") }\nDropdownMenuItem(text = { Text("50%") }, onClick = half)\n', "Zoom.kt"],
+    ["DropdownMenuItem(value: 0.5, child: Text('50%')),\nChoiceChip(label: Text('20%'), selected: on),\n", "tip.dart"],
+    ['<Button android:text="50%" />\n', "res/layout/swap.xml"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  for(const [src, file] of [
+    ["<StatItem>98%</StatItem>\n", "Stats.tsx"],
+    ["<button onClick={open}><strong>98%</strong><span>Uptime</span></button>\n", "Stats.tsx"],
+    ["<TooltipTrigger><span>98%</span></TooltipTrigger>\n", "Stats.tsx"],
+    ["<button onClick={like}><span>1.2K</span></button>\n", "Stats.tsx"],
+    ["<button>Open</button><b>98%</b>\n", "Stats.tsx"],
+    ['Button { open() } label: { VStack { Text("98%"); Text("Uptime") } }\n', "Stats.swift"],
+    ['Text("98%").font(.title)\n', "Stats.swift"],
+    ['Card { Text("98%") }\n', "Stats.kt"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [1], src);
+  }
+});
+
 test("invented-stat skips a select option whose label repeats its value", () => {
   const lines = (src) => scanSource(src, "constants.js").filter((f) => f.rule === "invented-stat").map((f) => f.line);
   const sizes = 'export const COMPANY_SIZE_OPTIONS = [\n  { value: "500+", label: "500+" },\n  { value: "10k+", label: "10k +" },\n  { label: "10k+", value: "10k+" },\n  { "value": "1M+", "label": "1M+" },\n  { value: "50%", meta: {}, label: "50%" },\n];\n';

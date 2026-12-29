@@ -1714,6 +1714,26 @@ function isEmptyBackdrop(code, name, end, own) {
   return closing.test(code.slice(end + 1));
 }
 
+const CHOICE_TAG = /(?:option|button|btn|tab|radio|checkbox)$|^pressable$|^touchable\w*$|(?:menu|select|dropdown|command|combobox|listbox|toggle|radio|checkbox|picker|tabs?)[\w.-]*(?:item|trigger)$/i;
+function isChoiceLabel(code, from, to, element) {
+  let before = code.slice(Math.max(0, from - 2000), from).trimEnd();
+  let after = code.slice(to, to + 500).trimStart();
+  for(let entry = element; entry && before.endsWith(entry.tag); entry = entry.parent) {
+    if(CHOICE_TAG.test(entry.name)) {
+      return entry === element || (code.slice(from, to).includes("%") && /^(?:<[\w.:-]+[^<>]*\/>\s*)*<\//.test(after));
+    }
+
+    if(!after.startsWith("</" + entry.name)) {
+      return false;
+    }
+
+    before = before.slice(0, -entry.tag.length).trimEnd();
+    after = after.slice(after.indexOf(">") + 1).trimStart();
+  }
+
+  return false;
+}
+
 // A select option, { value: "500+", label: "500+" }: its own label repeats the value, where a stat
 // tile's label names what was counted. Only the object's top-level label counts, and only when the
 // whole label is one string.
@@ -3595,11 +3615,11 @@ function exampleKeyInCode(code, key) {
   return /(?:[{,(]|\b(?:const|let|var))\s*$/.test(code.slice(Math.max(0, key - 200), key));
 }
 
-function pressedRanges(code, budget) {
+function pressedRanges(code, budget, control = /\b(?:\w*(?:Button|Link)(?:\.\w+)?|InkWell|GestureDetector)\s*[({]/) {
   const ranges = [];
   const block = /\s*\{/y;
   const label = /\s*label\s*:\s*\{/y;
-  for(const m of matches(/\b(?:\w*(?:Button|Link)(?:\.\w+)?|InkWell|GestureDetector)\s*[({]/, code)) {
+  for(const m of matches(control, code)) {
     if(budget.spent > SCAN_BUDGET) {
       break;
     }
@@ -12741,7 +12761,9 @@ const rules = [
       // would also read strings.xml values, and tools:text is preview-only.
       if (stack === "xml") {
         const xmlRe = new RegExp(String.raw`\bandroid:text\s*=\s*["']${stat}["']`, "g");
-        return [...matches(xmlRe, code)].map((m) => m.index);
+        return [...matches(xmlRe, code)]
+          .filter((m) => !/^<[\w.]*(?:Button|CheckBox|TabItem)(?![\w.])/.test(ownerTag(code, m.index) ?? ""))
+          .map((m) => m.index);
       }
       // A UIKit or View-based Android screen shows its stat through a label's
       // text, like statLabel.text = "12K", which no other branch reads.
@@ -12753,17 +12775,27 @@ const rules = [
       // Leave audience claims such as 10K+ downloads to unverified-claim.
       const hits = reviewLabels(code, stack, /^(?:\d{1,3}(?:\.\d{1,4})?%\s+(?:uptime|accuracy|conversion rate|customer satisfaction)|(?:\d{1,3}(?:,\d{3})+|\d{4,})\s+(?:daily |monthly )?active users)$/i);
       const hiddenView = /\s*\)\s*\.hidden\s*\(\s*\)/y;
+      const elementAt = enclosingElementTracker(code);
+      let choices = null;
       for (const m of matches(re, code)) {
-        if (m[0][0] === ">") {
-          const open = code.lastIndexOf("<", m.index);
-          if (
-            open !== -1 &&
-            /^<\s*(?:option|button)(?=[\s/>])/i.test(code.slice(open, m.index + 1)) &&
-            walkTag(code, open + 1) === m.index
-          ) {
+        const end = m.index + m[0].length;
+        if(m[0][0] === ">") {
+          const from = m.index + m[0].search(/[^>\s]/);
+          if(isChoiceLabel(code, from, end - 1, elementAt(from))) {
+            continue;
+          }
+        } else if(/^Text\(.*%/s.test(m[0])) {
+          if(stack === "swift" && /^\s*\)\s*(?:\.\w+\([^()]*\)\s*)*\.tag\s*\(/.test(code.slice(end, end + 300))) {
+            continue;
+          }
+
+          choices ??= pressedRanges(code, { spent: 0 }, /\b(?:\w*(?:Button|MenuItem|Tab)|\w+Chip|InkWell|GestureDetector)(?:\.\w+)?\s*[({]/)
+            .filter((range) => range[1] - range[0] < 2000 && code.slice(...range).split(/\bText\s*\(/).length === 2);
+          if(insideRanges(choices, m.index)) {
             continue;
           }
         }
+
         if(m[2] && /^["']?value/.test(m[0]) && isOptionValue(code, m.index, m[0].slice(m[0].lastIndexOf(m[2], m[0].length - 2) + 1, -1))) {
           continue;
         }
