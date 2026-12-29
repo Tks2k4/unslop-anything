@@ -4103,7 +4103,7 @@ const PRESSED_OR_DRAGGED = /\srole\s*=\s*(?:\{\s*)?["'](?:button|tab|radio|slide
 // and the knob of <Switch.Thumb> or <Slider.Thumb>, or of a plain switch (slidingThumb), is the control itself.
 function insideSelectionIndicator(code, index) {
   const tag = ownerTag(code, index, true) ?? "";
-  if(/^<(?:(?:[\w-]+\.)*(?:[\w-]*[Bb]utton|a)|input)(?=[\s/>])/.test(tag) || PRESSED_OR_DRAGGED.test(tag) || slidingThumb(code, index)) {
+  if(/^<(?:(?:[\w-]+\.)*(?:[\w-]*[Bb]utton|a)|input)(?=[\s/>])/.test(tag) || PRESSED_OR_DRAGGED.test(tag) || slidingThumb(code, index) || drawnRadioMark(code, index, tag)) {
     return true;
   }
 
@@ -4119,6 +4119,30 @@ function insideSelectionIndicator(code, index) {
   }
 
   return before[end - 1] !== "/" && !before.includes(`</${open[1]}`, end);
+}
+
+function drawnRadioMark(code, index, tag) {
+  if(!tag || /(?<![\w-])animate-(?:pulse|ping)(?![\w-])/.test(tag)) {
+    return false;
+  }
+
+  const start = code.lastIndexOf(tag, index);
+  const from = Math.max(0, start - 1000);
+  const before = code.slice(from, start).trimEnd();
+  const condition = /(?:\{[^{}<>]{1,120}(?:&&|\?)\s*\(?|\{#if\s[^{}]{1,120}\}|@if\s*\([^{}]{1,120}\)\s*\{)$/.exec(before);
+  if(!condition && !/\s(?:v-if|v-show|x-show|\*ngIf)\s*=|(?<![\w-])(?:(?:opacity|scale)-0|invisible|hidden|bg-transparent)(?![\w-])/.test(tag)) {
+    return false;
+  }
+
+  const outer = before.slice(0, condition?.index).trimEnd();
+  const ring = />$/.test(outer) ? ownerTag(code, from + outer.length - 2, true) : null;
+  if(!ring || ring.endsWith("/>") || !outer.endsWith(ring)) {
+    return false;
+  }
+
+  const utilities = ownUtilities(ring);
+  const sides = utilities.filter((c) => /^(?:size|[wh])-(?:3\.5|4|4\.5|5|5\.5|6|\[(?:1[4-9]|2[0-4])px\])$/.test(c)).map((c) => c.split("-")[0]);
+  return utilities.includes("rounded-full") && utilities.some((c) => /^border(?:-[1-4]|-\[[\d.]+px\])?$/.test(c)) && (sides.includes("size") || (sides.includes("w") && sides.includes("h")));
 }
 
 // A hand-written switch knob moves between two translate-x positions, one when on and one when off:

@@ -19571,6 +19571,31 @@ test("status-dot leaves a carousel's round pager buttons alone", () => {
   assert.deepStrictEqual(lines('<button className="px-4">\n  <i style={{ width: 8, height: 8, borderRadius: "50%" }} /> Live\n</button>\n'), [2]);
 });
 
+test("status-dot leaves the mark of a radio button drawn by hand alone", () => {
+  const dots = (src, file = "Plans.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "status-dot").map((f) => f.line);
+  for(const src of [
+    '<span className="flex size-5 items-center justify-center rounded-full border">\n  {checked && <span className="size-2 rounded-full bg-white" />}\n</span>\n',
+    '<div className={`flex h-5 w-5 rounded-full border-2 ${on ? "border-blue-600" : "border-gray-300"}`}>\n  {plan === id && (\n    <div className="h-2.5 w-2.5 rounded-full bg-blue-600" />\n  )}\n</div>\n',
+    '<Radio value={plan} className="group flex size-5 items-center justify-center rounded-full border data-checked:bg-blue-400">\n  <span className="invisible size-2 rounded-full bg-white group-data-checked:visible" />\n</Radio>\n',
+    '<div className={cn("w-4 h-4 rounded-full border", on && "border-black")}>\n  <div className={cn("w-2 h-2 rounded-full bg-black", on ? "scale-100" : "scale-0")} />\n</div>\n',
+  ]) {
+    assert.deepStrictEqual(dots(src), [], src);
+  }
+  assert.deepStrictEqual(dots('<span class="flex h-4 w-4 rounded-full border" :class="on ? \'border-black\' : \'\'">\n  <span v-if="on" class="h-2 w-2 rounded-full bg-black" />\n</span>\n', "Plans.vue"), []);
+  assert.deepStrictEqual(dots('<span class="flex h-4 w-4 rounded-full border">\n  {#if on}\n    <span class="h-2 w-2 rounded-full bg-black"></span>\n  {/if}\n</span>\n', "Plans.svelte"), []);
+  assert.deepStrictEqual(dots('<span class="flex h-4 w-4 rounded-full border">\n  @if (on()) {\n    <span class="h-2 w-2 rounded-full bg-black"></span>\n  }\n</span>\n', "plans.component.html"), []);
+
+  for(const src of [
+    '<div className="h-4 w-4 rounded-full border-2">\n  <div className="h-2 w-2 rounded-full bg-primary" />\n</div>\n',
+    '<div className="inline-flex rounded-full border px-3 py-1">\n  {live && <span className="h-2 w-2 rounded-full bg-green-500" />} Live\n</div>\n',
+    '<div className="h-4 w-4 rounded-full border-2">\n  {live && <div className="h-2 w-2 animate-pulse rounded-full bg-red-500" />}\n</div>\n',
+    '<div className="h-4 w-4 rounded-full border-2">\n  <div className={cn("h-2 w-2 rounded-full", live ? "bg-green-500" : "bg-gray-300")} />\n</div>\n',
+    '<i className="h-4 w-4 rounded-full border-2" />\n{live && <span className="h-2 w-2 rounded-full bg-green-500" />}\n',
+  ]) {
+    assert.strictEqual(dots(src).length, 1, src);
+  }
+});
+
 test("status-dot leaves a dot that is pressed or dragged itself alone", () => {
   const dots = (src, file = "Slides.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "status-dot").map((f) => f.line);
   assert.deepStrictEqual(dots('<div role="button" aria-label="Go to slide 2" onClick={() => go(1)} className="h-2 w-2 rounded-full bg-primary" />\n'), []);
