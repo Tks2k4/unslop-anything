@@ -5879,7 +5879,7 @@ const TEMPLATE_BOXES = {
   FAST: ["fast-card"],
   Ionic: ["ion-card", "ion-item", "ion-row", "ion-col", "ion-label", "ion-note", "ion-text"],
   "Naive UI": ["n-card", "n-alert", "n-list-item"],
-  "NG-ZORRO": ["nz-card", "nz-list-item"],
+  "NG-ZORRO": ["nz-card", "nz-list-item", "nz-alert"],
   "Nuxt UI": ["u-card"],
   PrimeVue: ["p-card"],
   Quasar: ["q-card", "q-banner"],
