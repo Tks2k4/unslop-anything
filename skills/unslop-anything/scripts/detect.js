@@ -1454,8 +1454,7 @@ function classLiterals(text) {
   return ret.join(" ").split(/\s+/).filter((c) => !c.includes("\u0001")).join(" ");
 }
 
-function isClassCard(name, attributes) {
-  if (/^(?:input|button|select|textarea|img|picture|video|iframe|hr|label|option)$/i.test(name)) return false;
+function ownUtilities(attributes) {
   // Walk the attributes one by one, so a class="card" inside another attribute's value or a
   // JSX expression is not read as this element's class.
   // className={cn("...")}, Vue's :class="['...']" and Angular's [ngClass]="'...'" hold the classes in string literals
@@ -1470,22 +1469,46 @@ function isClassCard(name, attributes) {
     }
   }
 
-  if (value === undefined) return false;
-  const classes = value.split(/\s+/).filter((c) => c && !c.includes(":"));
-  if (classes.includes("card")) return true;
   // Tailwind's tw- prefix (tw-rounded-xl tw-border tw-shadow) draws the same box, and so does
   // the important marker on either side (!rounded-xl, border!)
-  const utils = classes.map((c) => c.replace(/^!?(?:tw-)?/, "").replace(/!$/, ""));
+  return (value ?? "").split(/\s+/).filter((c) => c && !c.includes(":")).map((c) => c.replace(/^!?(?:tw-)?/, "").replace(/!$/, ""));
+}
+
+function isClassCard(name, attributes) {
+  if (/^(?:input|button|select|textarea|img|picture|video|iframe|hr|label|option)$/i.test(name)) return false;
+  const utils = ownUtilities(attributes);
+  if (utils.includes("card")) return true;
 
   return utils.some((c) => /^rounded(?:-|$)/.test(c) && c !== "rounded-full" && c !== "rounded-none")
     && utils.some((c) => c === "border" || c === "ring-1")
     && utils.some((c) => c === "bg-card" || (/^shadow(?:-|$)/.test(c) && c !== "shadow-none"));
 }
 
+function isLayerOrChip(name, attributes) {
+  if(/^(?:kbd|code)$|(?:Popover|Menu|Dropdown|Select|Combobox|Listbox|Tooltip|HoverCard|Dialog)\.?(?:Content|Items?|Options|Popup|Panel|Positioner|Trigger|Button)?$/.test(name)) {
+    return true;
+  }
+
+  const utils = ownUtilities(attributes);
+  if(utils.includes("bg-popover") || (utils.some((c) => c === "absolute" || c === "fixed") && utils.some((c) => c.startsWith("z-")))) {
+    return true;
+  }
+
+  if(utils.some((c) => /^inline(?:-|$)/.test(c)) || (name === "span" && !utils.some((c) => /^(?:block|flex|grid)$/.test(c)))) {
+    return true;
+  }
+
+  const small = utils.map((c) => /^(w|h|size)-(?:(\d+(?:\.5)?)|\[(\d+(?:\.\d+)?)px\])$/.exec(c))
+    .filter((m) => m && (m[2] ? m[2] * 4 : +m[3]) <= 64)
+    .map((m) => m[1]);
+
+  return small.includes("size") || (small.includes("w") && small.includes("h"));
+}
+
 // Find a nested element while skipping attribute values and stopping at the
 // outer element's matching close tag.
 // tagNames may also be a function (name, attributes) => boolean, to match on a class.
-function containsNestedTag(text, from, outerTag, tagNames, rangeEnd = text.length, inExpression = false, nesting = 0) {
+function containsNestedTag(text, from, outerTag, tagNames, shared = { spent: 0 }, rangeEnd = text.length, inExpression = false, nesting = 0) {
   if (nesting > 200) return false;
   const expected = typeof tagNames === "function" ? null : new Set(tagNames);
   const anyTag = /^<(\/?)\s*([A-Za-z][\w:.-]*)(?=[\s/>])/;
@@ -1511,7 +1534,8 @@ function containsNestedTag(text, from, outerTag, tagNames, rangeEnd = text.lengt
     const expressions = [];
     const end = tagEnd(text, start + tag[0].length, (open, close) => expressions.push([open, close]));
     budget -= (end === -1 ? text.length : end) - start;
-    if (budget < 0) return false;
+    shared.spent += (end === -1 ? text.length : end) - start;
+    if (budget < 0 || shared.spent > SCAN_BUDGET) return false;
     if (end === -1 || end >= rangeEnd) {
       offset = start + 1;
       continue;
@@ -1524,7 +1548,7 @@ function containsNestedTag(text, from, outerTag, tagNames, rangeEnd = text.lengt
       continue;
     }
     for (const [open, close] of expressions) {
-      if (containsNestedTag(text, open, outerTag, tagNames, close, true, nesting + 1)) return true;
+      if (containsNestedTag(text, open, outerTag, tagNames, shared, close, true, nesting + 1)) return true;
     }
     const closing = tag[1] === "/";
     const name = tag[2];
@@ -7798,14 +7822,14 @@ const rules = [
         // Nuxt UI's UCard / u-card and BootstrapVue's b-card / BCard nest the same way (#1081).
         const cardTags = "(Card\\.Root|Card|IonCard|ion-card|VCard|v-card|mat-card|QCard|q-card|ElCard|el-card|NCard|n-card|ACard|a-card|p-card|nz-card|sl-card|fast-card|FastCard|TCard|t-card|UCard|u-card|BCard|b-card)";
         const cardName = new RegExp(`^${cardTags}$`);
-        const isCard = (name, attributes) => cardName.test(name) || isClassCard(name, attributes);
+        const isCard = (name, attributes) => cardName.test(name) || (isClassCard(name, attributes) && !isLayerOrChip(name, attributes));
         // useState<Card>() is a type argument, not a card: a name sits right before its "<".
         for (const m of matches(new RegExp(`(?<!\\w(?<!\\breturn))<${cardTags}(?=[\\s/>])`), code)) {
           if (budget.spent > SCAN_BUDGET) break;
           const end = budgetedTagEnd(code, m.index + m[0].length, budget);
           if (end === -1) continue;
           if (/\/\s*$/.test(code.slice(m.index + m[0].length, end))) continue;
-          if (containsNestedTag(code, end + 1, m[1], isCard)) hits.push(m.index);
+          if (containsNestedTag(code, end + 1, m[1], isCard, budget)) hits.push(m.index);
         }
         // Plain HTML and Tailwind write the card as a class (#414): Bootstrap's card, or
         // rounded + border/ring-1 + shadow/bg-card, the soft bordered box of tells.md section 6.
@@ -7815,7 +7839,7 @@ const rules = [
           if (end === -1) continue;
           const attributes = code.slice(m.index + m[0].length, end);
           if (/\/\s*$/.test(attributes) || !isClassCard(m[1], attributes)) continue;
-          if (containsNestedTag(code, end + 1, m[1], isCard)) hits.push(m.index);
+          if (containsNestedTag(code, end + 1, m[1], isCard, budget)) hits.push(m.index);
         }
       } else if (stack === "xml") {
         // Android View cards: MaterialCardView and CardView, bare or fully qualified (#561).
@@ -7825,7 +7849,7 @@ const rules = [
           const end = budgetedTagEnd(code, m.index + m[0].length, budget);
           if (end === -1) continue;
           if (/\/\s*$/.test(code.slice(m.index + m[0].length, end))) continue;
-          if (containsNestedTag(code, end + 1, m[1], isViewCard)) hits.push(m.index);
+          if (containsNestedTag(code, end + 1, m[1], isViewCard, budget)) hits.push(m.index);
         }
       } else if (stack === "swift") {
         // SwiftUI has no Card view: a GroupBox holding another GroupBox is the plain nesting

@@ -7037,6 +7037,39 @@ test("nested-cards flags a class card and a card component nested in each other"
   assert.deepStrictEqual(scanSource('<fast-card>x</fast-card>\n', "a.html", { kind: "web" }).map((f) => f.rule), []);
 });
 
+test("nested-cards leaves a popover, a chip, a key or an icon tile inside a card alone", () => {
+  const lines = (src, file = "Plans.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "nested-cards").map((f) => f.line);
+  const box = "rounded-md border bg-white shadow-sm";
+  for(const inner of [
+    `<ul role="listbox" className="absolute z-50 mt-1 w-full ${box}">x</ul>`,
+    `<div className="rounded-lg border bg-popover p-2 shadow-lg">x</div>`,
+    `<PopoverContent className="w-80 ${box}">x</PopoverContent>`,
+    `<Menu.Items className="mt-2 w-48 ${box}">x</Menu.Items>`,
+    `<Tooltip.Content sideOffset={6} className="px-2 ${box}">x</Tooltip.Content>`,
+    `<SelectTrigger className="w-40 ${box}">x</SelectTrigger>`,
+    `<a href="/edit" className="inline-flex items-center px-3 py-2 ${box}">Edit</a>`,
+    `<kbd className="px-1.5 ${box}">K</kbd>`,
+    `<span className="px-2 py-0.5 text-xs ${box}">Beta</span>`,
+    `<div className="flex h-12 w-12 items-center justify-center ${box}">x</div>`,
+    `<span className="grid size-[48px] place-items-center ${box}">x</span>`,
+  ]) {
+    assert.deepStrictEqual(lines(`<Card>\n  ${inner}\n</Card>\n`), [], inner);
+    assert.deepStrictEqual(lines(`<div className="p-6 ${box}">\n  ${inner}\n</div>\n`), [], inner);
+  }
+  for(const inner of [
+    `<div className="p-4 ${box}">x</div>`,
+    `<div className="relative z-10 p-4 ${box}">x</div>`,
+    `<div className="absolute -right-6 bottom-4 p-4 ${box}">x</div>`,
+    `<span className="block p-4 ${box}">x</span>`,
+    `<div className="h-64 w-64 ${box}">x</div>`,
+    `<div className="h-12 w-full ${box}">x</div>`,
+    `<CardContent className="p-4 ${box}">x</CardContent>`,
+    `<PopoverContent className="w-80 ${box}"><Card>x</Card></PopoverContent>`,
+  ]) {
+    assert.deepStrictEqual(lines(`<Card>\n  ${inner}\n</Card>\n`).slice(0, 1), [1], inner);
+  }
+});
+
 test("img-no-alt accepts Angular [alt] bindings and Svelte {alt} shorthand", () => {
   const rulesFor = (src, file) => scanSource(src, file).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('<img [src]="u.avatar" [alt]="u.name">\n', "a.component.html"), []);

@@ -314,6 +314,7 @@ const hostile = [
   ["unvirtualized-list", "kotlin", repeat("Column(Modifier.verticalScroll(s)) {", 200000)],
   ["placeholder-label", "js", repeat("<input placeholder=", 200000)],
   ["nested-cards", "js", repeat("<Card ", 200000)],
+  ["nested-cards", "js", repeat("<div className=\"absolute z-10 rounded-md border shadow-sm\">", 300000)],
   ["nested-cards", "kotlin", repeat("Card {", 200000)],
   ["nested-cards", "swift", repeat("GroupBox(", 20000)],
   ["nested-cards", "swift", repeat("GroupBox { GroupBox {} }\n", 25000)],
