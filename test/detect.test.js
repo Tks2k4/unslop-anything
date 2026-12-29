@@ -9806,6 +9806,27 @@ test("glass-everywhere does not count a rule that resets the blur or only tints 
   assert.deepStrictEqual(lines(`${panel}<div style={{ backdropFilter: \`blur(\${size}px)\` }} />\n`, "Panel.tsx"), [1]);
 });
 
+test("glass-everywhere counts one element once, however many sizes, themes and breakpoints style its blur", () => {
+  const lines = (src, file = "glass.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "glass-everywhere").map((f) => f.line);
+  const nav = '<header className={cn("fixed backdrop-blur-sm md:backdrop-blur-md", scrolled ? "backdrop-blur-xl" : "bg-transparent")}>\n';
+  assert.deepStrictEqual(lines(`${nav}<div className="backdrop-blur-sm" />\n</header>\n`, "Nav.tsx"), []);
+  assert.deepStrictEqual(lines(`${nav}<div className="backdrop-blur-sm" />\n<div className="backdrop-blur-sm" />\n</header>\n`, "Nav.tsx"), [1]);
+  assert.deepStrictEqual(lines('const bar = "backdrop-blur-sm md:backdrop-blur-md lg:backdrop-blur-lg";\n', "Nav.tsx"), []);
+  assert.deepStrictEqual(lines('<motion.div initial={{ backdropFilter: "blur(2px)" }} animate={{ backdropFilter: "blur(12px)" }} exit={{ backdropFilter: "blur(1px)" }} />\n', "Sheet.tsx"), []);
+
+  const blur = "{ backdrop-filter: blur(12px); }";
+  assert.deepStrictEqual(lines(`.navbar ${blur}\n.dark .navbar ${blur}\n.navbar.scrolled:hover ${blur}\n@media (max-width: 40rem) {\n  .navbar ${blur}\n}\n.sheet ${blur}\n`), []);
+  assert.deepStrictEqual(lines(`header ${blur}\n[data-theme="dark"] header ${blur}\nbody.dark header ${blur}\n`), []);
+  assert.deepStrictEqual(lines(`.nav {\n  backdrop-filter: blur(8px);\n  &.is-open ${blur}\n  .dark & ${blur}\n  @media (min-width: 40rem) ${blur}\n}\n`, "nav.scss"), []);
+  assert.deepStrictEqual(lines(`.nav { @apply backdrop-blur-sm md:backdrop-blur-md; }\n.dark .nav { @apply backdrop-blur-lg; }\n`), []);
+
+  assert.deepStrictEqual(lines(`.glass.nav ${blur}\n.glass.card ${blur}\n.glass.sheet ${blur}\n`), [1]);
+  assert.deepStrictEqual(lines(`.nav a ${blur}\n.card a ${blur}\n.sheet a ${blur}\n`), [1]);
+  assert.deepStrictEqual(lines(`.page {\n  .nav ${blur}\n  .card ${blur}\n  &__sheet ${blur}\n}\n`, "page.scss"), [2]);
+  assert.deepStrictEqual(lines(`<style scoped>\n.page :deep(.nav) ${blur}\n.page :deep(.card) ${blur}\n.page :deep(.sheet) ${blur}\n</style>\n`, "Page.vue"), [2]);
+  assert.deepStrictEqual(lines("const look = { nav: { backdropFilter: glass }, card: { backdropFilter: glass }, sheet: { backdropFilter: glass } };\n", "look.ts"), [1]);
+});
+
 test("glass-everywhere counts backdropFilter in JS style objects", () => {
   // The repro from issue #288.
   const flagged = [

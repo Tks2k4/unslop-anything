@@ -2844,6 +2844,21 @@ function drawsControlOrLoader(css, at) {
   return false;
 }
 
+function styledElements(css, at) {
+  let block = enclosingBlock(css, at);
+  for(let depth = 0; block && depth < 5 && /^(?:@|$)|^(?:[^,]*\s)?&(?![\w-])[^\s,]*$/.test(block.selector); depth++) {
+    block = enclosingBlock(css, block.start);
+  }
+
+  return (block?.selector ?? "").split(",").map((part) => {
+    const plain = part.replace(/::?(?:v-)?(?:deep|global|host|is|where)\(([^()]*)\)/g, " $1").replace(/::?[\w-]+(?:\([^()]*\))?/g, "").trim().replace(/^(?:html|body)?(?:\.(?:dark|light)(?:-(?:mode|theme))?|\[data-[^\]]*\])\s+/, "");
+    const own = plain.split(/[\s>+~]+/).pop();
+    const base = own.replace(/\.(?:(?:is|has)-[\w-]+|(?:active|open|show|visible|scrolled|sticky|fixed|expanded|collapsed|dark|light)(?![\w-]))/g, "") || own;
+
+    return /[.#[]/.test(base) ? base : plain;
+  }).filter(Boolean);
+}
+
 // Whether the "}" at `at` in text ends a ${...} interpolation, nested braces included.
 function closesInterpolation(text, at) {
   if(text[at] !== "}") {
@@ -3645,6 +3660,15 @@ function holdsInitials(code, index) {
   }
 
   return Boolean(text[1]) || /(?:^|[\s.$])(?:i|n|id|idx|index|num|number|step|count|rank|order|position|day|letter|initials?)\s*$|\+\s*1\s*$|\[0\]|\.(?:charAt|slice|substring|at)\(0\b|initials\(/i.test(text[2]);
+}
+
+function sameElement(code, first, second) {
+  if(second - first < 2000 && !/["'`<>{}]/.test(code.slice(first, second))) {
+    return true;
+  }
+
+  const tag = ownerTag(code, second, true);
+  return tag !== null && second - first < tag.length && tag === ownerTag(code, first, true);
 }
 
 // The [...] and {...} values of example keys, read once per file and merged, so a value spread over
@@ -7996,7 +8020,24 @@ const rules = [
         }
         return !/-webkit-backdrop-filter\s*:(?!\s*none\b)[^{}<]*$/.test(code.slice(0, m.index));
       });
-      return surfaces.length >= 3 ? [surfaces[0].index] : [];
+      const sheets = stylesheets(code, stack);
+      const inSheet = (m) => sheets.some((sheet) => m.index >= sheet.offset && m.index < sheet.offset + sheet.text.length);
+      const counted = [];
+      for(const m of surfaces) {
+        const elements = inSheet(m) ? styledElements(code, m.index) : null;
+        const repeated = (stack === "css" || stack === "web" || stack === "js") && counted.some((c) => (elements
+          ? elements.length > 0 && c.elements && elements.every((e) => c.elements.includes(e))
+          : !c.elements && sameElement(code, c.index, m.index)));
+        if(!repeated) {
+          counted.push({ index: m.index, elements });
+        }
+
+        if(counted.length === 3) {
+          return [counted[0].index];
+        }
+      }
+
+      return [];
     },
   },
   {
