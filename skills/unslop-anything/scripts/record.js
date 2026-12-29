@@ -937,6 +937,7 @@ function railsTarget(method, args, hasBlock) {
 
 // the parameters of a Kotlin lambda: { checked -> vm.set(checked) }, { view, on: Boolean -> ... }
 const KOTLIN_PARAMS = /^\s*(?:[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?(?:,\s*[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?)*)?->/;
+const SWIFT_PARAMS = /^\s*(?:(?:@[A-Z]\w*|\[[^\]]*\])\s*)*(?:\([^()]*\)|[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)?\s*(?:->\s*[\w.?]+\s*)?\bin\s+/;
 
 const callsTo = (names) => names.map((name) => name.replace(/\$/g, "\\$&").replace(/\(\)/g, "\\s*\\(\\s*\\)").split(".").join("\\s*\\.\\s*")).join("|");
 const OPENS_PATH = new RegExp(
@@ -1354,8 +1355,10 @@ function extract(text, file) {
   if (stack === "swift" || stack === "kotlin" || stack === "dart") {
     const handler = (label, start, index) => {
       const flag = stack === "dart" && FLAG.exec(code.slice(start, start + 200));
-      const at = flag ? start + flag[0].length : start;
-      const value = closureBody(code, at) ?? valueAfter(code, at);
+      const wrapped = stack === "swift" && /^\(\s*(?=\{)/.exec(code.slice(start, start + 200));
+      const at = start + (flag || wrapped || [""])[0].length;
+      const text = closureBody(code, at) ?? valueAfter(code, at);
+      const value = stack === "swift" ? text?.replace(SWIFT_PARAMS, "") : text;
       // scope.launch { vm.save() } only says where the work runs
       const work = stack === "kotlin" ? value?.replace(KOTLIN_PARAMS, "").replace(/^\s*\w*[sS]cope\s*\.\s*launch\s*(?:\([^()]*\)\s*)?\{\s*(?=[A-Za-z_])/, "") : value;
       const name = work == null ? null : callee(work.replace(/^\(\)\s*(?:=>|\{)?\s*/, ""));
@@ -1500,7 +1503,7 @@ function extract(text, file) {
         if (code[at] !== "{") return handler(m[1], at, m.index);
         ends ??= braceEnds(code);
         const end = ends.get(at);
-        const body = end === undefined ? null : code.slice(at + 1, end).replace(/^\s*(?:\[[^\]]*\]\s*)?(?:\([^()]*\)|[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)?\s*\bin\s+/, "");
+        const body = end === undefined ? null : code.slice(at + 1, end).replace(SWIFT_PARAMS, "");
         const name = body == null ? null : callee(body);
         if (name && !/^(?:true|false|null|nil)$/.test(name)) add("handler", `${m[1]} ${name}`, m.index);
       });

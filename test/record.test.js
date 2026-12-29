@@ -2190,6 +2190,22 @@ test("record skips a mobile handler name that is only mentioned", () => {
   assert.deepStrictEqual(values("Button(onClick = onSave) {}\nModifier.clickable { open() }", "Card.kt"), ["handler clickable open", "handler onClick onSave"]);
 });
 
+test("record names a SwiftUI closure by its work, not by its parameter", () => {
+  assert.deepStrictEqual(values(`map.onTapGesture { location in place(location) }
+card.onTapGesture(count: 2) { _ in like() }
+row.onLongPressGesture { [weak self] in self?.select() }
+Button(action: { @MainActor in vm.save() }) { Text("Save") }
+drag.onChanged({ (value) in move(value) })
+zoom.onChanged { value, state in
+  scale = value
+}
+tab.onTapGesture { inbox.open() }
+view.onTapGesture { input in }`, "Board.swift"), [
+    "handler action vm.save", "handler onChanged move", "handler onChanged scale", "handler onLongPressGesture self.select",
+    "handler onTapGesture inbox.open", "handler onTapGesture like", "handler onTapGesture place",
+  ]);
+});
+
 test("record does not rescan unclosed SwiftUI Button actions (issue #1560)", () => {
   for (const [prefix, count] of [["Button {", 100000], ['Button("a") { ', 50000]]) {
     const src = prefix.repeat(count) + "\nButton { viewModel.save { done() } }";
