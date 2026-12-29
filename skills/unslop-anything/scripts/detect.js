@@ -5798,10 +5798,10 @@ function budgetedTagEnd(code, from, budget, onExpression) {
 // .map( over a constant cap of at most 20 items, .take(4) in Dart or .slice(0, 4) in JS, build
 // a list that grows: it is a few rows however long the data gets.
 function mapsToList(text, regexes = false) {
-  const call = /\.map\(/g;
-  while (call.exec(text)) {
+  const call = /\.map(?:<[\w<>?, ]{0,80}>)?\(/g;
+  for (let m; (m = call.exec(text)); ) {
     // a capped map still holds the maps inside its callback
-    if(isFixedList(chainBefore(text, call.lastIndex - 5))) {
+    if(isFixedList(chainBefore(text, m.index))) {
       continue;
     }
 
@@ -5877,7 +5877,7 @@ const LOOP_LAYOUTS = {
     rows: /(?:^|\.)(?:Column|FlowRow)$/,
   },
   dart: {
-    loop: /\.map\b|\bList\.generate\b|\bfor\b/,
+    loop: /\.map\b|\bList(?:<[\w<>?, ]{0,80}>)?\.generate\b|\bfor\b/,
     aside: /^(?:\w*Chart|Row|DropdownButton(?:FormField)?|DropdownMenu|PopupMenuButton|MenuAnchor|SegmentedButton|Cupertino(?:Sliding)?SegmentedControl|CupertinoPicker|ToggleButtons|TabBar(?:View)?|PageView|(?:Bottom)?NavigationBar)(?:\.|$)/,
     rows: /^(?:Column|Wrap|ListView|GridView|Table|DataTable|SingleChildScrollView|CustomScrollView)(?:\.|$)/,
   },
@@ -6061,7 +6061,7 @@ function hasHorizontalArg(call) {
   return false;
 }
 
-const GROWING_GENERATE = /\bList\.generate\((?!\s*(?:1?\d|20)\s*,)/;
+const GROWING_GENERATE = /\bList(?:<[\w<>?, ]{0,80}>)?\.generate\((?!\s*(?:1?\d|20)\s*,)/;
 
 // List.generate and collection-for eagerly build rows just like .map (issue #470).
 function eagerDartChildren(children) {
@@ -6095,10 +6095,11 @@ function dartCollectionSyntax(text) {
       const end = closeIndex(text, i);
       if (end === -1) return "";
       const args = text.slice(i, end);
-      const callee = outer.slice(-24);
+      const callee = outer.slice(-120);
+      const map = /\.map(?:<[\w<>?, ]*>)?$/.exec(callee);
       const keep = (/\.(?:take|slice)\s*$/.test(callee) && /^\(\s*(?:0\s*,\s*)?\d+\s*\)$/.test(args))
-        || (/\bList\.generate\s*$/.test(callee) && /^\(\s*\d+\s*,/.test(args))
-        || (callee.endsWith(".map") && isFixedList(chainBefore(outer, outer.length - 4)));
+        || (/\bList(?:<[\w<>?, ]*>)?\.generate\s*$/.test(callee) && /^\(\s*\d+\s*,/.test(args))
+        || (map && isFixedList(chainBefore(outer, outer.length - map[0].length)));
       if (keep) outer += args;
       else outer += isFixedList(args) ? "[0]" : text[i] + text[end - 1];
       i = end - 1;

@@ -16038,6 +16038,21 @@ test("unvirtualized-list leaves a map that builds data for a prop, a callback or
   }
 });
 
+test("unvirtualized-list reads .map<Widget>( and List<Widget>.generate( in Dart like the plain spelling", () => {
+  const lines = (src) => scanSource(src, "orders.dart", { kind: "mobile" }).filter((f) => f.rule === "unvirtualized-list").map((f) => f.line);
+  for (const list of ["orders.map<Widget>((order) => OrderTile(order)).toList()", "List<Widget>.generate(orders.length, (i) => OrderTile(orders[i]))", "<Widget>[...orders.map<Widget>((order) => OrderTile(order))]"]) {
+    assert.deepStrictEqual(lines(`ListView(children: ${list})`), [1], list);
+    assert.deepStrictEqual(lines(`SingleChildScrollView(child: Column(children: ${list}))`), [1], list);
+    assert.deepStrictEqual(lines(`CustomScrollView(slivers: [SliverList.list(children: ${list})])`), [1], list);
+  }
+  for (const list of ["Period.values.map<Widget>((period) => PeriodTile(period)).toList()", "List<Widget>.generate(3, (i) => const SkeletonTile())"]) {
+    assert.deepStrictEqual(lines(`ListView(children: ${list})`), [], list);
+    assert.deepStrictEqual(lines(`CustomScrollView(slivers: [SliverList.list(children: ${list})])`), [], list);
+  }
+  assert.deepStrictEqual(lines("ListView(children: [DropdownButton<Sort>(items: sorts.map<DropdownMenuItem<Sort>>((sort) => item(sort)).toList(), onChanged: pick)])"), []);
+  assert.deepStrictEqual(lines("ListView(children: [Row(children: List<Widget>.generate(days.length, (i) => DayCell(days[i])))])"), []);
+});
+
 test("unvirtualized-list catches eager Flutter slivers in CustomScrollView (issue #793)", () => {
   const lines = (src) => scanSource(src, "orders_page.dart").filter((f) => f.rule === "unvirtualized-list").map((f) => f.line);
   const scroll = (sliver) => `CustomScrollView(\n  slivers: [SliverAppBar(), ${sliver}],\n)\n`;
