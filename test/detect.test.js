@@ -11448,6 +11448,26 @@ test("template-theme reads the Vite starter headline", () => {
   assert.deepStrictEqual(rulesFor(":root { --brand: #ff5d01; --bright-blue: oklch(0.62 0.19 255); }\n", "a.css"), []);
 });
 
+test("template-theme reads the start screen of each Vite, Tauri, and router starter", () => {
+  const lines = (src, file = "App.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "template-theme").map((f) => f.line);
+  for (const name of ["React", "Vue", "Svelte", "Preact", "Solid", "Qwik", "Lit", "TypeScript"]) {
+    assert.deepStrictEqual(lines(`<h1>Vite + ${name}</h1>\n`), [1], name);
+  }
+  assert.deepStrictEqual(lines("<h1>Hello Vite!</h1>\n"), [1]);
+  assert.deepStrictEqual(lines('<HelloWorld msg="Vite + Vue" />\n', "App.vue"), [1]);
+  assert.deepStrictEqual(lines("Edit <code>src/app.jsx</code> and save to test HMR\n", "app.jsx"), [1]);
+  assert.deepStrictEqual(lines("Edit\n<code>components/HelloWorld.vue</code> to test HMR\n", "HelloWorld.vue"), [1]);
+  assert.deepStrictEqual(lines("<p>Click on the Vite and Svelte logos to learn more</p>\n", "App.svelte"), [1]);
+  for (const name of ["Tauri", "Tauri + React", "Tauri + Angular!", "React Router!", "TanStack Start"]) {
+    assert.deepStrictEqual(lines(`<h1>Welcome to ${name}</h1>\n`), [1], name);
+  }
+  for (const heading of ["Vite + React at work", "Why Vite + Svelte", "Welcome to Tauri Plus", "Welcome to React Router Conf", "Hello Vite, goodbye webpack"]) {
+    assert.deepStrictEqual(lines(`<h1>${heading}</h1>\n`), [], heading);
+  }
+  assert.deepStrictEqual(lines("<p>Click on the logos to see each project</p>\n"), []);
+  assert.deepStrictEqual(lines("Edit <code>src/config.ts</code> and restart the server\n"), []);
+});
+
 test("template-theme reads a page title or description the starter wrote", () => {
   const lines = (src, file = "index.html") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "template-theme").map((f) => f.line);
   for (const title of ["Vite + React + TS", "Vite + Svelte", "Vite App", "React App", "Solid App", "Tauri + Vue 3 App", "Lovable App", "Create Next App"]) {
