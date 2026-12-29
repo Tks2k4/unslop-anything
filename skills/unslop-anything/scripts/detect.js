@@ -13910,14 +13910,17 @@ const rules = [
       const computed = /\bString\(\s*[\w$]+\s*\+\s*1\s*\)\s*\.padStart\(\s*2\s*,\s*(["'`])0\1\s*\)|\(\s*[\w$]+\s*\+\s*1\s*\)\s*\.toString\(\)\s*\.padStart\(\s*2\s*,\s*(["'`])0\2\s*\)|`\$\{\s*[\w$]+\s*\+\s*1\s*\}`\s*\.padStart\(\s*2\s*,\s*(["'`])0\3\s*\)|`0\$\{\s*[\w$]+\s*\+\s*1\s*\}`|>\s*0\{{1,2}\s*(?:[\w$]+\s*\+\s*1|\$loop->iteration)\s*\}|\{\{\s*[\w$]+\s*\+\s*1\s*\|\s*number\s*:\s*(["'])2\.0(?:-0)?\4|\bstr_pad\(\s*(?:\$loop->iteration|\$\w+\s*\+\s*1)\s*,\s*2\s*,\s*(["'])0\5\s*,\s*STR_PAD_LEFT/;
       // #1353: Vue, Svelte and Angular loop in the template, not with .map()
       const loop = /([\w$]+)\s*\??\.\s*map\s*\(|\bv-for\s*=\s*["'][^"']*?\s(?:in|of)\s+([\w$.]+)|\{#each\s+([\w$.]+)\s+as\b|\*ngFor\s*=\s*["']\s*let\s+[\w$]+\s+of\s+([\w$.]+)|@for\s*\(\s*[\w$]+\s+of\s+([\w$.]+)|@foreach\s*\(\s*([\w$>-]+)\s+as\b/g;
-      for (const m of matches(computed, code)) {
+      const inData = [...matches(/(?<![\w$])["']?(?:number|num|no|index)["']?\s*:\s*(["'`])(0[1-9])\.?\1/, code)];
+      const kept = ["01", "02"].every((num) => inData.some((m) => m[2] === num)) && !sequenceAround(inData[0].index);
+      const labels = kept ? new RegExp(`${computed.source}|>\\s*\\{{1,2}\\s*(?:[\\w$]+\\.)?(?:number|num|no|index)\\s*\\}`) : computed;
+      for (const m of matches(labels, code)) {
         const found = [...code.slice(Math.max(0, m.index - 600), m.index).matchAll(loop)].pop();
         if (!found) {
           continue;
         }
 
         const list = found.slice(1).find(Boolean).replace(/([a-z])([A-Z])/g, "$1 $2");
-        if (SEQUENCE_SIGN.test(list) || /question|round|level|place|position|\b(?:tracks?|songs?|playlist|queue|days?|weeks?|seasons?|standings|winners|exercises|clauses)\b/i.test(list)) {
+        if (SEQUENCE_SIGN.test(list) || /question|round|level|place|position|\b(?:tracks?|songs?|playlist|queue|days?|weeks?|months?|seasons?|standings|winners|exercises|clauses)\b/i.test(list)) {
           continue;
         }
 

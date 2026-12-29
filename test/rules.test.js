@@ -1355,6 +1355,28 @@ test("decorative-numbering reads an Angular @for loop, a Blade @foreach and 0{{ 
   }
 });
 
+test("decorative-numbering reads 01 and 02 kept in the data and shown above a title", () => {
+  const data = (name, key, [a, b] = ["01", "02"]) => `const ${name} = [\n  { ${key}: "${a}", title: "Fast builds" },\n  { ${key}: "${b}", title: "Small bundles" },\n];\n`;
+  for(const [src, file] of [
+    [`${data("features", "number")}export const Features = () => features.map((feature) => (\n  <div key={feature.title}>\n    <span>{feature.number}</span>\n    <h3>{feature.title}</h3>\n  </div>\n));\n`, "Features.tsx"],
+    [`${data("services", "num")}export const Services = () => services.map(({ num, title }) => (\n  <div key={title}>\n    <p className="font-mono">{num}</p>\n    <h3>{title}</h3>\n  </div>\n));\n`, "Services.tsx"],
+    [`${data("values", "index")}</script>\n<template>\n  <div v-for="value in values"><span>{{ value.index }}</span><h3>{{ value.title }}</h3></div>\n</template>\n`, "Values.vue"],
+  ]) {
+    assert.deepStrictEqual(linesFor("decorative-numbering", src, file), [7], src);
+  }
+
+  const list = (name) => `${name}.map((item) => (\n  <div key={item.title}>\n    <span>{item.number}</span>\n    <h3>{item.title}</h3>\n  </div>\n));\n`;
+  for(const src of [
+    data("phases", "number") + list("phases"),
+    data("months", "number") + list("months"),
+    data("players", "number", ["07", "09"]) + list("players"),
+    data("features", "id") + list("features"),
+    `const orders = [{ number: "A-17", title: "Lamp" }];\n${list("orders")}`,
+  ]) {
+    assert.deepStrictEqual(linesFor("decorative-numbering", src, "List.tsx"), [], src);
+  }
+});
+
 test("decorative-numbering leaves a list in a real order alone, such as tracks, days or bookingSteps", () => {
   const list = (name) => `export const List = () => ${name}.map((item, i) => (\n  <div key={item.id}>\n    <span>{String(i + 1).padStart(2, "0")}</span>\n    <h3>{item.title}</h3>\n  </div>\n));\n`;
   for(const name of ["album.tracks", "songs", "playlist", "queue", "days", "trip.weeks", "standings", "exercises", "bookingSteps"]) {
