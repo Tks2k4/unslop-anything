@@ -17693,6 +17693,14 @@ test("back-gesture catches Kotlin onKeyDown and onKeyUp that swallow KEYCODE_BAC
   assert.deepStrictEqual(lines(volumeThenBack), []);
 });
 
+test("back-gesture leaves a fragment's own onBackPressed that returns a Boolean alone", () => {
+  const lines = (src) => scanSource(src, "Search.kt", { kind: "mobile" }).filter((f) => f.rule === "back-gesture").map((f) => f.line);
+  assert.deepStrictEqual(lines("class SearchFragment : Fragment(), BackHandled {\n    override fun onBackPressed(): Boolean {\n        return closeSearch()\n    }\n}\n"), []);
+  assert.deepStrictEqual(lines("class SearchFragment : Fragment(), BackHandled {\n    override fun onBackPressed() : Boolean = closeSearch()\n}\n"), []);
+  assert.deepStrictEqual(lines("class MainActivity : AppCompatActivity() {\n    override fun onBackPressed() {\n        finish()\n    }\n}\n"), [2]);
+  assert.deepStrictEqual(lines("class MainActivity : AppCompatActivity() {\n    override fun onBackPressed(): Unit = finish()\n}\n"), [2]);
+});
+
 test("decorative-blob reads the tw- class prefix", () => {
   const lines = (src) => scanSource(src, "hero.component.html", { kind: "web" }).filter((f) => f.rule === "decorative-blob").map((f) => f.line);
   assert.deepStrictEqual(lines('<div class="tw-absolute tw-size-72 tw-rounded-full tw-bg-purple-500 tw-blur-3xl"></div>\n'), [1]);

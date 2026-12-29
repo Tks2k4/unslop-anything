@@ -9277,7 +9277,7 @@ const rules = [
         // Issue #743: a React Native BackHandler listener that always returns true swallows Back.
         // Issue #839: headerLeft: () => null removes the header's left slot, Back button included.
         js: /(?:(["'])(?:gestureEnabled|headerBackVisible)\1|\b(?:gestureEnabled|headerBackVisible))\s*[:=]\s*\{?\s*false\b|(?:(["'])swipeBackEnabled\2|\bswipeBackEnabled)\s*:\s*false\b|\bBackHandler\s*\.\s*addEventListener\s*\(\s*(["'])hardwareBackPress\3\s*,\s*(?:\(\s*\)\s*=>\s*(?:true|\{\s*return[ \t]+true\s*;?\s*\})|function(?:\s+[A-Za-z_$][\w$]*)?\s*\(\s*\)\s*\{\s*return[ \t]+true\s*;?\s*\})\s*,?\s*\)|(?:(["'])headerLeft\4|\bheaderLeft)\s*:\s*\(\s*\)\s*=>\s*null\b(?!\s*(?:\|\||\?\?))/,
-        kotlin: /override\s+fun\s+onBackPressed\s*\(/,
+        kotlin: /override\s+fun\s+onBackPressed\s*\((?!\s*\)\s*:\s*Boolean\b)/,
         dart: /\bWillPopScope\s*\(/,
         xml: /android:enableOnBackInvokedCallback="false"/,
         web: /(?:(["'])swipeBackEnabled\1|\bswipeBackEnabled)\s*:\s*false\b/,
