@@ -3434,9 +3434,17 @@ function isSkeletonFile(file) {
   const name = (file || "").split(/[\\/]/).pop();
 
   // after a trailing Skeleton only the extension may follow, with a .stories or .module before it
-  const ext = String.raw`(?:\.(?:stories|story|module|styles?))?\.\w+$`;
+  const ext = String.raw`(?:\.(?:stories|story|module|styles?|component))?\.\w+$`;
 
   return new RegExp(String.raw`^skeleton[-_][\w-]*\.|[-_.]skeleton${ext}`, "i").test(name) || new RegExp(String.raw`^[Ss]keleton[A-Z][\w-]*\.|[A-Za-z\d]Skeleton${ext}`).test(name);
+}
+
+function inLoadingComponent(code, index, file) {
+  const sfc = /([\w-]+)\.(?:vue|svelte|astro)$/.exec(file || "");
+  const back = code.slice(Math.max(0, index - 3000), index);
+  const name = sfc ? sfc[1] : [...back.matchAll(/^(?:export\s+(?:default\s+)?)?(?:async\s+)?(?:function|const|let|var|class)\s+([\w$]+)/gm)].pop()?.[1];
+
+  return /(?:Skeleton|Loading|Loader|Shimmer)(?!\w*(?:Error|Fail|Done|Complete))/.test(name ?? "");
 }
 
 // A background color in a class string, with or without a variant: bg-green-500, bg-[#0f0], dark:bg-white.
@@ -3507,7 +3515,7 @@ function isSkeletonPulse(code, m, file, call) {
     }
     if (m.index < nested[lo]) return true;
   }
-  if(isSkeletonFile(file)) {
+  if(isSkeletonFile(file) || inLoadingComponent(code, m.index, file)) {
     return true;
   }
 

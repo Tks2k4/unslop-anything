@@ -16215,6 +16215,27 @@ test("decorative-pulse and reduced-motion leave shadcn/ui's Skeleton alone (issu
   assert.deepStrictEqual(rules('<Skeleton className="animate-ping" />\n', "a.tsx"), ["decorative-pulse", "reduced-motion"]);
 });
 
+test("decorative-pulse and reduced-motion leave a pulse in a component named after its loading state alone", () => {
+  const rules = (src, file = "a.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule).filter((r) => r === "decorative-pulse" || r === "reduced-motion");
+  const bar = '<div className="h-4 animate-pulse rounded bg-blue-100" />';
+  assert.deepStrictEqual(rules(`function CardSkeleton() {\n  const rows = [1, 2];\n  return <div>{rows.map((r) => (${bar}))}</div>;\n}\n`), []);
+  assert.deepStrictEqual(rules(`export const SkeletonRow: React.FC = () => {\n  return ${bar};\n};\n`), []);
+  assert.deepStrictEqual(rules(`export default function LoadingState() {\n  return ${bar};\n}\n`), []);
+  assert.deepStrictEqual(rules('<div class="h-4 animate-pulse rounded bg-blue-100"></div>\n', "OrdersLoading.vue"), []);
+  assert.deepStrictEqual(rules('<div class="h-4 animate-pulse rounded bg-blue-100"></div>\n', "card-skeleton.component.html"), []);
+
+  const dot = ["decorative-pulse", "reduced-motion"];
+  const live = '<span className="size-2 animate-pulse rounded-full bg-green-500" />';
+  assert.deepStrictEqual(rules(`function CardSkeleton() {\n  return <p>a</p>;\n}\n\nfunction LiveDot() {\n  return ${live};\n}\n`), dot);
+  assert.deepStrictEqual(rules(`const Skeleton = () => <p>a</p>;\nconst dot = ${live};\n`), dot);
+  for(const name of ["LiveDot", "LoadingFailed", "Downloading", "Exoskeleton", "FileUploader"]) {
+    assert.deepStrictEqual(rules(`function ${name}() {\n  return ${live};\n}\n`), dot, name);
+  }
+
+  assert.deepStrictEqual(rules('<span class="size-2 animate-pulse rounded-full bg-green-500"></span>\n', "LiveDot.vue"), dot);
+  assert.deepStrictEqual(rules('<span class="size-2 animate-pulse rounded-full bg-green-500"></span>\n', "live-dot.component.html"), dot);
+});
+
 test("decorative-pulse and reduced-motion leave a pulse that a loading block or a loading flag key turns on alone", () => {
   const rules = (src, file = "a.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rules('{loading && (\n  <div className="h-full w-full animate-pulse absolute">\n    <div className="bg-settings" />\n  </div>\n)}\n'), []);
