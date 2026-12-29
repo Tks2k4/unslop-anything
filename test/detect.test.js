@@ -18055,6 +18055,29 @@ test("invented-stat leaves the 99+ of a full counter badge alone", () => {
   assert.deepStrictEqual(lines("{width > 990 && <Aside />}\n<h3>99+</h3>\n", "Stats.tsx"), [2]);
 });
 
+test("invented-stat leaves a zero and the marks of a scale alone", () => {
+  const lines = (src, file) => scanSource(src, file).filter((f) => f.rule === "invented-stat").map((f) => f.line);
+  for(const [src, file] of [
+    ['<span id="progress">0%</span>\n', "upload.html"],
+    ["const empty = { value: '0%', label: 'Open rate' };\n", "kpis.ts"],
+    ['progressLabel.text = "0%"\n', "UploadViewController.swift"],
+    ['<TextView android:text="0%" />\n', "res/layout/upload.xml"],
+    ['<div class="ticks">\n  <span>0%</span>\n  <span>50%</span>\n  <span>100%</span>\n</div>\n', "Meter.tsx"],
+    ['<span>100%</span><span>50%</span><span>0%</span>\n', "Chart.tsx"],
+    ["<span>0%</span><span>{humidity}%</span><span>100%</span>\n", "Climate.tsx"],
+    ['HStack {\n  Text("0%")\n    .font(.caption)\n  Spacer()\n  Text("100%")\n}\n', "Volume.swift"],
+    ["Row(children: [Text('0%'), Slider(value: v, onChanged: set), Text('100%')])\n", "volume.dart"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  assert.deepStrictEqual(lines("<b>0.5%</b>\n<b>10%</b>\n<b>-0.8%</b>\n", "Kpis.tsx"), [1, 2, 3]);
+  // a word between two figures names what one of them counts
+  assert.deepStrictEqual(lines("<h3>0%</h3><p>Commission</p>\n<h3>98%</h3><p>Uptime</p>\n", "Stats.tsx"), [2]);
+  assert.deepStrictEqual(lines("<b>98%</b>\n<b>100%</b>\n", "Stats.tsx"), [1, 2]);
+  assert.deepStrictEqual(lines('Text("0%")\nText("Uptime")\nText("98%")\n', "Stats.swift"), [3]);
+});
+
 test("invented-stat skips a select option whose label repeats its value", () => {
   const lines = (src) => scanSource(src, "constants.js").filter((f) => f.rule === "invented-stat").map((f) => f.line);
   const sizes = 'export const COMPANY_SIZE_OPTIONS = [\n  { value: "500+", label: "500+" },\n  { value: "10k+", label: "10k +" },\n  { label: "10k+", value: "10k+" },\n  { "value": "1M+", "label": "1M+" },\n  { value: "50%", meta: {}, label: "50%" },\n];\n';

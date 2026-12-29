@@ -1714,6 +1714,35 @@ function isEmptyBackdrop(code, name, end, own) {
   return closing.test(code.slice(end + 1));
 }
 
+function scaleMarks(code, figures) {
+  const ret = new Set();
+  let run = [];
+  const settle = () => {
+    if(run.some((m) => !/[1-9]/.test(m[0]))) {
+      run.forEach((m) => ret.add(m.index));
+    }
+
+    run = [];
+  };
+  for(const m of figures) {
+    const last = run[run.length - 1];
+    if(last) {
+      const markup = last[0][0] === ">" && m[0][0] === ">";
+      const end = last.index + last[0].length;
+      const between = markup ? code.slice(end - 1, m.index + 1) : code.slice(end, m.index);
+      if(between.length > 400 || (markup ? /[\p{L}\d]/u.test(between.replace(/<[^<>]*>|\{[^{}]*\}/g, "")) : /["'<]/.test(between))) {
+        settle();
+      }
+    }
+
+    run.push(m);
+  }
+
+  settle();
+
+  return ret;
+}
+
 const CHOICE_TAG = /(?:option|button|btn|tab|radio|checkbox)$|^pressable$|^touchable\w*$|(?:menu|select|dropdown|command|combobox|listbox|toggle|radio|checkbox|picker|tabs?)[\w.-]*(?:item|trigger)$/i;
 function isChoiceLabel(code, from, to, element) {
   let before = code.slice(Math.max(0, from - 2000), from).trimEnd();
@@ -12768,7 +12797,7 @@ const rules = [
       if (stack === "xml") {
         const xmlRe = new RegExp(String.raw`\bandroid:text\s*=\s*["']${stat}["']`, "g");
         return [...matches(xmlRe, code)]
-          .filter((m) => !/^<[\w.]*(?:Button|CheckBox|TabItem)(?![\w.])/.test(ownerTag(code, m.index) ?? ""))
+          .filter((m) => /[1-9]/.test(m[0]) && !/^<[\w.]*(?:Button|CheckBox|TabItem)(?![\w.])/.test(ownerTag(code, m.index) ?? ""))
           .map((m) => m.index);
       }
       // A UIKit or View-based Android screen shows its stat through a label's
@@ -12783,7 +12812,13 @@ const rules = [
       const hiddenView = /\s*\)\s*\.hidden\s*\(\s*\)/y;
       const elementAt = enclosingElementTracker(code);
       let choices = null;
-      for (const m of matches(re, code)) {
+      const figures = [...matches(re, code)];
+      const scale = scaleMarks(code, figures.filter((m) => m[0].includes("%")));
+      for(const m of figures) {
+        if(scale.has(m.index) || !/[1-9]/.test(m[0])) {
+          continue;
+        }
+
         const end = m.index + m[0].length;
         if(m[0][0] === ">") {
           const from = m.index + m[0].search(/[^>\s]/);
@@ -12832,6 +12867,10 @@ const rules = [
           "g",
         );
         for (const m of matches(prop, code)) {
+          if(!/[1-9]/.test(m[0])) {
+            continue;
+          }
+
           const owner = ownerTag(code, m.index);
           const name = /^<([\w.:-]+)/.exec(owner ?? "")?.[1];
           if (!name || !/Stat(?![a-rt-z])|Metric|Kpi|KPI|Counter/.test(name.split(".").pop())) continue;
