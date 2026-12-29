@@ -14629,7 +14629,7 @@ const rules = [
         let calls = null;
         const state = { next: 0 };
         // Bootstrap 5 splits the stripe into border-start, border-4 and border-primary (issue #1364).
-        for (const m of matches(/["'`]([^"'`\n]*\bborder-(?:[lrtbse]-(?:\d{1,2}|\[[^\]]+\])|start|end)(?![\w-])[^"'`\n]*)["'`]/, code)) {
+        for (const m of matches(/["'`](?=[^"'`\n]*["'`])([^"'`\n]*\bborder-(?:[lrtbse]-(?:\d{1,2}|\[[^\]]{1,100}\])|start|end)(?![\w-])[^"'`\n]*)["'`]/, code)) {
           calls ??= tailwindCallScopes(code);
           const call = callHolding(calls, m.index, state);
           const scope = call ? code.slice(call[0], call[1]) : m[1];

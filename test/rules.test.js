@@ -437,6 +437,8 @@ const hostile = [
   ["count-up", "js", repeat('<CountTo :start-val="', 300000)],
   ["count-up", "js", '<count-to :startVal="' + repeat(" ", 300000)],
   ["edge-stripe", "js", '"' + repeat("card border-start border-4 border-primary ", 300000)],
+  ["edge-stripe", "js", '"' + repeat("border-l-4 ", 300000)],
+  ["edge-stripe", "js", '"' + repeat("border-l-[", 300000) + '"'],
   ["edge-stripe", "js", repeat('"border-start border-4 border-primary card" ', 100000)],
   ["edge-stripe", "js", repeat('<Box borderLeft="4px solid" ', 300000)],
   ["edge-stripe", "js", "<Box " + repeat('borderLeft="4px solid" borderColor="purple.500" ', 100000)],
