@@ -12097,6 +12097,25 @@ test("focus-removed reads the focus styles of nested rules", () => {
   assert.deepStrictEqual(lines("@include b(field) {\n  @include e(inner) { outline: none; }\n  @include e(link) {\n    &:focus { border-color: $blue; }\n  }\n}\n"), [2]);
 });
 
+test("focus-removed leaves an outline removed only on hover or press alone", () => {
+  const lines = (src, file = "a.css") =>
+    scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  // normalize.css and Bootstrap 3 ship the first one
+  assert.deepStrictEqual(lines("a:active,\na:hover {\n  outline: 0;\n}\n"), []);
+  assert.deepStrictEqual(lines(".btn:focus:active { outline: none; }\n"), []);
+  assert.deepStrictEqual(lines(".btn {\n  &:hover { color: #111; }\n  &:active { outline: none; }\n}\n", "a.scss"), []);
+  assert.deepStrictEqual(lines(".btn:active {\n  @apply outline-none;\n}\n"), []);
+  assert.deepStrictEqual(lines('<a className="underline hover:outline-none active:!outline-none" href="/docs">Docs</a>\n', "a.tsx"), []);
+  assert.deepStrictEqual(lines('<li class="group-hover/item:outline-none [&:hover]:outline-hidden">One</li>\n', "a.vue"), []);
+  // keyboard focus loses its ring too
+  assert.deepStrictEqual(lines("a:hover, a:focus { outline: none; }\n"), [1]);
+  assert.deepStrictEqual(lines("a:is(:hover, :focus) { outline: none; }\n"), [1]);
+  assert.deepStrictEqual(lines("a:not(:hover) { outline: none; }\n"), [1]);
+  assert.deepStrictEqual(lines(".tab.active { outline: none; }\n"), [1]);
+  assert.deepStrictEqual(lines('<a className="outline-none hover:outline-none" href="/docs">Docs</a>\n', "a.tsx"), [1]);
+  assert.deepStrictEqual(lines('<button className="data-active:outline-none">Save</button>\n', "a.tsx"), [1]);
+});
+
 test("focus-removed accepts a border shorthand or a single border side as the focus style", () => {
   const flags = (css) => scanSource(css, "focus.css", { kind: "web" }).filter((f) => f.rule === "focus-removed").length;
   for(const border of [
