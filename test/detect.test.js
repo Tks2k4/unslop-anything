@@ -11486,6 +11486,15 @@ test("template-theme reads a page title or description the starter wrote", () =>
   assert.deepStrictEqual(lines("<p>Run Create Next App, then open the folder.</p>\n", "Guide.tsx"), []);
 });
 
+test("template-theme says that a start screen, logo, or title can be the leftover", () => {
+  const { message, fix } = rules.find((r) => r.id === "template-theme");
+  for (const word of [/default color/, /start screen/, /logo/, /page title/]) {
+    assert.match(message, word);
+  }
+  assert.match(fix, /own screen, logo, and title/);
+  assert.match(fix, /accent/);
+});
+
 test("template-theme catches Nuxt and SvelteKit starter leftovers (issue #397)", () => {
   const rulesFor = (src, file) => scanSource(src, file).map((f) => f.rule).filter((r) => r === "template-theme");
 

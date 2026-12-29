@@ -6297,8 +6297,8 @@ const rules = [
     family: "looks-generated",
     severity: "noticeable",
     stacks: null,
-    message: "The project template's default color is still the theme.",
-    fix: "Pick the brand's own accent and define semantic roles (background, surface, text, accent, destructive). Ask first if that purple has become the brand.",
+    message: "The project template still shows: its default color, start screen, logo, or page title.",
+    fix: "Put the app's own screen, logo, and title there. For the color, pick the brand's own accent and define semantic roles (background, surface, text, accent, destructive). Ask first if that purple has become the brand.",
     find({ code, stack, file }) {
       const re = stack === "xml"
         ? /#(?:[fF]{2})?(?:6200[eE][eE]|3700[bB]3|[bB][bB]86[fF][cC])\b/
