@@ -1936,6 +1936,14 @@ test("record reads createBrowserHistory().push as a link", () => {
   assert.deepStrictEqual(links('createBrowserHistory().push("/users/" + id);\n', "nav.js"), []);
 });
 
+test("record reads useHistory().push as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('useHistory().push("/about");\n', "nav.js"), ["/about"]);
+  assert.deepStrictEqual(links('useHistory().replace("/login");\n', "nav.js"), ["/login"]);
+  assert.deepStrictEqual(links('other.useHistory().push("/x");\n', "nav.js"), []);
+  assert.deepStrictEqual(links('useHistory().push("/users/" + id);\n', "nav.js"), []);
+});
+
 test("record reads Capacitor Browser.open as a link", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('Browser.open({ url: "https://a.com/docs" });\n', "nav.ts"), ["https://a.com/docs"]);

@@ -1035,7 +1035,7 @@ const OPENS_PATH = new RegExp(
   `(?<![\\w$.]|\\.\\s+)(?:window\\s*\\.\\s*)?(?:${callsTo([
     ...["Response.redirect", "FlowRouter.go", "highway.redirect", "smoothState.load", "pjax.loadUrl", "$.mobile.changePage", "up.visit"],
     ...["InAppBrowser.open", "cordova.InAppBrowser.open", "nw.Shell.openExternal", "nw.Window.open", "webview.loadURL"],
-    ...["browserHistory", "hashHistory", "memoryHistory", "createBrowserHistory()", "useRouter()"].flatMap((name) => [`${name}.push`, `${name}.replace`]),
+    ...["browserHistory", "hashHistory", "memoryHistory", "createBrowserHistory()", "useHistory()", "useRouter()"].flatMap((name) => [`${name}.push`, `${name}.replace`]),
     "useNavigate()",
   ])})\\s*\\(\\s*["'\`]([^"'\`\\s]+)["'\`](?=\\s*(?:as\\s[^,()]{1,80})?[,)])`,
 );
