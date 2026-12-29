@@ -4746,6 +4746,28 @@ const FACTORIES = ["motion", "m", "animated", "chakra", "ark", "styled"];
 const CLICKABLE_BOX = boxTag([`(?:(?:${FACTORIES.join("|")})[.])?(?:${HTML_BOXES.join("|")})`, ...reactNames, ...templateNames, ...elementNames], "");
 const REACT_BOX = boxTag(reactNames);
 
+const isControl = (name) => /^(?:button|input|select|textarea|summary|label|a)$/.test(name) || /(?:Button|Link|ButtonBase|ActionArea)$/.test(name);
+
+function componentsOf(code) {
+  const drawn = new Map();
+  for (const m of matches(/(?<![\w$.])(?:const|let|var)\s+([A-Z]\w*)\s*=\s*(?:styled|tw)\s*(?:\.\s*(\w+)|\(\s*(?:["']([a-z][\w-]*)["']|([\w$]+(?:\.[\w$]+)?))\s*[,)])/, code)) {
+    const name = (m[2] ?? m[3] ?? m[4]).replace(/^(?:motion|m|animated)\./, "");
+    const rest = code.slice(m.index + m[0].length, m.index + m[0].length + 600);
+    const attrs = /^\s*\.\s*attrs\b[^`]*/.exec(rest)?.[0] ?? "";
+    drawn.set(m[1], /(?<![\w-])role\s*:/.test(attrs) && /tab[iI]ndex/.test(attrs) ? "button" : (drawn.get(name) ?? name));
+  }
+
+  for (const m of matches(/(?<![\w$.])(?:function\s+([A-Z]\w*)|(?:const|let|var)\s+([A-Z]\w*)\s*(?::[^=\n]{0,200})?=\s*(?:(?:React\s*\.\s*)?(?:forwardRef|memo)\b[^(\n]{0,200}\(\s*)?(?:function\b[^(\n]{0,80})?)\s*\(/, code)) {
+    const name = m[1] ?? m[2];
+    if (drawn.has(name) || !reactNames.includes(name)) continue;
+    const body = code.slice(m.index, m.index + 4000).split(/\n(?:[})]|(?:export|const|let|var|function|class)\b)/)[0];
+    const roots = [...matches(/(?:\breturn|=>)\s*\(?\s*<([\w.]+)/, body)].map((r) => r[1].replace(/^(?:motion|m|animated)\./, ""));
+    if (roots.length > 0 && roots.every(isControl)) drawn.set(name, roots[0]);
+  }
+
+  return drawn;
+}
+
 // A library's own row or card is a plain box, and one of these props turns it into a real button or link.
 const REAL_CONTROL = [
   [/^<ListItem\b/, /\s(?:(?:href|to)\s*=|(?:button|link)(?=[\s=\/>]))/],
@@ -10093,6 +10115,7 @@ const rules = [
       let quotedIdx = 0;
       const flowbite = /["']flowbite-react\b/.test(code);
       const semantic = /["']semantic-ui-react["']/.test(code);
+      const drawn = componentsOf(code);
       const svelte = /\.svelte$/i.test(file || "");
       const action = /\s(?:on[cC]lick|@click|v-on:click|on:click|\(click\))\s*=\s*["'{]\s*(?:\(\w*\)\s*=>\s*)?([\w$.]+)/;
       let buttonActions = null;
@@ -10156,6 +10179,7 @@ const rules = [
         // Flowbite React's ListGroupItem is always a button.
         if (flowbite && /^<ListGroupItem\b/.test(tag)) continue;
         if (!semantic && /^<Menu\.Item\b/.test(tag)) continue;
+        if (isControl(drawn.get(m[0].slice(1)) ?? "")) continue;
         if (/(?:^|[\s{:[])(?:attr\.)?content[eE]ditable(?=[\s=\]\/>])/.test(top) && !/(?<![\w-])content[eE]ditable\]?\s*=\s*(?:\{\s*)?["']?false/.test(tag)) continue;
         // Element Plus gives the items of a horizontal menu focus and keys itself.
         if (/^<(?:ElMenuItem|el-menu-item)\b/.test(tag)) {

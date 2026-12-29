@@ -10724,6 +10724,24 @@ test("clickable-div reads the short form of a Svelte handler", () => {
   assert.deepStrictEqual(rulesFor('<div {onclick} role="button" tabindex="0">Inbox</div>\n', "Row.svelte"), []);
 });
 
+test("clickable-div leaves a component alone when its own file shows it is a button or link", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  const use = "export const Home = () => <Card onClick={go}>Inbox</Card>;\n";
+  assert.deepStrictEqual(rulesFor("function Card({ onClick, children }) {\n  return <button onClick={onClick}>{children}</button>;\n}\n" + use), []);
+  assert.deepStrictEqual(rulesFor("const Card = ({ children, ...rest }) => <motion.button {...rest}>{children}</motion.button>;\n" + use), []);
+  assert.deepStrictEqual(rulesFor("const Card = forwardRef<HTMLButtonElement, Props>((props, ref) => <button ref={ref} {...props} />);\n" + use), []);
+  assert.deepStrictEqual(rulesFor("const Card = styled.button`padding: 8px;`;\n" + use), []);
+  assert.deepStrictEqual(rulesFor("const Card = styled(Link)`padding: 8px;`;\n" + use), []);
+  assert.deepStrictEqual(rulesFor('const Card = styled.div.attrs({ role: "button", tabIndex: 0 })`padding: 8px;`;\n' + use), []);
+  assert.deepStrictEqual(rulesFor("const Card = styled.div`padding: 8px;`;\n" + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("function Card({ children, ...rest }) {\n  return <div {...rest}>{children}</div>;\n}\n" + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("function Card({ to, ...rest }) {\n  if (to) return <Link to={to} {...rest} />;\n  return <div {...rest} />;\n}\n" + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor(use), ["clickable-div"]);
+});
+
 test("clickable-div flags click handlers on dl, dt, dd, ul and ol (issue #849)", () => {
   const linesFor = (src, file = "a.tsx") =>
     scanSource(src, file)
