@@ -1227,6 +1227,14 @@ test("record reads swup.loadPage as a link", () => {
   assert.deepStrictEqual(links('swup.loadPage({ url: "/users/" + id });\n'), []);
 });
 
+test("record reads the target of page.redirect", () => {
+  const links = (src, file = "nav.ts") => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('page.redirect("/login");\n'), ["/login"]);
+  assert.deepStrictEqual(links('page.redirect("/old", "/new");\n'), ["/new"]);
+  assert.deepStrictEqual(links('res.page.redirect("/x");\n'), []);
+  assert.deepStrictEqual(links('page.redirect("/users/" + id);\n'), []);
+});
+
 test("record reads parent and top location as a link", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('parent.location = "/login";\n', "nav.ts"), ["/login"]);

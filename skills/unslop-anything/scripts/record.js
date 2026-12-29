@@ -833,7 +833,7 @@ const KOTLIN_PARAMS = /^\s*(?:[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?(?:,\s*[A-Za-z_]
 const callsTo = (names) => names.map((name) => name.replace(/\$/g, "\\$&").replace(/\(\)/g, "\\s*\\(\\s*\\)").split(".").join("\\s*\\.\\s*")).join("|");
 const OPENS_PATH = new RegExp(
   `(?<![\\w$.]|\\.\\s+)(?:window\\s*\\.\\s*)?(?:${callsTo([
-    ...["Response.redirect", "FlowRouter.go", "highway.redirect", "page.redirect", "smoothState.load", "pjax.loadUrl", "$.mobile.changePage", "up.visit"],
+    ...["Response.redirect", "FlowRouter.go", "highway.redirect", "smoothState.load", "pjax.loadUrl", "$.mobile.changePage", "up.visit"],
     ...["InAppBrowser.open", "cordova.InAppBrowser.open", "nw.Shell.openExternal", "nw.Window.open", "webview.loadURL"],
     ...["browserHistory", "hashHistory", "memoryHistory", "createBrowserHistory()", "useRouter()"].flatMap((name) => [`${name}.push`, `${name}.replace`]),
     "useNavigate()",
@@ -997,6 +997,7 @@ function extract(text, file) {
   // The string must be the whole URL, so a path built from parts records nothing.
   each(/(?<![\w$])shell\s*\.\s*openExternal\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
   each(OPENS_PATH, (m) => add("link", m[1], m.index));
+  each(/(?<![\w$.]|\.\s+)page\s*\.\s*redirect\s*\(\s*(?:["'`][^"'`\s]+["'`]\s*,\s*)?["'`]([^"'`\s]+)["'`](?=\s*\))/, (m) => add("link", m[1], m.index));
   each(/(?<![\w$.]|\.\s+)setLocation\s*\(\s*["'`](~?\/[^"'`\s]*)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
   each(OPENS_OPTIONS, (m) => add("link", m[2], m.index));
   each(/(?<![\w$.]|\.\s+)up\s*\.\s*replace\s*\(\s*["'`][^"'`]+["'`]\s*,\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
