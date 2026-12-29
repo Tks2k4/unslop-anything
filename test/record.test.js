@@ -62,6 +62,31 @@ const view = <a title='href="/fake docs"' href={"/real docs"}>Docs</a>;`;
   assert.deepStrictEqual(values('const html = \`<a href="/old docs">Docs</a>\`;', "a.js"), []);
 });
 
+test("record reads href in the markup a script keeps in a template", () => {
+  assert.deepStrictEqual(values(`@Component({
+  selector: "app-footer",
+  template: \`
+    <a href="/docs">Docs</a>
+    <a routerLink="/home">Home</a>
+    <a href="/users/{{ id() }}">Profile</a>
+  \`,
+})
+export class Footer {}`, "footer.ts"), ["link /docs", "link /home"]);
+  assert.deepStrictEqual(values(`class Nav extends LitElement {
+  render() {
+    return html\`<a href="/plans">Plans</a><a href="/u/\${this.id}">Me</a>
+      \${this.items.map((item) => html\`<a href="/more">\${item}</a>\`)}
+      \${this.isOpen ? \`<a href='/close'>Close</a>\` : ""}\`;
+  }
+}`, "nav.ts"), ["link /close", "link /more", "link /plans"]);
+  assert.deepStrictEqual(values(`list.innerHTML = \`<a href="/a">A</a>\`;
+list.insertAdjacentHTML("beforeend", \`<a href="/b">B</a>\`);
+$("#menu").append(\`<a href="/e">E</a>\`);
+const card = /* html */ \`<a href="/f">F</a>\`;
+const query = gql\`{ page(href="/c") }\`;
+const help = \`Write <a href="/d">D</a>\`;`, "list.js"), ["link /a", "link /b", "link /e", "link /f"]);
+});
+
 test("record reads the URL that Linking and WebBrowser open", () => {
   const src = `const help = () => Linking.openURL("https://a.com/help");
 const mail = () => Linking.openURL('mailto:hi@a.com');

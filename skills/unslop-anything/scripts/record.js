@@ -434,6 +434,8 @@ function jsQuoteEnd(code, from) {
   return code.length;
 }
 
+const MARKUP_TEMPLATE = /(?:(?<![\w$.])(?:html|svg)(?:<[\w$.,|[\] ]*>)?|\/\*\s*(?:html|HTML)\s*\*\/|(?<![\w$])template\s*:|\.\s*(?:inner|outer)HTML\s*\+?=|\.\s*(?:append|html|prepend|insertAdjacentHTML)\s*\((?:\s*["'][A-Za-z]+["']\s*,)?)\s*$/;
+
 // #1774: index real JSX opening tags and expression braces in one pass. JSX
 // prose is not JavaScript; quoted props are opaque, but every braced prop and
 // child can re-enter JS and contain another JSX element. No recursive rescans.
@@ -441,11 +443,12 @@ function jsMarkup(code, allowJsx) {
   const tags = new Set();
   const ends = new Map();
   const opaque = [];
+  const templates = [];
   const comments = new Map();
   const frames = [{ kind: "code", braces: [] }];
   const tag = /<(\/?)([A-Za-z_$][\w$:.-]*)(?=[\s/>])|<(\/?)>/y;
   const textEnd = /[<{]/g;
-  const expression = (at) => frames.push({ kind: "code", braces: [at], expression: true });
+  const expression = (at) => frames.push({ kind: "code", braces: [at], expression: true, isMarkup: frames.at(-1).isMarkup });
   const beforeComments = (at, space) => {
     let before = at;
     for (let i = at; i > 0;) {
@@ -464,6 +467,10 @@ function jsMarkup(code, allowJsx) {
       while (i < code.length && code[i] !== "`" && !code.startsWith("${", i)) {
         i += code[i] === "\\" ? 2 : 1;
       }
+      if(frame.isMarkup) {
+        templates.push([start, i]);
+      }
+
       if (code.startsWith("${", i)) {
         opaque.push([start, i + 1]);
         expression(i + 1);
@@ -523,7 +530,8 @@ function jsMarkup(code, allowJsx) {
           continue;
         }
       } else if (ch === "`") {
-        frames.push({ kind: "template", start: i++ });
+        const isMarkup = frame.isMarkup || MARKUP_TEMPLATE.test(code.slice(Math.max(0, i - 80), i));
+        frames.push({ kind: "template", start: i++, isMarkup });
         continue;
       } else if (ch === "/" && (code[i + 1] === "/" || code[i + 1] === "*")) {
         // Mask only actual JavaScript comments, not comment-like template text.
@@ -561,7 +569,7 @@ function jsMarkup(code, allowJsx) {
     start = to;
   }
   parts.push(code.slice(start));
-  return { tags, ends, opaque, source: parts.join("") };
+  return { tags, ends, opaque, templates, source: parts.join("") };
 }
 
 // `disabled ? undefined : save` wires save, so the flag and an empty first branch are read past.
@@ -1586,6 +1594,17 @@ function extract(text, file) {
   // whole rather than recorded by its prefix.
   const js = stack === "js" ? jsMarkup(text, !/\.[cm]?ts$/i.test(file)) : null;
   const markup = js?.source ?? code;
+  let template = 0;
+  for(const [at, url] of [...jsxHrefs].sort((a, b) => a[0] - b[0])) {
+    while(js && template < js.templates.length && js.templates[template][1] < at) {
+      template++;
+    }
+
+    if(js?.templates[template]?.[0] < at) {
+      add("link", url, at);
+    }
+  }
+
   const readLinkExpression = (from, to, index) => {
     linkExpressions.push([from, to]);
     add("link", objectLinkValue(markup.slice(from, to)), index);
