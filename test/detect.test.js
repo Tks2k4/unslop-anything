@@ -12681,6 +12681,30 @@ test("focus-removed accepts a background or an underline that comes with the foc
   }
 });
 
+test("focus-removed accepts the highlight a headless library sets on the focused item", () => {
+  const lines = (src, file = "menu.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  for(const [src, file] of [
+    [".MenuItem { outline: none; }\n.MenuItem[data-highlighted] { background-color: #6e56cf; }\n"],
+    [".SelectItem[data-highlighted] { outline: none; background-color: #6e56cf; color: #fff; }\n"],
+    [".Trigger { outline: none; }\n.Trigger[data-highlighted], .Trigger[data-state='open'] { background-color: #ede9fe; }\n"],
+    [".Button { outline: none; }\n.Button[data-focus-visible] { box-shadow: 0 0 0 2px #6e56cf; }\n"],
+    [".Input {\n  outline: 0;\n  &[data-focused] { border-color: #6e56cf; }\n}\n", "input.scss"],
+    ["[cmdk-item] { outline: none; }\n[cmdk-item][data-selected='true'] { background: #eee; }\n"],
+    [".option { outline: none; }\n.option[data-active='true'] { outline: 2px solid #6e56cf; }\n"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  for(const src of [
+    ".MenuItem { outline: none; }\n.MenuItem[data-highlighted] { cursor: pointer; }\n",
+    ".MenuItem { outline: none; }\n.MenuItem[data-disabled] { background: #eee; }\n",
+    ".tab { outline: none; }\n.tab[data-active] { border-bottom: 2px solid #6e56cf; }\n",
+    ".tab { outline: none; }\n.tab[aria-selected='true'] { background: #eee; }\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [1], src);
+  }
+});
+
 test("focus-removed takes an outline or a border kept in a variable as the focus style", () => {
   const flags = (src, file = "field.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").length;
   for(const [focus, file] of [

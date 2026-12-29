@@ -11026,6 +11026,14 @@ const rules = [
         zeroWidth.lastIndex = at;
         return drawsOutline(code.slice(at + 1, end), zeroWidth.test(code));
       };
+      // Headless libraries mark the focused element with an attribute. On an option or a menu item, the
+      // selected or active one is the one the arrow keys are on.
+      const highlight = (s) => {
+        const subject = /[^\s>+~]*$/.exec(s.trim())[0];
+        return /(?<!:not\()\[data-(?:highlighted|focus(?:ed|-visible|-within)?)(?:[~|^$*]?=[^\]]*)?\]/.exec(subject)?.[0] ??
+          (/item|option|cell/i.test(subject) ? /(?<!:not\()\[(?:data-(?:selected|active(?:-item)?)|aria-selected)(?:[~|^$*]?=[^\]]*)?\]/.exec(subject)?.[0] : undefined);
+      };
+      const focused = (s) => s.includes(":focus") || highlight(s) !== undefined;
       const backgroundOf = (css) => {
         const value = [...css.matchAll(/(?<![\w-])background(?:-color|-image)?\s*:([^;]*)/gi)].pop()?.[1];
         return value?.replace(/!important/i, "").trim().toLowerCase();
@@ -11035,7 +11043,7 @@ const rules = [
         const background = /background/i.test(r.body) && backgroundOf(r.body);
         if (!background) continue;
         for (const s of r.parts) {
-          if (!s.includes(":focus") && !pointerState(s)) restingBackgrounds.set(focusTarget(s), background);
+          if (!focused(s) && !pointerState(s)) restingBackgrounds.set(focusTarget(s), background);
         }
       }
       const underlines = (css) =>
@@ -11046,10 +11054,10 @@ const rules = [
       };
       const changesBackground = (rule) =>
         showsBackground(rule.body) &&
-        (underlines(rule.body) || rule.parts.every((s) => restingBackgrounds.get(focusTarget(s)) !== backgroundOf(rule.body)));
+        (underlines(rule.body) || rule.parts.filter(focused).every((s) => restingBackgrounds.get(focusTarget(s.replace(highlight(s) ?? "", ""))) !== backgroundOf(rule.body)));
       const replacesOutline = (rule) =>
-        rule.parts.some((s) => s.includes(":focus")) &&
-        rule.parts.every((s) => s.includes(":focus") || pointerState(s)) &&
+        rule.parts.some(focused) &&
+        rule.parts.every((s) => focused(s) || pointerState(s)) &&
         (drawsFocusIndicator(rule.body, mixins) || changesBackground(rule));
       // A rule that only removes the outline does not provide a replacement
       // :focus-visible style for itself or another rule (#618).
@@ -11080,7 +11088,7 @@ const rules = [
       };
       for (const r of cssRules) {
         if (unreplacedRemovalRules.has(r)) continue;
-        const draws = r.parts.some((s) => s.includes(":focus")) && (drawsFocusIndicator(r.body, mixins) || drawsOutline(r.body) || changesBackground(r));
+        const draws = r.parts.some(focused) && (drawsFocusIndicator(r.body, mixins) || drawsOutline(r.body) || changesBackground(r));
         for (const s of r.parts) {
           const wrapper = draws && /^(.*):focus-within[^\s>+~]*$/s.exec(s);
           if (wrapper) {
@@ -11088,6 +11096,8 @@ const rules = [
             cover(wrapperFor, target, r);
             for (const stem of nameStems(target, wrapperSegment)) cover(wrapperFor, stem, r);
           }
+          const highlighted = draws && highlight(s);
+          if (highlighted) cover(visibleFor, focusTarget(s.replace(highlighted, ""), true), r);
           const drawnOnFocus = draws && /(?<!:not\():focus(?![\w-])/.test(s) && !s.includes(":focus-visible");
           if (!drawnOnFocus && !/(?<!:not\():focus-visible/.test(s)) continue;
           // `:focus-visible`, `*:focus-visible`, `body :focus-visible` and
