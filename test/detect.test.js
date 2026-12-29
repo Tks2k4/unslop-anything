@@ -211,6 +211,28 @@ test("safe-area-off leaves a full-screen Map or VideoPlayer alone (issue #1203)"
   }
 });
 
+test("safe-area-off leaves a camera preview, a game scene and a RealityKit view alone", () => {
+  const lines = (src) =>
+    scanSource(src, "ScanScreen.swift", { kind: "mobile" }).filter((f) => f.rule === "safe-area-off").map((f) => f.line);
+
+  for (const src of [
+    "SpriteView(scene: scene)\n    .ignoresSafeArea()\n",
+    "SpriteView(scene: scene, options: [.allowsTransparency])\n    .edgesIgnoringSafeArea(.all)\n",
+    "SceneView(scene: scene, options: [.allowsCameraControl])\n    .ignoresSafeArea()\n",
+    "CameraPreview(session: camera.session)\n    .ignoresSafeArea()\n",
+    "ARViewContainer().edgesIgnoringSafeArea(.all)\n",
+    "RealityView { content in\n    content.add(box)\n}\n.ignoresSafeArea()\n",
+    "CameraPreview(session: camera.session) { code in\n    found(code)\n}\n.ignoresSafeArea()\n",
+    "RealityView { content in\n    content.add(box)\n} update: { content in\n    move(box)\n}\n.ignoresSafeArea()\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+
+  assert.deepStrictEqual(lines("CameraControls(session: camera.session)\n    .ignoresSafeArea()\n"), [2]);
+  assert.deepStrictEqual(lines("ZStack {\n    CameraPreview(session: camera.session)\n    ShutterButton()\n}\n.ignoresSafeArea()\n"), [5]);
+  assert.deepStrictEqual(lines("Button {\n    close()\n} label: {\n    Text(\"Close\")\n}\n.ignoresSafeArea()\n"), [6]);
+});
+
 test("safe-area-off reads a background view named with a capital B (issue #1142)", () => {
   const lines = (receiver) => scanSource(`ZStack {\n  ${receiver}\n    .ignoresSafeArea()\n  Content()\n}\n`, "Home.swift", { kind: "mobile" })
     .filter((f) => f.rule === "safe-area-off").map((f) => f.line);

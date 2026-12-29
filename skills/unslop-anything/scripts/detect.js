@@ -4477,7 +4477,8 @@ function matchOpenBackward(code, closeIdx, openCh, closeCh) {
 // chain) or directly inside a `.background(...)` / `.background { ... }`.
 function isBackgroundSafeArea(code, index) {
   // Map (MapKit) and VideoPlayer (AVKit) run edge to edge by design (issue #1203).
-  const BG_CONSTRUCTOR = /^(?:Color|\w*Image|Rectangle|Divider|\w*Gradient|Circle|Capsule|Ellipse|RoundedRectangle|UnevenRoundedRectangle|Map|VideoPlayer)$/;
+  const FULL_SCREEN = /^(?:Map|VideoPlayer|SpriteView|SceneView|RealityView|ARViewContainer|CameraPreview)$/;
+  const BG_CONSTRUCTOR = /^(?:Color|\w*Image|Rectangle|Divider|\w*Gradient|Circle|Capsule|Ellipse|RoundedRectangle|UnevenRoundedRectangle)$/;
   // 1) Directly inside a still-open `.background(` or `.background {`.
   const limit = Math.max(0, index - 4000);
   let pDepth = 0;
@@ -4532,7 +4533,7 @@ function isBackgroundSafeArea(code, index) {
       let start = end;
       while (start >= 0 && /\w/.test(code[start])) start--;
       const name = code.slice(start + 1, end + 1);
-      if (BG_CONSTRUCTOR.test(name)) return true;
+      if (BG_CONSTRUCTOR.test(name) || FULL_SCREEN.test(name)) return true;
       let dot = start;
       while (dot >= 0 && /\s/.test(code[dot])) dot--;
       if (dot >= 0 && code[dot] === ".") {
@@ -4553,6 +4554,11 @@ function isBackgroundSafeArea(code, index) {
         head = pOpen - 1;
         while (head >= 0 && /\s/.test(code[head])) head--;
       }
+      const label = /\}\s*\w+\s*:$/.exec(code.slice(Math.max(0, head - 64), head + 1));
+      if (label) {
+        i = head + 1 - label[0].length;
+        continue;
+      }
       let start = head;
       while (start >= 0 && /\w/.test(code[start])) start--;
       let dot = start;
@@ -4562,7 +4568,7 @@ function isBackgroundSafeArea(code, index) {
         continue;
       }
       // A root view with a trailing closure: Map(...) { Marker(...) } (issue #1203).
-      return /^(?:Map|VideoPlayer)$/.test(code.slice(start + 1, head + 1));
+      return FULL_SCREEN.test(code.slice(start + 1, head + 1));
     }
     if (/\w/.test(code[i])) {
       let cur = i;
