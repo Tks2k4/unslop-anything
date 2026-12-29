@@ -16280,6 +16280,36 @@ test("decorative-pulse and reduced-motion leave a pulse in what a component retu
   assert.deepStrictEqual(rules(`const body = loading === false ? ${live} : null;\n`), dot);
 });
 
+test("decorative-pulse and reduced-motion leave a pulse in a framework's loading fallback alone", () => {
+  const rules = (src, file = "a.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule).filter((r) => r === "decorative-pulse" || r === "reduced-motion");
+  const bar = '<div className="h-40 animate-pulse rounded-xl bg-blue-100" />';
+  const html = '<div class="h-40 animate-pulse rounded-xl bg-blue-100"></div>';
+  assert.deepStrictEqual(rules(`<Suspense fallback={${bar}}>\n  <Orders />\n</Suspense>\n`), []);
+  assert.deepStrictEqual(rules(`<React.Suspense key={id} fallback={(\n  <section>\n    <p>a</p>\n    ${bar}\n  </section>\n)}>\n  <Orders />\n</React.Suspense>\n`), []);
+  assert.deepStrictEqual(rules(`const Chart = dynamic(() => import("./chart"), {\n  loading: () => ${bar},\n});\n`), []);
+  assert.deepStrictEqual(rules(`const Chart = dynamic(() => import("./chart"), { loading: () => (\n  <div>\n    ${bar}\n  </div>\n) });\n`), []);
+  assert.deepStrictEqual(rules(`export default function Page() {\n  return ${bar};\n}\n`, "app/orders/loading.tsx"), []);
+  assert.deepStrictEqual(rules(`export const Route = createFileRoute("/orders")({\n  pendingComponent: () => ${bar},\n});\n`), []);
+  assert.deepStrictEqual(rules(`export function HydrateFallback() {\n  return ${bar};\n}\n`), []);
+  assert.deepStrictEqual(rules(`<template>\n  <Suspense>\n    <Orders />\n    <template #fallback>\n      <p>a</p>\n      ${html}\n    </template>\n  </Suspense>\n</template>\n`, "A.vue"), []);
+  assert.deepStrictEqual(rules(`@defer (on viewport) {\n  <app-chart />\n} @placeholder {\n  ${html}\n} @loading (after 100ms; minimum 1s) {\n  <p>{{ msg }}</p>\n  ${html}\n}\n`, "a.component.html"), []);
+  assert.deepStrictEqual(rules(`{#await orders}\n  {#each Array(3) as _}\n    ${html}\n  {/each}\n{:then rows}\n  <p>{rows.length}</p>\n{/await}\n`, "A.svelte"), []);
+
+  const dot = ["decorative-pulse", "reduced-motion"];
+  const live = '<span className="size-2 animate-pulse rounded-full bg-green-500" />';
+  const liveHtml = '<span class="size-2 animate-pulse rounded-full bg-green-500"></span>';
+  assert.deepStrictEqual(rules(`<Suspense fallback={<Spinner />}>\n  ${live}\n</Suspense>\n`), dot);
+  assert.deepStrictEqual(rules(`<ErrorBoundary fallback={${live}}>\n  <Orders />\n</ErrorBoundary>\n`), dot);
+  assert.deepStrictEqual(rules(`const Chart = dynamic(() => import("./chart"), { loading: () => <Spinner /> });\nconst Live = () => ${live};\n`), dot);
+  assert.deepStrictEqual(rules(`export const Live = () => ${live};\n`, "app/orders/page.tsx"), dot);
+  assert.deepStrictEqual(rules(`export const Live = () => ${live};\n`, "src/unloading.tsx"), dot);
+  assert.deepStrictEqual(rules(`<template>\n  <Suspense>\n    <template #fallback><p>wait</p></template>\n    ${liveHtml}\n  </Suspense>\n</template>\n`, "A.vue"), dot);
+  assert.deepStrictEqual(rules(`@defer {\n  ${liveHtml}\n} @placeholder {\n  <p>wait</p>\n}\n`, "a.component.html"), dot);
+  assert.deepStrictEqual(rules(`@defer {\n  <app-chart />\n} @loading {\n  <p>wait</p>\n} @error {\n  ${liveHtml}\n}\n`, "a.component.html"), dot);
+  assert.deepStrictEqual(rules(`{#await orders}\n  <p>wait</p>\n{:then rows}\n  ${liveHtml}\n{/await}\n`, "A.svelte"), dot);
+  assert.deepStrictEqual(rules(`{#await orders then rows}\n  ${liveHtml}\n{/await}\n`, "A.svelte"), dot);
+});
+
 test("decorative-pulse and reduced-motion leave a pulse in an Angular loading block alone", () => {
   const rules = (src) => scanSource(src, "list.component.html", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rules('@if (loading) {\n  <div class="h-4 w-32 animate-pulse bg-blue-300"></div>\n}\n'), []);

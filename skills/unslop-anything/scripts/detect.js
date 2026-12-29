@@ -3299,6 +3299,22 @@ function insideLoadingBlock(code, index) {
   return false;
 }
 
+function insideLoadingFallback(code, index) {
+  const from = Math.max(0, index - 1500);
+  const jsx = String.raw`<(?![\w.]*Error)[A-Z][\w.]*\s[^<>]*?(?<![\w-])fallback\s*=\s*\{\s*\(?\s*(?=<[A-Za-z>])|(?:(?<![\w$.])(?:loading|pendingComponent)\s*:\s*\(\s*\)\s*=>\s*(?:\{\s*return\b)?|\bfunction\s+HydrateFallback\s*\(\s*\)\s*\{\s*return\b)\s*\(?\s*(?=<[A-Za-z>])`;
+  const opens = new RegExp(String.raw`${jsx}|(<template\s[^<>]*?(?:#|v-slot:)fallback(?=[\s=>]))|(@(?:placeholder|loading)\s*(?:\([^(){}]*\)\s*)?\{)|(\{#await\s(?:(?!\s(?:then|catch)\s)[^{}]){1,200}\})`, "g");
+  for(const m of code.slice(from, index).matchAll(opens)) {
+    const start = from + m.index;
+    const body = start + m[0].length;
+    const open = m[2] ? angularBlockOpen(code, body, index) : m[3] ? svelteBlockOpen(code, body, index) : tagOpenAt(code, m[1] ? start : body, index);
+    if(open) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 // Whether the loading block that insideLoadingBlock's guard `m` opens at `start` is still open at `index`
 function loadingBlockOpen(code, m, start, index) {
   const body = start + m[0].length;
@@ -3390,7 +3406,7 @@ function tagOpenAt(code, start, index) {
 // Nested {#if}, {#each}, {#await} and {#key} blocks keep their own {:else}.
 function svelteBlockOpen(code, from, index) {
   let depth = 0;
-  for(const m of code.slice(from, index).matchAll(/\{#(?:if|each|await|key)\b|\{\/(?:if|each|await|key)\s*\}|\{:else\b/g)) {
+  for(const m of code.slice(from, index).matchAll(/\{#(?:if|each|await|key)\b|\{\/(?:if|each|await|key)\s*\}|\{:(?:else|then|catch)\b/g)) {
     if(m[0][1] === "#") {
       depth++;
       continue;
@@ -3411,7 +3427,7 @@ function svelteBlockOpen(code, from, index) {
 // A file that only draws a loading skeleton: skeleton.tsx, SkeletonLoader.vue, DataTableSkeleton.tsx.
 // The word opens or closes the name, so no-skeleton-here.tsx and Exoskeleton.tsx are not one.
 function isSkeletonFile(file) {
-  if(/(?:^|[\\/])skeleton\.[\w.]+$/i.test(file || "")) {
+  if(/(?:^|[\\/])(?:skeleton\.[\w.]+|loading\.[jt]sx?)$/i.test(file || "")) {
     return true;
   }
 
@@ -3495,7 +3511,7 @@ function isSkeletonPulse(code, m, file, call) {
     return true;
   }
 
-  if(insideLoadingBlock(code, m.index) || keyedByLoadingFlag(code, m.index, m.index + m[0].length)) {
+  if(insideLoadingBlock(code, m.index) || insideLoadingFallback(code, m.index) || keyedByLoadingFlag(code, m.index, m.index + m[0].length)) {
     return true;
   }
 
