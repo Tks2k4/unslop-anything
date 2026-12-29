@@ -9200,6 +9200,16 @@ test("sparkle-icon skips a Swift import of the Sparkle update framework (issue #
   assert.deepStrictEqual(sparkle('import Sparkle from "./icons/Sparkle";\n', "AskButton.tsx"), [1]);
 });
 
+test("sparkle-icon leaves the Sparkles particles of drei, cientos and Threlte alone", () => {
+  const lines = (src, file = "Scene.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "sparkle-icon").map((f) => f.line);
+  assert.deepStrictEqual(lines('import { Float, Sparkles } from "@react-three/drei";\nexport const Scene = () => <Sparkles count={40} scale={6} />;\n'), []);
+  assert.deepStrictEqual(lines('import { Sparkles as Dust } from "@react-three/drei/native";\nexport const Scene = () => <Dust count={40} />;\n'), []);
+  assert.deepStrictEqual(lines("<script setup>\nimport { Sparkles } from '@tresjs/cientos'\n</script>\n<template><Sparkles :count=\"40\" /></template>\n", "Scene.vue"), []);
+  assert.deepStrictEqual(lines("<script>\nimport { T } from '@threlte/core'\nimport { Sparkles } from '@threlte/extras'\n</script>\n<Sparkles count={40} />\n", "Scene.svelte"), []);
+  assert.deepStrictEqual(lines('import { Float } from "@react-three/drei";\nimport { Sparkles } from "lucide-react";\nexport const Ask = () => <Sparkles />;\n'), [2, 3]);
+  assert.deepStrictEqual(lines('import { Sparkles as Dust } from "@react-three/drei";\nimport { Sparkles } from "lucide-react";\nexport const Ask = () => <Sparkles />;\n'), [2, 3]);
+});
+
 test("sparkle-icon ignores prose apostrophes but still scans later literals", () => {
   const doubleQuote = 'const view = <><p>Don\'t forget</p><Icon name="sparkles" /></>;';
   const singleQuote = "const view = <><p>Don't forget</p><Icon name='sparkles' /></>;";

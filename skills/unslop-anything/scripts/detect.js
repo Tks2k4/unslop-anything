@@ -7946,7 +7946,10 @@ const rules = [
       // an escape counts only before a word or as the whole string, so a regex range listing \u2728 stays quiet,
       // and \\u2728 is a literal backslash
       const swiftImport = /^[ \t]*(?:@\w+[ \t]+)*(?:(?:public|package|internal|fileprivate|private)[ \t]+)?import[ \t]+$/;
+      const particles = [...matches(/\bimport\s*\{([^{}]*)\}\s*from\s*["'](?:@react-three\/drei|@tresjs\/cientos|@threlte\/extras)["'/]/, code)]
+        .filter((m) => /(?<![\w$])Sparkles(?![\w$])/.test(m[1]));
       const hits = [...matches(re, code)]
+        .filter((m) => m[0] !== "Sparkles" || !particles.some((p) => !/(?<![\w$])Sparkles\s+as\s/.test(p[1]) || (m.index > p.index && m.index < p.index + p[0].length)))
         // a sparkle emoji in a log line is console output, the way emoji-icon reads the other emoji
         .filter((m) => !/^(?:✨|&#|\\u)/.test(m[0]) || !insideLogCall(code, m.index, stack))
         .filter((m) => !(stack === "swift" && m[0] === "Sparkle"
