@@ -1240,6 +1240,17 @@ test("animate-layout flags transitions and keyframes on width, height, position 
   assert.deepStrictEqual(linesFor("animate-layout", "@keyframes loading-bar { to { width: 100% } }\n@keyframes rise { to { transform: none } }\n", "a.css"), []);
 });
 
+test("animate-layout leaves a layout property that switches in 0s alone", () => {
+  assert.deepStrictEqual(linesFor("animate-layout", ".panel { transition: opacity .3s ease, height 0s linear .3s; }\n", "a.css"), []);
+  assert.deepStrictEqual(linesFor("animate-layout", ".panel { transition: top 0ms 200ms, transform 200ms; }\n", "a.css"), []);
+  assert.deepStrictEqual(linesFor("animate-layout", 'const style = { transition: "opacity 0.2s, width 0s 0.2s" };\n', "a.tsx"), []);
+
+  assert.deepStrictEqual(linesFor("animate-layout", ".panel { transition: opacity 0s, height .3s; }\n", "a.css"), [1]);
+  assert.deepStrictEqual(linesFor("animate-layout", ".panel { transition: height .3s 0s; }\n", "a.css"), [1]);
+  assert.deepStrictEqual(linesFor("animate-layout", ".panel { transition: height 0.05s, width 0s; }\n", "a.css"), [1]);
+  assert.deepStrictEqual(linesFor("animate-layout", ".panel { transition: height cubic-bezier(0, 0, .2, 1) .2s; }\n", "a.css"), [1]);
+});
+
 test("animate-layout reads the logical sizes block-size and inline-size (issue #1197)", () => {
   assert.deepStrictEqual(linesFor("animate-layout", ".panel { transition: block-size 0.3s ease; }\n", "panel.css"), [1]);
   assert.deepStrictEqual(linesFor("animate-layout", ".sidebar { transition: inline-size 0.2s; }\n", "panel.css"), [1]);

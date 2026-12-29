@@ -13860,7 +13860,9 @@ const rules = [
         }),
       ].map((v) => v.trim());
       const accordion = rowValues.includes("0fr") && rowValues.every((v) => /^[01]fr(?:\s*!important)?$/i.test(v));
-      const moves = (list) => layout.test(accordion ? list.replace(/(?<![\w-])grid-template-rows(?![\w-])/gi, "") : list);
+      const animated = (layer) => Number(/(?<![\w.-])(\d{0,9}\.?\d{1,9})m?s(?![\w-])/i.exec(layer)?.[1] ?? 1) > 0;
+      const moves = (list) => splitCssValue(accordion ? list.replace(/(?<![\w-])grid-template-rows(?![\w-])/gi, "") : list, ",")
+        .some((layer) => layout.test(layer) && animated(layer));
       // Prettier puts each item of a long transition list on its own line after a trailing comma.
       // The wrapped list has to end in a semicolon, so the next keys of a style object
       // (height: 40, or a bare shorthand height) are never read as part of it

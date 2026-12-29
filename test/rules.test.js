@@ -467,6 +467,7 @@ const hostile = [
   ["placeholder-label", "js", repeat("import { TextInput ", 300000)],
   ["placeholder-label", "js", repeat("import { TextInput } from \"@mantine/cor <TextInput placeholder=\"a\" ", 100000)],
   ["animate-layout", "js", repeat("animate={{ ", 300000)],
+  ["animate-layout", "css", `transition: width ${repeat("1", 300000)};`],
   ["animate-layout", "js", repeat("<motion.div initial={{ opacity: 0 }} variants={{ a: { y: 1 } }}>", 300000)],
   ["icon-tile", "js", repeat("<ThemeIcon ", 300000)],
   ["icon-tile", "js", repeat("<ThemeIcon size={ ", 300000)],
