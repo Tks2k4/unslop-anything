@@ -13294,9 +13294,10 @@ const rules = [
 
         return /\bfont(?:-?family)?["']?\s*:[^;{}]*(?:Font|Line)[ -]?Awesome/i.test(head.slice(head.lastIndexOf("{") + 1) + tail.split("}", 1)[0]);
       };
+      const fontFile = (at) => /(?<![\w.])Font\s*\([^()]*(?:\((?:[^()]|\([^()]*\))*\)[^()]*)*$/.test(text.slice(Math.max(0, at - 400), at));
       for(const pattern of shorthand ? [re, shorthand] : [re]) {
         for(const m of matches(new RegExp(pattern.source, "g"), text)) {
-          if(insideLogCall(code, m.index, stack) || (shorthand && iconFont(m.index))) {
+          if(insideLogCall(code, m.index, stack) || (shorthand && iconFont(m.index)) || (stack === "kotlin" && fontFile(m.index))) {
             continue;
           }
 

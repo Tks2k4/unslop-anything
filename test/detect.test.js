@@ -9765,6 +9765,21 @@ test("heavy-weight leaves the solid set of an icon font alone", () => {
   assert.deepStrictEqual(lines('.done::before { font-family: "Font Awesome 5 Free"; }\n.awesome { font-weight: 900; }\n', "app.css"), [2]);
 });
 
+test("heavy-weight leaves the weight of a font file in a Compose FontFamily alone", () => {
+  const lines = (src) => scanSource(src, "Type.kt", { kind: "mobile" }).filter((f) => f.rule === "heavy-weight").map((f) => f.line);
+  for(const src of [
+    "val Inter = FontFamily(\n  Font(R.font.inter_regular, FontWeight.Normal),\n  Font(R.font.inter_black, FontWeight.Black),\n)\n",
+    "val Inter = FontFamily(\n  Font(\n    resId = R.font.inter_black,\n    weight = FontWeight.W900,\n  ),\n)\n",
+    'val Inter = FontFamily(Font(googleFont = GoogleFont("Inter"), fontProvider = provider, weight = FontWeight(900)))\n',
+    "val Inter = FontFamily(Font(Res.font.inter, variationSettings = FontVariation.Settings(FontVariation.weight(900)), weight = FontWeight.Black))\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+
+  assert.deepStrictEqual(lines("val Inter = FontFamily(Font(R.font.inter_black, FontWeight.Black))\nval title = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Black)\n"), [2]);
+  assert.deepStrictEqual(lines('Text("Orders", fontFamily = FontFamily(Font(R.font.inter)), fontWeight = FontWeight.Black)\n'), [1]);
+});
+
 test("heavy-weight leaves a font face written as a CSS-in-JS object alone", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "heavy-weight").map((f) => f.line);
   // Emotion's Global and Stitches' globalCss take the face as an "@font-face" key, one face or a list.
