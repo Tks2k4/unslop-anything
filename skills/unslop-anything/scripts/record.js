@@ -310,7 +310,7 @@ function chainedCalls(code, from) {
 
 // const onSubmit = async (values) => { ... } and useCallback((id) => { ... }, []) are named by their body
 function declaredBody(code, at) {
-  const open = /^\s*(?:(?:React\s*\.\s*)?use(?:NonReactive)?Callback\s*(?:<(?:[^<>()]|=>|\([^()]*\)|<[^<>()]*>){0,200}>\s*)?\(\s*(?:async\b\s*)?|async\b\s*)(?:function\b\s*[\w$]*\s*)?(?=\(|[A-Za-z_$][\w$]*\s*=>)/.exec(code.slice(at, at + 400));
+  const open = /^\s*(?:(?:React\s*\.\s*)?use(?:NonReactive)?Callback\s*(?:<(?:[^<>()]|=>|\([^()]*\)|<[^<>()]*>){0,200}>\s*)?\(\s*(?:async\b\s*)?|async\b\s*)?(?:function\b\s*[\w$]*\s*)?(?=\(|[A-Za-z_$][\w$]*\s*=>)/.exec(code.slice(at, at + 400));
   if(!open) {
     return null;
   }
@@ -1235,7 +1235,8 @@ function extract(text, file) {
   const wire = String.raw`wire:(?!(?:model|key|loading|target|navigate|ignore|dirty|offline|transition|stream|replace|confirm|show|text|cloak|current|ref|id)(?![\w-]))[a-z][\w.-]*`;
   // Phoenix sends phx-click="save" to its LiveView
   const handlerNames = String.raw`phx-(?:click|click-away|submit|change|blur|focus|keydown|keyup|window-keydown|window-keyup)(?![\w-])|on[A-Z]\w*\$?|@[a-z][\w.:-]*|v-on:[a-z][\w.-]*|x-on:[a-z][\w.:-]*|${wire}|on:[a-z][\w|]*|\([a-z][\w.]*\)`;
-  const handlerAttr = new RegExp(String.raw`(?<![\w.:-])(${stack === "web" ? `${handlerNames}|on[a-z]{4,}` : handlerNames})\s*=\s*`);
+  const declaredType = String.raw`(?:(?<=\b(?:const|let|var)\s+[\w$]+)\s*:\s*(?:[^=;{}]|=>|\{[^{}]*\}){1,300}?(?=\s*=[^=>]))?`;
+  const handlerAttr = new RegExp(String.raw`(?<![\w.:-])(${stack === "web" ? `${handlerNames}|on[a-z]{4,}` : handlerNames})${declaredType}\s*=\s*`);
   if (stack === "js" || stack === "web") each(handlerAttr, (m) => {
     const at = m.index + m[0].length;
     const start = pastTemplateSign(code, at);

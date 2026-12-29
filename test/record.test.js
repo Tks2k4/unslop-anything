@@ -907,6 +907,29 @@ const onScroll = useCallback((e) => {
   assert.deepStrictEqual(values("<script>\n  const onsubmit = async (event) => {\n    event.preventDefault();\n    await send();\n  };\n</script>", "Form.svelte"), ["handler onsubmit send"]);
 });
 
+test("record names a declared handler that is a plain arrow or function", () => {
+  assert.deepStrictEqual(values(`const onSearch = query => {
+  run(query.trim());
+};
+const onSubmit = (event: Event) => {
+  event.preventDefault();
+  changePassword.mutate([{ password }]);
+};
+const onPick = (id) => pick(id);
+const onDrop = function (e) { upload(e); };
+const onFinish: SubmitHandler<Inputs> = (data) => { send(data); };
+const onMove: (id: string) => void = (id) => move(id);
+const onEmpty = () => {};
+class Player { onEnd = (): void => { this.stop(); }; }
+`, "Form.tsx"), [
+    "handler onDrop upload", "handler onEnd this.stop", "handler onFinish send", "handler onMove move",
+    "handler onPick pick", "handler onSearch run", "handler onSubmit changePassword.mutate",
+  ]);
+  assert.deepStrictEqual(values(`<Row onPick={(id) => pick(id)} onOpen={open} />;
+const onSize: number = 4;
+function Row({ onPick = () => {} }: { onPick: () => void }) {}`, "Row.tsx"), ["handler onOpen open", "handler onPick pick"]);
+});
+
 test("record ignores Angular-looking text inside a regex literal (issue #1801)", () => {
   assert.deepStrictEqual(values("const pattern = /{ redirectTo: 'orders' }/;", "app.routes.ts"), []);
 });
