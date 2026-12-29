@@ -2519,7 +2519,7 @@ function focusTarget(selector, keepStates = false) {
     .replace(/\s*([>+~])\s*/g, "$1")
     .replace(/\s+/g, " ")
     .replace(/(^|[ >+~])(?=:)/g, "$1*")
-    .replace(keepStates ? /:not\([^()]*\)|::[\w-]+|:focus-visible(?![\w-])/g : /:not\([^()]*\)|::?[\w-]+(?![\w(-])/g, "")
+    .replace(keepStates ? /:not\([^()]*\)|::[\w-]+|:focus(?:-visible)?(?![\w-])/g : /:not\([^()]*\)|::?[\w-]+(?![\w(-])/g, "")
     .replace(/:(?:is|where)\(\s*\)/g, "");
 }
 
@@ -10469,12 +10469,14 @@ const rules = [
         if (restoresOutline(at, rule.end)) continue;
         unreplacedRemovalRules.add(rule);
       }
-      // Each element a :focus-visible rule covers, with the conditions it needs.
+      // Each element a :focus-visible rule covers, or a :focus rule that draws something, with the conditions it needs.
       const visibleFor = new Map();
       for (const r of cssRules) {
         if (unreplacedRemovalRules.has(r)) continue;
+        const draws = r.prelude.includes(":focus") && (drawsFocusIndicator(r.body, mixins) || restoresOutline(r.start - 1, r.end));
         for (const s of r.parts) {
-          if (!/(?<!:not\():focus-visible/.test(s)) continue;
+          const drawnOnFocus = draws && /(?<!:not\():focus(?![\w-])/.test(s) && !s.includes(":focus-visible");
+          if (!drawnOnFocus && !/(?<!:not\():focus-visible/.test(s)) continue;
           // `:focus-visible`, `*:focus-visible`, `body :focus-visible` and
           // `:where(:focus-visible)` style every element, `.nav :focus-visible`
           // only the elements inside `.nav`, `body:focus-visible` only the body.

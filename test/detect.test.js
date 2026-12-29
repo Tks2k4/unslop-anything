@@ -11879,6 +11879,24 @@ test("focus-removed judges a CSS outline: none by its own rule, not the whole fi
   assert.deepStrictEqual(lines(".btn:focus { outline: none; @include spacing(2); }\n", "a.scss"), [1]);
 });
 
+test("focus-removed reads the ring that a separate :focus rule draws", () => {
+  const lines = (src, file = "a.css") =>
+    scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  assert.deepStrictEqual(lines(".field { outline: none; border: 1px solid #ccc; }\n.field:focus { border-color: #2563eb; }\n"), []);
+  assert.deepStrictEqual(lines(".menu-link { outline: none; }\n.menu-link:focus { box-shadow: 0 0 0 2px #2563eb; }\n"), []);
+  assert.deepStrictEqual(lines("input, select { outline: 0; }\ninput:focus, select:focus { outline: 2px solid #2563eb; }\n"), []);
+  assert.deepStrictEqual(lines("<style>\n.field { outline: none; }\n.field:focus { border-color: #2563eb; }\n</style>\n", "Field.vue"), []);
+  // the focus rule draws nothing, only runs for a mouse click or on paper, or styles another element
+  assert.deepStrictEqual(lines(".field { outline: none; }\n.field:focus { z-index: 1; }\n"), [1]);
+  assert.deepStrictEqual(lines(".field { outline: none; }\n.field:focus { outline: 0 solid #2563eb; }\n"), [1, 2]);
+  assert.deepStrictEqual(lines(".field { outline: none; }\n.field:hover { border-color: #2563eb; }\n"), [1]);
+  assert.deepStrictEqual(lines(".field { outline: none; }\n.field:not(:focus) { border-color: #2563eb; }\n"), [1]);
+  assert.deepStrictEqual(lines(".field { outline: none; }\n.field:focus:not(:focus-visible) { border-color: #2563eb; }\n"), [1]);
+  assert.deepStrictEqual(lines(".field { outline: none; }\n@media print {\n  .field:focus { border-color: #2563eb; }\n}\n"), [1]);
+  assert.deepStrictEqual(lines("input, select { outline: none; }\ninput:focus { border-color: #2563eb; }\n"), [1]);
+  assert.deepStrictEqual(lines(".field { outline: none; }\n.search:focus { border-color: #2563eb; }\n"), [1]);
+});
+
 test("focus-removed accepts a border shorthand or a single border side as the focus style", () => {
   const flags = (css) => scanSource(css, "focus.css", { kind: "web" }).filter((f) => f.rule === "focus-removed").length;
   for(const border of [
