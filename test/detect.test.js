@@ -12469,6 +12469,27 @@ test("focus-removed accepts a border shorthand or a single border side as the fo
   assert.strictEqual(flags(".field { outline: none; border: 1px solid #ccc; }\n"), 1);
 });
 
+test("focus-removed accepts a focus style that shares its rule with :hover or :active", () => {
+  const flags = (src, file = "field.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").length;
+  for(const [src, file] of [
+    [".btn:hover, .btn:focus { outline: none; border-color: #2563eb; }\n"],
+    [".btn { outline: none; }\n.btn:active, .btn:focus { outline: 0; box-shadow: 0 0 0 2px #2563eb; }\n"],
+    [".btn {\n  &:hover, &:active, &:focus {\n    outline: none;\n    border: 1px solid #2563eb;\n  }\n}\n", "field.scss"],
+    ["const Button = styled.button`\n  &:focus, &:active {\n    outline: none;\n    border-color: ${accent};\n  }\n`;\n", "Button.tsx"],
+  ]) {
+    assert.strictEqual(flags(src, file), 0, src);
+  }
+
+  for(const src of [
+    ".btn:hover, .btn:focus { outline: none; }\n",
+    ".btn:hover, .btn:focus { outline: none; border-color: transparent; }\n",
+    ".btn, .btn:focus { outline: none; border-color: #2563eb; }\n",
+    ".btn.active, .btn:focus { outline: none; border-color: #2563eb; }\n",
+  ]) {
+    assert.strictEqual(flags(src), 1, src);
+  }
+});
+
 test("focus-removed takes an outline or a border kept in a variable as the focus style", () => {
   const flags = (src, file = "field.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").length;
   for(const [focus, file] of [

@@ -10885,6 +10885,10 @@ const rules = [
         zeroWidth.lastIndex = at;
         return drawsOutline(code.slice(at + 1, end), zeroWidth.test(code));
       };
+      const replacesOutline = (rule) =>
+        rule.parts.some((s) => s.includes(":focus")) &&
+        rule.parts.every((s) => s.includes(":focus") || pointerState(s)) &&
+        drawsFocusIndicator(rule.body, mixins);
       // A rule that only removes the outline does not provide a replacement
       // :focus-visible style for itself or another rule (#618).
       const unreplacedRemovalRules = new Set();
@@ -10892,7 +10896,7 @@ const rules = [
         const block = blockAt(at);
         if (!block) continue;
         const { rule } = block;
-        if (rule.parts.every((s) => s.includes(":focus")) && drawsFocusIndicator(rule.body, mixins)) continue;
+        if (replacesOutline(rule)) continue;
         if (restoresOutline(at, block.end)) continue;
         unreplacedRemovalRules.add(rule);
       }
@@ -10975,7 +10979,7 @@ const rules = [
         // A ring or border drawn by a focus rule replaces the outline, and so
         // may a mixin it applies (`@include`, `@apply`, a Less `.ring()`). In a
         // rule for the resting state they are only the element's look.
-        if (rule.parts.every((s) => s.includes(":focus")) && drawsFocusIndicator(rule.body, mixins)) continue;
+        if (replacesOutline(rule)) continue;
         if (restoresOutline(at, block.end)) continue;
         // Each selector of a list needs its own replacement; only `:not(:focus-visible)` exempts itself (#618).
         // So does the focus-visible polyfill's own rule, `.js-focus-visible :focus:not(.focus-visible)`
