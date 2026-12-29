@@ -12416,6 +12416,35 @@ test("focus-removed accepts a border shorthand or a single border side as the fo
   assert.strictEqual(flags(".field { outline: none; border: 1px solid #ccc; }\n"), 1);
 });
 
+test("focus-removed takes an outline or a border kept in a variable as the focus style", () => {
+  const flags = (src, file = "field.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").length;
+  for(const [focus, file] of [
+    ["outline: var(--focus-ring)"],
+    ["outline: var(--ring-width) var(--ring-style) var(--ring-color)"],
+    ["outline: var(--focus-ring) !important"],
+    ["outline-style: var(--ring-style)"],
+    ["border: var(--focus-border)"],
+    ["border-bottom: var(--focus-border)"],
+    ["outline: $focus-ring", "field.scss"],
+    ["outline: #{$ring-width} #{$ring-style} #{$ring-color}", "field.scss"],
+    ["outline: map.get($ring, 'default')", "field.scss"],
+    ["border: $focus-border", "field.scss"],
+    ["outline: @focus-ring", "field.less"],
+  ]) {
+    assert.strictEqual(flags(`.field { outline: none; }\n.field:focus { ${focus}; }\n`, file), 0, focus);
+  }
+
+  for(const focus of [
+    "outline: 2px var(--ring-color)",
+    "outline: transparent",
+    "outline-color: var(--ring-color)",
+    "border: 0 var(--line)",
+    "border-width: var(--line)",
+  ]) {
+    assert.strictEqual(flags(`.field { outline: none; }\n.field:focus { ${focus}; }\n`), 1, focus);
+  }
+});
+
 test("focus-removed leaves a decimal outline width like outline: 0.125rem alone (issue #359)", () => {
   const focusLines = (src) =>
     scanSource(src, "focus.css", { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);

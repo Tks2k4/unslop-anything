@@ -2729,7 +2729,7 @@ function drawsBorder(css) {
 
     // the zeros in rgb(0 0 0) are not a width
     const parts = value.replace(/\([^()]*\)/g, "");
-    const visible = /(?<![\w-])(?:solid|dashed|dotted|double|groove|ridge|inset|outset)(?![\w-])/i.test(parts);
+    const visible = /(?<![\w-])(?:solid|dashed|dotted|double|groove|ridge|inset|outset)(?![\w-])/i.test(parts) || onlyVariables(value);
     const hidden = /(?<![\w-])transparent(?![\w-])|(?<![\w.#-])(?:0+(?:\.0*)?|\.0+)(?:[a-z]+)?(?![\w.])/i.test(parts);
     if(visible && !hidden) {
       return true;
@@ -2737,6 +2737,10 @@ function drawsBorder(css) {
   }
 
   return false;
+}
+
+function onlyVariables(value) {
+  return /^(?:(?:var|map\.get|map-get)\((?:[^()]|\([^()]*\))*\)|#\{[^{}]*\}|[$@][\w.-]+|\s)+(?:!important\s*)?$/i.test(value);
 }
 
 // Whether a focus rule draws something in place of the outline: a ring, a
@@ -10708,10 +10712,11 @@ const rules = [
       // names a style: `outline: 2px` alone resets the style to none.
       const drawsOutline = (css, zeroWidth = false) => {
         const later = /(?<![\w-])outline\s*:\s*([^;]*)/i.exec(css);
-        if (later && /\b(?:solid|dashed|dotted|double|groove|ridge|inset|outset|auto)\b/i.test(later[1]) && !/^(?:0+(?:\.0*)?|\.0+)(?:[a-z]+)?(?![\w.])|\btransparent\b/i.test(later[1])) return true;
+        const visible = (value) => /\b(?:solid|dashed|dotted|double|groove|ridge|inset|outset|auto)\b/i.test(value) || onlyVariables(value);
+        if (later && visible(later[1]) && !/^(?:0+(?:\.0*)?|\.0+)(?:[a-z]+)?(?![\w.])|\btransparent\b/i.test(later[1])) return true;
         const last = (re) => [...css.matchAll(re)].pop();
         const style = last(/(?<![\w-])outline-style\s*:\s*([^;]*)/gi);
-        if (!style || !/\b(?:solid|dashed|dotted|double|groove|ridge|inset|outset|auto)\b/i.test(style[1])) return false;
+        if (!style || !visible(style[1])) return false;
         const width = last(/(?<![\w-])outline-width\s*:\s*([^;]*)/gi);
         if (width ? /^(?:0+(?:\.0*)?|\.0+)(?:[a-z]+)?(?![\w.])/.test(width[1].trim()) : zeroWidth) return false;
         const color = last(/(?<![\w-])outline-color\s*:\s*([^;]*)/gi);
