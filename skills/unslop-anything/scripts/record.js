@@ -1524,13 +1524,43 @@ function extract(text, file) {
       each(new RegExp(String.raw`${page}URL\s*\(\s*string\s*:\s*"([^"\s\\]+)"\s*\)(?!\s*(?:[!?]\s*)?\.)`), (m) => add("link", m[1], m.index));
       openedByName(each, code, new RegExp(String.raw`${page}(?:URL\s*\(\s*string\s*:\s*)?`), add);
       // .sheet(isPresented: $shown) { SettingsView() }, also inside a NavigationStack, and openWindow(id: "main")
-      const open = String.raw`\.\s*(?:sheet|fullScreenCover|popover)\s*\((?:[^()"{}]|"[^"\n]*"|\([^()\n]*\)){0,300}`;
+      const open = String.raw`(?:\.\s*(?:sheet|fullScreenCover|popover|navigationDestination)|(?<![\w.])Tab)\s*\((?:[^()"{}]|"[^"\n]*"|\([^()\n]*\)){0,300}(?:\)\s*|,\s*(?:content|destination)\s*:\s*)`;
       const start = String.raw`\{\s*(?:\w+\s+in\s+)?(?:(?:NavigationStack|NavigationView|NavigationSplitView|Group)\s*\{\s*)?`;
-      each(new RegExp(String.raw`${open}(?:\)\s*|,\s*content\s*:\s*)${start}([A-Z]\w*)\s*[({]`), (m) => {
-        if(!/^(?:[VHZ]Stack|Lazy[VH]\w+|Text|Image|List|Form|ScrollView|GeometryReader|Color|Button|Navigation\w+|Group|AnyView)$/.test(m[1])) {
-          add("link", m[1], m.index);
+      const addScreen = (name, at) => {
+        if(!/^(?:[VHZ]Stack|Lazy[VH]\w+|Text|Image|List|Form|ScrollView|GeometryReader|Color|Button|Navigation(?:Stack|View|SplitView|Link)|Group|AnyView|EmptyView)$/.test(name)) {
+          add("link", name, at);
+        }
+      };
+      each(new RegExp(String.raw`${open}${start}([A-Z]\w*)\s*[({]`), (m) => addScreen(m[1], m.index));
+      each(new RegExp(String.raw`${open}([A-Z]\w*)\.init\b`), (m) => addScreen(m[1], m.index));
+      // { route in switch route { case .cart: CartView() } } and { if let user { UserView(user) } else { LoginView() } }
+      each(new RegExp(String.raw`${open}(?=\{\s*(?:\w+\s+in\s+)?(?:(?:Group|[VHZ]Stack|Navigation(?:Stack|View))\s*(?:\([^(){}]*\)\s*)?\{\s*)?(?:switch|if)\b)`), (m) => {
+        const at = m.index + m[0].length;
+        const body = valueAfter(code, at) ?? "";
+        let depth = 0;
+        let level;
+        let from = 0;
+        for(const screen of body.matchAll(/\b(?:(?:case\b[^:\n]{0,200}|default\s*):\s*(?:return\s+)?|(?:if\b[^{}]{0,200}|else\s*)\{\s*)(?:Navigation(?:Stack|View)\s*\{\s*)?([A-Z]\w*)\s*[({]/g)) {
+          for(; from < screen.index; from++) {
+            depth += { "{": 1, "}": -1 }[body[from]] ?? 0;
+          }
+
+          level ??= depth;
+          if(depth === level) {
+            addScreen(screen[1], at + 1 + screen.index);
+          }
         }
       });
+      if(/\.\s*tabItem\b/.test(code)) {
+        const call = String.raw`\((?:[^()"]|"[^"\n]*"|\([^()]*\)){0,300}\)`;
+        const modifiers = String.raw`\s*(?:\.\s*(?!tabItem)\w+\s*(?:${call}|\{[^{}]{0,300}\})\s*){0,8}`;
+        each(new RegExp(String.raw`(?<![\w$.])(?:Navigation(?:Stack|View)\s*(?:${call}\s*)?\{\s*)?([A-Z]\w*)\s*${call}${modifiers}(?:\}${modifiers})?\.\s*tabItem\b`), (m) => addScreen(m[1], m.index));
+      }
+
+      if(/\bNavigation(?:Stack|Path)\b|\bimport\s+SwiftUI\b/.test(code)) {
+        each(/(?<!\w)\w*[pP]ath\s*\.\s*append\s*\(\s*((?:[A-Z]\w*)?\.[a-z]\w*)\s*(?=[(,)])/, (m) => add("link", m[1], m.index));
+      }
+
       each(/(?<![\w$.])openWindow\s*\(\s*id\s*:\s*"([^"\\\n]+)"/, (m) => add("link", m[1], m.index));
       each(/(?<![\w$.])openWindow\s*\((?:\s*id\s*:[^,()]+,)?\s*value\s*:\s*([A-Z]\w*\.[a-z]\w*)/, (m) => add("link", m[1], m.index));
       // .onTapGesture(count: 2, perform: like) names its action, as .onDelete does

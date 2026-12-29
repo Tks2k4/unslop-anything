@@ -845,6 +845,50 @@ test("record reads the sheets and windows SwiftUI opens", () => {
 }`, "Menu.swift"), ["handler onDismiss reload", "link CameraView", "link OrderView", "link SettingsView", "link Window.editor", "link main"]);
 });
 
+test("record reads the screens SwiftUI shows by a route or in a tab", () => {
+  assert.deepStrictEqual(values(`NavigationStack(path: $path) {
+  List(parks) { park in NavigationLink(park.name, value: park) }
+    .navigationDestination(for: Park.self) { park in
+      ParkDetails(park: park)
+    }
+    .navigationDestination(isPresented: $showHelp) { HelpView() }
+    .navigationDestination(for: Route.self) { route in
+      switch route {
+      case .cart: CartView()
+      case .order(let id), .receipt(let id):
+        OrderView(id: id)
+      case .note: Text("Soon")
+      case .shop: ShopView { if open { Banner() } }
+      }
+    }
+    .navigationDestination(for: Tea.self, destination: TeaView.init)
+    .sheet(isPresented: $editing) {
+      if let user { EditView(user: user) } else { SignInView() }
+    }
+}
+Button("Help") { path.append(Route.help(id)) }
+Button("Search") { router.path.append(.search) }
+let line = Path().path(in: box)`, "Parks.swift"), [
+    "handler action path.append", "handler action router.path.append",
+    "link .search", "link CartView", "link EditView", "link HelpView", "link OrderView", "link ParkDetails", "link Route.help",
+    "link ShopView", "link SignInView", "link TeaView",
+  ]);
+  assert.deepStrictEqual(values(`TabView(selection: $tab) {
+  Tab("Home", systemImage: "house", value: .home) {
+    HomeView()
+  }
+  Tab("Orders", systemImage: "cart") { NavigationStack { OrdersView(store: store) } }
+  FeedView(model: model)
+    .environmentObject(store)
+    .tabItem { Label("Feed", systemImage: "newspaper") }
+    .tag(2)
+  NavigationView { AccountView() }
+    .tabItem { Label("Account", systemImage: "person") }
+  Text("Soon").tabItem { Text("Soon") }
+}`, "Root.swift"), ["link AccountView", "link FeedView", "link HomeView", "link OrdersView"]);
+  assert.deepStrictEqual(values("shape.path.append(Corner.round)", "Shape.swift"), []);
+});
+
 test("record reads router calls without picking up ordinary push and replace calls (issue #1279)", () => {
   const source = [
     'name.replace("-", "_");',
