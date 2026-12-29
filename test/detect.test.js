@@ -4906,6 +4906,41 @@ test("img-no-alt reads motion.img, chakra.img and a component drawn as an img", 
   }
 });
 
+test("img-no-alt reads the attributes that a script puts into an HTML string", () => {
+  const lines = (src, file = "render.ts") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "img-no-alt").map((f) => f.line);
+  for(const src of [
+    "return `<img ${attrs}>`;\n",
+    "return `<img ${attributes.join(' ')} />`;\n",
+    "return `<img src=\"${src}\"${toAttributes({ alt, width })} loading=\"lazy\">`;\n",
+    "return `<img ${Object.entries(attrs).map(([key, value]) => `${key}=\"${value}\"`).join(' ')}>`;\n",
+    "return `<img src=\"${src}\"${name ? ` alt=\"${name}\"` : ' alt=\"\"'}>`;\n",
+    "return '<img ' + attributes.join(' ') + '>';\n",
+    "return \"<img src='\" + src + \"' \" + toAttributes({ alt }) + \"/>\";\n",
+    "badge = ' <img src=\"' + icon + '\" '\n  + 'alt=\"This user is a moderator.\" '\n  + 'class=\"badge\">';\n",
+    "html += '<a href=\"' + url + '\"><img src=\"' + src + '\"' + (name ? 'alt=\"' + name + '\"' : '') + '></a>';\n",
+    "html = html.replaceAll('<img ', '<img loading=\"lazy\" decoding=\"async\" ');\n",
+    "html = html.replace(pattern, '<img $1 />');\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+
+  for(const src of [
+    "return `<img src=\"${src}\">`;\n",
+    "return `<img src=${src} class=${name}>`;\n",
+    "return `<img src=\"${src}\" ${wide ? 'width=\"600\" height=\"450\"' : ''} />`;\n",
+    "return `<img src=\"${src}\"${width ? ` width=\"${width}\"` : ''}>`;\n",
+    "return html`<img ${ref(this.picture)} src=${src}>`;\n",
+    "return '<img src=\"' + src + '\" width=\"60\" />';\n",
+    "return \"<img src='\" + src + \"'\" + (wide ? \" width='600'\" : \"\") + \">\";\n",
+    "list.append('<li><img style=\"width: 90px; height: 90px;\" src=\"' + thumb + '\"></li>');\n",
+    "html = html.replace(pattern, '<img src=\"$1\">');\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [1], src);
+  }
+
+  assert.deepStrictEqual(lines("export const Logo = () => <img src={logo} $size={size} />;\n", "Logo.tsx"), [1]);
+});
+
 test("img-no-alt reads the avatar and card images of UI libraries", () => {
   const lines = (src, file = "Card.jsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "img-no-alt").map((f) => f.line);
   const bootstrap = 'import { Card, Figure } from "react-bootstrap";\n';

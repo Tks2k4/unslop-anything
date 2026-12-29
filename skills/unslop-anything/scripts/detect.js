@@ -2073,6 +2073,61 @@ function proseExample(code, start, end) {
   return end !== -1 && /[a-z]{2,} \(?$/i.test(code.slice(Math.max(0, start - 40), start)) && /^>\)? [a-z]/i.test(code.slice(end, end + 4));
 }
 
+function quotedStrings(code) {
+  const strings = stringLiterals(code, "js", { skipJsRegex: true })
+    .filter((literal) => literal.closed && code[literal.start] !== "`")
+    .map((literal) => ({ from: literal.start, to: literal.from + literal.contents.length }));
+  let next = 0;
+
+  return (index) => {
+    while(next < strings.length && strings[next].to < index) {
+      next++;
+    }
+
+    return next < strings.length && strings[next].from < index ? strings[next] : null;
+  };
+}
+
+function operandEnd(code, from) {
+  for(let i = from; i < code.length; i++) {
+    const literalEnd = skipExpressionLiteral(code, i, code.length);
+    if(literalEnd !== i) {
+      i = literalEnd - 1;
+    } else if("([{".includes(code[i])) {
+      const close = closeIndex(code, i, true);
+      if(close === -1) {
+        return code.length;
+      }
+
+      i = close - 1;
+    } else if("+;,)]}".includes(code[i])) {
+      return i;
+    }
+  }
+
+  return code.length;
+}
+
+function joinedTag(code, from, to, budget) {
+  const rest = code.slice(to + 1, to + 4000);
+  const plus = /\s*\+\s*/y;
+  let tag = code.slice(from, to);
+  while(walkTag(tag, 0) === -1) {
+    budget.spent += tag.length;
+    if(!plus.test(rest) || budget.spent > SCAN_BUDGET) {
+      return null;
+    }
+
+    const at = plus.lastIndex;
+    const quoted = /["'`]/.test(rest[at]);
+    const end = quoted ? skipExpressionLiteral(rest, at, rest.length) : operandEnd(rest, at);
+    tag += quoted ? rest.slice(at + 1, end - 1) : `\${${rest.slice(at, end)}}`;
+    plus.lastIndex = end;
+  }
+
+  return tag.slice(0, walkTag(tag, 0));
+}
+
 // isOwnTagAttribute for one tag and rising indexes: each call carries on from
 // where the last one stopped, so the tag is read once however many are asked.
 // Chakra UI's <Avatar name="..." src="..."> renders name as its image's alt (issue #1147).
@@ -12310,6 +12365,7 @@ const rules = [
       // <input type="image"> is an image submit button and needs alt the same way (#784).
       // next-cloudinary's <CldImage> and react-lazy-load-image-component's <LazyLoadImage> render an <img> too
       const budget = { spent: 0 };
+      let stringAt = null;
       const rnFile = /\breact-native\b|\bStyleSheet\.create\b|\bfrom\s+["']expo-image["']/.test(code);
       const named = [...matches(/(\btype\s{1,9})?\{([^{}"';]*)\}\s*from\s*["']([^"'\n]*)["']/, code)].filter((m) => !m[1]);
       const imports = (name, library) => named.some((m) => library.test(m[3]) && m[2].split(",").some((part) => part.trim() === name));
@@ -12337,7 +12393,7 @@ const rules = [
 
         if (budget.spent > SCAN_BUDGET) break;
         const end = budgetedTagEnd(code, m.index, budget);
-        const tag = code.slice(m.index, end === -1 ? undefined : end);
+        let tag = code.slice(m.index, end === -1 ? undefined : end);
         // <img> or <img src="..."> between words names the tag; it is an example, not a picture
         if(/^<img(?:\s+src\s*=\s*(\\?["'])(?:\.\.\.|…)\1)?\s*$/.test(tag) && proseExample(code, m.index, end)) {
           continue;
@@ -12345,6 +12401,20 @@ const rules = [
 
         if(intoPicture && m[0] === "<img") {
           continue;
+        }
+
+        if(stack === "js" && m[0] === "<img" && !/\salt\s*=/.test(tag)) {
+          stringAt ??= quotedStrings(code);
+          const string = stringAt(m.index);
+          const template = ownTagAttribute(tag, /`/);
+          const close = template ? m.index + template.index : string && (end === -1 || end > string.to) ? string.to : -1;
+          if(close !== -1) {
+            tag = joinedTag(code, m.index, close, budget);
+          }
+
+          if(tag === null) {
+            continue;
+          }
         }
 
         // React Native takes the picture in source= and its label in accessibilityLabel.
@@ -12372,12 +12442,15 @@ const rules = [
           ? rawStripped.replace(/\salt\s*=\s*\{\s*undefined\s*\}(?=[\s/>]|$)/g, "")
           : rawStripped;
         let hasAltShorthand = false;
-        let hasSpread = false;
+        let hasSpread = ownTagAttribute(tag.slice(m[0].length), /(?<=\s)\$(?:\d|<\w+>)/) !== null;
         walkTag(tag, m[0].length, undefined, (open, close) => {
           const expression = tag.slice(open, close).trim();
           const before = tag.slice(0, open - 1).trimEnd();
           if (expression === "alt" && !before.endsWith("=")) hasAltShorthand = true;
           if (expression.startsWith("...")) hasSpread = true;
+          if(/[^=]\$$/.test(before) && !/^ref\s*\(/.test(expression) && (/\balt\b/.test(expression) || !/["'`\s][a-z][\w-]*=(?![=>])/i.test(expression))) {
+            hasSpread = true;
+          }
         });
         // alt={undefined}, alt={null} and an alt of only whitespace render as no alt at all.
         // Only JSX, Svelte and Astro evaluate a brace expression: in plain HTML alt={undefined}
