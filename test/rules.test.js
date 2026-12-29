@@ -500,6 +500,7 @@ const hostile = [
   ["zoom-disabled", "js", repeat("maximumScale: \"0.", 300000)],
   ["reduced-motion", "web", repeat("animation-name: \"", 300000), "a.css"],
   ["img-no-alt", "web", repeat("<img :alt=\" ", 300000), "a.vue"],
+  ["img-no-alt", "js", repeat('<img src="a.png" />\n', 300000)],
   ["rtl-physical", "web", "<html dir=\"rtl\">" + repeat(":style='{ a: 1 ", 300000), "a.vue"],
   ["transition-all", "js", "transition=" + " ".repeat(150000) + "{" + " ".repeat(150000)],
   ["transition-all", "css", repeat("transition: all 0s; ", 300000)],
