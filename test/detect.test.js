@@ -13823,6 +13823,16 @@ test("status-dot stays quiet for larger round elements and non-round shapes", ()
   assert.strictEqual(dots('<span className="w-[40px] h-[40px] rounded-full" />', "a.tsx"), 0);
 });
 
+test("status-dot leaves a small bar alone, which is not as wide as it is high", () => {
+  const lines = (src, file = "Bars.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "status-dot").map((f) => f.line);
+  assert.deepStrictEqual(lines('<span className="h-3 w-1 rounded-full bg-sky-600" />\n'), []);
+  assert.deepStrictEqual(lines('<span className="h-1.5 w-3 rounded-full bg-slate-300" />\n'), []);
+  assert.deepStrictEqual(lines(".wave i {\n  @apply h-3 w-1 rounded-full bg-sky-600;\n}\n", "app.css"), []);
+  assert.deepStrictEqual(lines('<span className="h-2 w-2 rounded-full bg-sky-600 md:h-3 md:w-3" />\n'), [1]);
+  assert.deepStrictEqual(lines('<span className="w-2 h-2 rounded-full bg-sky-600 hover:w-3" />\n'), [1]);
+  assert.deepStrictEqual(lines(".live {\n  @apply tw-h-2 tw-w-2 tw-rounded-full tw-bg-sky-600;\n}\n", "app.css"), [2]);
+});
+
 test("status-dot reads no dot size from a fraction or a min-/max- bound in a Tailwind class string", () => {
   const dots = (src) => scanSource(src, "a.tsx").filter((f) => f.rule === "status-dot").length;
   // A fraction is a share of the parent, and min-w-2 only bounds a count badge that grows with its text.

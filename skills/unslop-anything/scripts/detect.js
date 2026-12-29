@@ -7309,7 +7309,9 @@ const rules = [
           // not a small size, and min-w-2 / max-h-2 only bound the size, so neither supplies a dimension.
           const dim = "(?:1|1\\.5|2|2\\.5|3)(?![\\w./])";
           const own = ownElementClasses(m[0]);
-          const both = new RegExp(`(?<![\\w-])(?:tw-)?w-${dim}`).test(own) && new RegExp(`(?<![\\w-])(?:tw-)?h-${dim}`).test(own);
+          const sides = (side) => [...own.matchAll(new RegExp(`(?<![\\w-])(?:tw-)?${side}-(${dim})`, "g"))].map((s) => s[1]);
+          const widths = new Set(sides("w"));
+          const both = sides("h").some((h) => widths.has(h));
           // A spinner is small and round too, but it is a loading indicator, not a status dot.
           if (/(?<![\w-])(?:tw-)?animate-spin(?![\w-])/.test(own)) continue;
           if (/(?<![\w-])(?:tw-)?rounded-full(?![\w-])/.test(own) && (both || new RegExp(`(?<![\\w-])(?:tw-)?size-${dim}`).test(own)) && !insideSelectionIndicator(code, m.index) && !loadingDot(code, m.index, m[0])) hits.push(m.index);
@@ -7343,7 +7345,9 @@ const rules = [
         }
 
         const dim = "(?:1|1\\.5|2|2\\.5|3)(?![\\w./])";
-        const both = new RegExp(`(?<![\\w:-])(?:tw-)?w-${dim}`).test(c) && new RegExp(`(?<![\\w:-])(?:tw-)?h-${dim}`).test(c);
+        const sides = (side) => [...c.matchAll(new RegExp(`(?<![\\w:-])(?:tw-)?${side}-(${dim})`, "g"))].map((s) => s[1]);
+        const widths = new Set(sides("w"));
+        const both = sides("h").some((h) => widths.has(h));
         const size = new RegExp(`(?<![\\w:-])(?:tw-)?size-${dim}`).test(c);
         if (both || size) hits.push(m.index);
       }
