@@ -9881,7 +9881,7 @@ const rules = [
           const styleMatch = /\.(?:fill|foregroundStyle|foregroundColor)\s*\(/.exec(around);
           if (!styleMatch) continue;
           const fill = around.slice(styleMatch.index, styleMatch.index + 120);
-          const tinted = hexColors(fill, "swift").some(isSaturated) || /\.(?:indigo|purple|violet|pink|blue|teal|cyan|fuchsia|mint|orange|red|green|yellow)\b/.test(fill) || /Color\(red:\s*[\d.]+\s*,\s*green:\s*[\d.]+\s*,\s*blue:/.test(fill);
+          const tinted = hexColors(fill, "swift").some(isSaturated) || /\.(?:indigo|purple|violet|pink|blue|teal|cyan|fuchsia|mint|orange|red|green|yellow|accentColor)\b|\.tint\b(?!\()/.test(fill) || /Color\(red:\s*[\d.]+\s*,\s*green:\s*[\d.]+\s*,\s*blue:/.test(fill);
           if (!tinted) continue;
           const blur = /\.blur\s*\(\s*radius:\s*(\d+(?:\.\d+)?)/.exec(around);
           if (blur && +blur[1] >= 20) hits.push(m.index);
@@ -9906,7 +9906,7 @@ const rules = [
               break;
             }
           }
-          if (!hexColors(args, stack).some(isSaturated) && !/Color\.(?:Indigo|Purple|Violet|Pink|Blue|Fuchsia)/.test(bg)) continue;
+          if (!hexColors(args, stack).some(isSaturated) && !/Color\.(?:Indigo|Purple|Violet|Pink|Blue|Fuchsia|Red|Green|Yellow|Cyan|Magenta)\b|\bcolor(?:Scheme|s)\.(?:primary|secondary|tertiary|error)\b/.test(args)) continue;
           hits.push(m.index);
         }
       }

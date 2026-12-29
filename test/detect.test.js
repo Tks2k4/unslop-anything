@@ -16783,6 +16783,27 @@ test("decorative-blob reads the native blurred circle (issue #982, #983, #984)",
   assert.deepStrictEqual(rulesFor('Box(Modifier.size(240.dp).blur(80.dp).background(Color(0xFF9E9E9E), CircleShape)) { Text("x", color = Color(0xFF6366F1)) }\n', "Hero.kt"), []);
 });
 
+test("decorative-blob reads the colors that Compose and SwiftUI really have, the theme's own included", () => {
+  const rules = (src, file) => scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "decorative-blob").map((f) => f.line);
+  const box = (color) => `Box(Modifier.size(240.dp).blur(80.dp).background(${color}, CircleShape))\n`;
+  for(const color of ["Color.Magenta", "Color.Cyan.copy(alpha = 0.4f)", "MaterialTheme.colorScheme.primary", "MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f)"]) {
+    assert.deepStrictEqual(rules(box(color), "Hero.kt"), [1], color);
+  }
+
+  for(const color of ["Color.LightGray", "Color.White", "MaterialTheme.colorScheme.surface", "MaterialTheme.colorScheme.onPrimary"]) {
+    assert.deepStrictEqual(rules(box(color), "Hero.kt"), [], color);
+  }
+
+  const circle = (color) => `Circle().fill(${color}).frame(width: 320, height: 320).blur(radius: 80)\n`;
+  for(const color of ["Color.accentColor.opacity(0.4)", ".tint.opacity(0.4)"]) {
+    assert.deepStrictEqual(rules(circle(color), "Hero.swift"), [1], color);
+  }
+
+  for(const color of ["Color.primary.opacity(0.1)", ".quaternary", "Color.white"]) {
+    assert.deepStrictEqual(rules(circle(color), "Hero.swift"), [], color);
+  }
+});
+
 test("decorative-blob flags blurred colored blobs and stays quiet otherwise (issue #393)", () => {
   const blobLines = (src) =>
     scanSource(src, "Hero.tsx", { kind: "web" }).filter((f) => f.rule === "decorative-blob").map((f) => f.line);
