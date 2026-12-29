@@ -4475,9 +4475,14 @@ function matchOpenBackward(code, closeIdx, openCh, closeCh) {
 // True when the `.ignoresSafeArea` / `.edgesIgnoringSafeArea` at `index` sits
 // on a background/decorative view (even across a multi-line call or modifier
 // chain) or directly inside a `.background(...)` / `.background { ... }`.
-function isBackgroundSafeArea(code, index) {
+function isBackgroundSafeArea(code, index, wrapped) {
   // Map (MapKit) and VideoPlayer (AVKit) run edge to edge by design (issue #1203).
   const FULL_SCREEN = /^(?:Map|VideoPlayer|SpriteView|SceneView|RealityView|ARViewContainer|CameraPreview)$/;
+  const UIKIT_SCREEN = /^(?:\w*Safari\w*View|ShareSheet|(?:Image|Document)Picker|QuickLook\w*|\w*(?:ViewController|Representable)\w*)\b|^\w+\(\s*activityItems:/;
+  const isWrapped = (start) => {
+    const call = code.slice(start, start + 120);
+    return UIKIT_SCREEN.test(call) || wrapped.has(/^\w*/.exec(call)[0]);
+  };
   const BG_CONSTRUCTOR = /^(?:Color|\w*Image|Rectangle|Divider|\w*Gradient|Circle|Capsule|Ellipse|RoundedRectangle|UnevenRoundedRectangle)$/;
   // 1) Directly inside a still-open `.background(` or `.background {`.
   const limit = Math.max(0, index - 4000);
@@ -4541,7 +4546,7 @@ function isBackgroundSafeArea(code, index) {
         continue;
       }
       // A background type starts with a capital: BackgroundView(), AppBackground() (issue #1142).
-      return /[bB]ackground|Gradient/.test(name);
+      return /[bB]ackground|Gradient/.test(name) || isWrapped(start + 1);
     }
     if (code[i] === "}") {
       const open = matchOpenBackward(code, i, "{", "}");
@@ -4568,7 +4573,7 @@ function isBackgroundSafeArea(code, index) {
         continue;
       }
       // A root view with a trailing closure: Map(...) { Marker(...) } (issue #1203).
-      return FULL_SCREEN.test(code.slice(start + 1, head + 1));
+      return FULL_SCREEN.test(code.slice(start + 1, head + 1)) || isWrapped(start + 1);
     }
     if (/\w/.test(code[i])) {
       let cur = i;
@@ -8201,9 +8206,10 @@ const rules = [
     find({ code }) {
       const hits = [];
       const fullEdges = "(?:\\.(?:all|vertical)\\b|\\[(?:[^\\]]{0,200}\\.(?:all|vertical)\\b|[^\\]]{0,200}\\.top\\b[^\\]]{0,200}\\.bottom\\b|[^\\]]{0,200}\\.bottom\\b[^\\]]{0,200}\\.top\\b)[^\\]]{0,200}\\])";
+      const wrapped = new Set([...code.matchAll(/\b(?:struct|class|extension)\s+(\w+)[^{]{0,200}\bUIView(?:Controller)?Representable\b/g)].map((m) => m[1]));
       const safeAreaRe = new RegExp(`\\.ignoresSafeArea\\(\\s*(?:\\.(?:all|container)\\s*)?(?:,?\\s*edges:\\s*${fullEdges}\\s*)?\\)|\\.edgesIgnoringSafeArea\\(\\s*${fullEdges}\\s*\\)`);
       for (const m of matches(safeAreaRe, code)) {
-        if (isBackgroundSafeArea(code, m.index)) continue;
+        if (isBackgroundSafeArea(code, m.index, wrapped)) continue;
         hits.push(m.index);
       }
       // UIKit's twin: a scroll view that drops automatic content insets starts its content

@@ -233,6 +233,30 @@ test("safe-area-off leaves a camera preview, a game scene and a RealityKit view 
   assert.deepStrictEqual(lines("Button {\n    close()\n} label: {\n    Text(\"Close\")\n}\n.ignoresSafeArea()\n"), [6]);
 });
 
+test("safe-area-off leaves a wrapped UIKit screen alone, which keeps its own safe area", () => {
+  const lines = (src) =>
+    scanSource(src, "ContentView.swift", { kind: "mobile" }).filter((f) => f.rule === "safe-area-off").map((f) => f.line);
+
+  const wrapper = (type) => `struct Wrapped: ${type} {\n  func makeUIViewController(context: Context) -> UIViewController { make() }\n  func updateUIViewController(_ controller: UIViewController, context: Context) {}\n}\n`;
+  for (const src of [
+    `${wrapper("UIViewControllerRepresentable")}struct ContentView: View {\n  var body: some View {\n    Wrapped()\n      .ignoresSafeArea()\n  }\n}\n`,
+    `${wrapper("UIViewRepresentable")}struct ContentView: View {\n  var body: some View {\n    Wrapped(page: page).ignoresSafeArea(.all)\n  }\n}\n`,
+    "extension Board: UIViewControllerRepresentable {}\nvar body: some View { Board().edgesIgnoringSafeArea(.all) }\n",
+    ".sheet(item: $link) { link in\n  SafariView(url: link.url)\n    .ignoresSafeArea()\n}\n",
+    ".sheet(isPresented: $sharing) {\n  ShareSheet(items: [url]).ignoresSafeArea()\n}\n",
+    ".sheet(isPresented: $sharing) {\n  ActivityView(activityItems: [url])\n    .ignoresSafeArea()\n}\n",
+    ".quickLookSheet {\n  QuickLookPreview(url: file)\n    .ignoresSafeArea()\n}\n",
+    "DocumentPicker(types: [.pdf]) { url in\n  open(url)\n}\n.ignoresSafeArea()\n",
+    "PlayerViewControllerWrapper(item: item)\n  .ignoresSafeArea()\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+
+  assert.deepStrictEqual(lines("struct Wrapped: View {\n  var body: some View { Text(\"Hi\") }\n}\nstruct ContentView: View {\n  var body: some View {\n    Wrapped()\n      .ignoresSafeArea()\n  }\n}\n"), [7]);
+  assert.deepStrictEqual(lines(`${wrapper("UIViewControllerRepresentable")}struct ContentView: View {\n  var body: some View {\n    VStack { Wrapped() }\n      .ignoresSafeArea()\n  }\n}\n`), [8]);
+  assert.deepStrictEqual(lines("ActivityView(activity: run)\n  .ignoresSafeArea()\n"), [2]);
+});
+
 test("safe-area-off reads a background view named with a capital B (issue #1142)", () => {
   const lines = (receiver) => scanSource(`ZStack {\n  ${receiver}\n    .ignoresSafeArea()\n  Content()\n}\n`, "Home.swift", { kind: "mobile" })
     .filter((f) => f.rule === "safe-area-off").map((f) => f.line);
