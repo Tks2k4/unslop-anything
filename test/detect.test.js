@@ -18896,6 +18896,25 @@ test("invented-stat leaves code samples and the fallback text of progress and me
   assert.deepStrictEqual(lines('<Progress value={98} />\n<b>98%</b>\n', "Uptime.tsx"), [2]);
 });
 
+test("invented-stat leaves 4K as a picture size alone", () => {
+  const lines = (src, file = "Movie.tsx") => scanSource(src, file).filter((f) => f.rule === "invented-stat").map((f) => f.line);
+  for(const [src, file] of [
+    ['{is4k && <span className="px-2 text-gray-200">4K</span>}\n'],
+    ['<span className="rounded px-1.5 text-[10px] font-bold">8K</span>\n'],
+    ['<span class="badge">4K</span>\n', "movie.html"],
+    ['<td>2160p BluRay</td><td><b>4K</b></td>\n', "movie.html"],
+    ['Text("HDR")\nText("4K")\n', "Movie.swift"],
+    ['const specs = [{ label: "Resolution", value: "4K" }];\n'],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  assert.deepStrictEqual(lines('<p className="text-4xl">4K</p>\n<p>Members</p>\n<p className="text-4xl">4K</p>\n<p>Posts</p>\n'), [1, 3]);
+  assert.deepStrictEqual(lines('<span className="stat-number">4K</span>\n<span>Members</span>\n'), [1]);
+  assert.deepStrictEqual(lines('<span className="badge">14K</span>\n<span className="badge">4K+</span>\n'), [1, 2]);
+  assert.deepStrictEqual(lines('const stats = [{ value: "4K", label: "Members" }];\n'), [1]);
+});
+
 test("invented-stat skips a select option whose label repeats its value", () => {
   const lines = (src) => scanSource(src, "constants.js").filter((f) => f.rule === "invented-stat").map((f) => f.line);
   const sizes = 'export const COMPANY_SIZE_OPTIONS = [\n  { value: "500+", label: "500+" },\n  { value: "10k+", label: "10k +" },\n  { label: "10k+", value: "10k+" },\n  { "value": "1M+", "label": "1M+" },\n  { value: "50%", meta: {}, label: "50%" },\n];\n';

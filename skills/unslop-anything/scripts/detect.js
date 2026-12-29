@@ -13469,6 +13469,14 @@ const rules = [
           }
         }
 
+        if(/(?<![\d.,])[24568][kK](?!\+)/.test(m[0])) {
+          const around = code.slice(Math.max(0, m.index - 200), m.index) + code.slice(end, end + 200);
+          const tag = m[0][0] === ">" ? elementAt(m.index + 1)?.tag ?? "" : "";
+          if(/resolution|quality|\bvideos?\b|\b(?:HDR|UHD|fps)\b|\d{3,4}p\b|[a-z_-]4k\b|fourK|blu-?ray/i.test(around) || /["'`]4k["'`]/.test(around) || /(?<![a-z])(?:badge|tag|chip|pill)(?![a-z])|\btext-(?:xs|\[\d)/i.test(tag)) {
+            continue;
+          }
+        }
+
         const full = /(?<![\d.,])(9+)\+/.exec(m[0]);
         if(full && new RegExp(String.raw`(?:[<>]=?|&[lg]t;=?)\s*(?:${full[1]}|${+full[1] + 1})(?![\d.,])`).test(code.slice(Math.max(0, m.index - 300), m.index))) {
           continue;
