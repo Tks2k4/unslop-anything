@@ -18978,6 +18978,23 @@ test("invented-stat leaves a discount alone", () => {
   assert.deepStrictEqual(lines("<h2>Offers sent</h2>\n<p>98%</p>\n"), [2]);
 });
 
+test("invented-stat leaves an age limit alone", () => {
+  const lines = (src, file = "Movie.tsx") => scanSource(src, file).filter((f) => f.rule === "invented-stat").map((f) => f.line);
+  for(const [src, file] of [
+    ['<span class="age-badge">18+</span> Please gamble responsibly.\n', "footer.html"],
+    ['{movie.adult && <span className="rounded px-2">18+</span>}\n'],
+    ["<span className={styles.ageTag}>16+</span>\n"],
+    ['<span className="chip text-xs">18+</span>\n'],
+    ['if item.isAdult {\n  Text("18+")\n}\n', "Row.swift"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  assert.deepStrictEqual(lines('<h3 className="text-4xl">18+</h3>\n<p>Years of experience</p>\n'), [1]);
+  assert.deepStrictEqual(lines('<b className="badge">12+</b>\n<p>Countries</p>\n'), [1]);
+  assert.deepStrictEqual(lines('<b className="usage">16+</b>\n<p>Average pages</p>\n'), [1]);
+});
+
 test("invented-stat skips a select option whose label repeats its value", () => {
   const lines = (src) => scanSource(src, "constants.js").filter((f) => f.rule === "invented-stat").map((f) => f.line);
   const sizes = 'export const COMPANY_SIZE_OPTIONS = [\n  { value: "500+", label: "500+" },\n  { value: "10k+", label: "10k +" },\n  { label: "10k+", value: "10k+" },\n  { "value": "1M+", "label": "1M+" },\n  { value: "50%", meta: {}, label: "50%" },\n];\n';

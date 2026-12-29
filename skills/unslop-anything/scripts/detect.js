@@ -1795,6 +1795,21 @@ function scaleMarks(code, figures) {
   return ret;
 }
 
+const SMALL_BADGE = /(?<![a-z])(?:badge|tag|chip|pill)(?![a-z])|\btext-(?:2?xs|\[\d)/i;
+function isOtherFigure(figure, near, before, tag) {
+  if(/[-−]\d[\d.,]*\s*%/.test(figure)) {
+    return /discount|descon|descuent|rabat|remise|sconto|\bpromo|\b(?:sale|off|saves?|savings?|offer)\b/i.test(near) || /(?:annual(?:ly)?|yearly)[^\p{L}]*$/iu.test(before);
+  }
+
+  const age = /(?<![\d.,+])(?:3|6|7|12|13|16|(18|21))\+/.exec(figure);
+  if(age) {
+    return /(?<![A-Za-z])[aA]ge(?![a-z])|[a-z]Age(?![a-z])|[Aa]dult|[Mm]ature|[Ee]xplicit|[Gg]ambl|nsfw|NSFW/.test(near) || Boolean(age[1] && SMALL_BADGE.test(tag));
+  }
+
+  return /(?<![\d.,])[24568][kK](?!\+)/.test(figure) &&
+    (/resolution|quality|\bvideos?\b|\b(?:HDR|UHD|fps)\b|\d{3,4}p\b|[a-z_-]4k\b|fourK|blu-?ray/i.test(near) || /["'`]4k["'`]/.test(near) || SMALL_BADGE.test(tag));
+}
+
 const CHOICE_TAG = /(?:option|button|btn|tab|radio|checkbox)$|^pressable$|^touchable\w*$|(?:menu|select|dropdown|command|combobox|listbox|toggle|radio|checkbox|picker|tabs?)[\w.-]*(?:item|trigger)$/i;
 function isChoiceLabel(code, from, to, element) {
   let before = code.slice(Math.max(0, from - 2000), from).trimEnd();
@@ -13493,21 +13508,10 @@ const rules = [
           }
         }
 
-        if(/[-−]\d[\d.,]*\s*%/.test(m[0])) {
-          const tag = m[0][0] === ">" ? elementAt(m.index + 1)?.tag ?? "" : "";
-          const near = code.slice(Math.max(0, m.index - tag.length - 120), end + 120);
-          const before = tag && code.slice(Math.max(0, m.index + 1 - tag.length - 60), m.index + 1 - tag.length);
-          if(/discount|descon|descuent|rabat|remise|sconto|\bpromo|\b(?:sale|off|saves?|savings?|offer)\b/i.test(near) || /(?:annual(?:ly)?|yearly)[^\p{L}]*$/iu.test(before)) {
-            continue;
-          }
-        }
-
-        if(/(?<![\d.,])[24568][kK](?!\+)/.test(m[0])) {
-          const around = code.slice(Math.max(0, m.index - 200), m.index) + code.slice(end, end + 200);
-          const tag = m[0][0] === ">" ? elementAt(m.index + 1)?.tag ?? "" : "";
-          if(/resolution|quality|\bvideos?\b|\b(?:HDR|UHD|fps)\b|\d{3,4}p\b|[a-z_-]4k\b|fourK|blu-?ray/i.test(around) || /["'`]4k["'`]/.test(around) || /(?<![a-z])(?:badge|tag|chip|pill)(?![a-z])|\btext-(?:xs|\[\d)/i.test(tag)) {
-            continue;
-          }
+        const tag = m[0][0] === ">" ? elementAt(m.index + 1)?.tag ?? "" : "";
+        const from = m.index + 1 - tag.length;
+        if(isOtherFigure(m[0], code.slice(Math.max(0, from - 150), end + 150), tag && code.slice(Math.max(0, from - 60), from), tag)) {
+          continue;
         }
 
         const full = /(?<![\d.,])(9+)\+/.exec(m[0]);
