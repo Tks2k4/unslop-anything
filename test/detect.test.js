@@ -1589,6 +1589,16 @@ test("the slop hue band", () => {
   assert.ok(!isSlopHue("1B6E5A")); // green
   assert.ok(!isSlopHue("0A7EA4")); // teal blue
   assert.ok(!isSlopHue("777777")); // gray
+  for (const blue of ["0000FF", "000080", "0000CD", "1A1AFF"]) assert.ok(!isSlopHue(blue), blue);
+  for (const indigo of ["4F46E5", "4338CA", "615FFF", "4F39F6", "312E81"]) assert.ok(isSlopHue(indigo), indigo);
+});
+
+test("slop-gradient reads navy and pure blue as blue", () => {
+  const lines = (src) => scanSource(src, "a.css", { kind: "web" }).filter((f) => f.rule === "slop-gradient").map((f) => f.line);
+  assert.deepStrictEqual(lines(".title-bar { background: linear-gradient(90deg, #000080, #1084d0); }\n"), []);
+  assert.deepStrictEqual(lines(".sea { background: linear-gradient(90deg, rgb(0, 0, 255), #00ffff); }\n"), []);
+  assert.deepStrictEqual(lines(".hero { background: linear-gradient(90deg, #0000ff, #ec4899); }\n"), [1]);
+  assert.deepStrictEqual(lines(".hero { background: linear-gradient(90deg, #4f46e5, #0ea5e9); }\n"), [1]);
 });
 
 test("slop-gradient catches the #667eea to #764ba2 purple gradient (issue #755)", () => {
