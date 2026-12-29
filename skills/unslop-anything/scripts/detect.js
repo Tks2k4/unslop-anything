@@ -1038,6 +1038,19 @@ function tagEnd(text, from, onExpression) {
 
 // Tailwind's sr-only takes the tw- prefix too, as in Bitwarden's tw-sr-only
 const HIDDEN_CLASS = /(?:^|\s)(?:(?:tw-)?sr-only|visually-hidden|visuallyhidden)(?=\s|$)/;
+function isHiddenControl(tag) {
+  if(/\shidden(?=[\s/>]|$|\s*=\s*(?:""|\{\s*true\b))/.test(tag.replace(/"[^"]*"|'[^']*'/g, '""'))) {
+    return true;
+  }
+
+  if(/\sstyle\s*=\s*(?:"[^"]*|'[^']*|\{\{[^}]*)\bdisplay\s*:\s*["']?none\b/i.test(tag)) {
+    return true;
+  }
+
+  const classes = /\sclass(?:Name)?\s*=\s*(?:\{\s*)?(["'`])([^"'`]*)\1/.exec(tag)?.[2] ?? "";
+  return /(?:^|\s)(?:hidden|d-none)(?=\s|$)/.test(classes) && !/(?::|\bd-\w+-)(?:block|flex|grid|inline|contents|table)/.test(classes);
+}
+
 const VOID_TAG = /^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
 const CHARACTER_REFERENCE = /&(?:#(\d{1,7})|#[xX]([\da-fA-F]{1,6})|([A-Za-z][A-Za-z\d]*));/y;
 // Named references that stand for a letter: Latin with a diacritic (&eacute;, &Lstrok;),
@@ -12242,7 +12255,7 @@ const rules = [
           const close = budgetedTagEnd(code, t.index + t[0].length, tagBudget);
           if (close === -1 || code[close - 1] === "/") continue;
           // A <link> is never a button, but it still nests with a <Link>.
-          events.push({ at: close, name, open: true, button: t[2] !== "link" });
+          events.push({ at: close, name, open: true, button: t[2] !== "link" && !isHiddenControl(code.slice(t.index, close)) });
         }
         events.sort((a, b) => a.at - b.at);
         const open = new Map();
@@ -12280,6 +12293,10 @@ const rules = [
         // `type={"submit" === mode ? "submit" : "button"}` may render a blank button.
         const type = /(?<![\w-])type\s*=\s*(?:"(submit|button)"|'(submit|button)'|(submit|button)|\{\s*(?:"(submit|button)"|'(submit|button)'|`(submit|button)`)\s*\})(?![\w-])/i.exec(tag);
         const typeValue = type ? (type[1] ?? type[2] ?? type[3] ?? type[4] ?? type[5] ?? type[6]) : null;
+        if(typeValue && isHiddenControl(raw)) {
+          continue;
+        }
+
         if (
           typeValue &&
           /(?<![\w-])value\s*=\s*(?:\{\s*(["'`])(?:Submit|Click here|Tap here)\1\s*\}|(["'])(?:Submit|Click here|Tap here)\2|Submit(?=\s|\/?$))/i.test(tag)

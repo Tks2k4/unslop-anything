@@ -2393,6 +2393,32 @@ test("vague-button reports a submit input with no value at all (issue #709)", ()
   assert.deepStrictEqual(lines('<input type="submit" [attr.value]="label" />\n', "form.component.html"), []);
 });
 
+test("vague-button leaves a hidden submit control alone", () => {
+  const lines = (src, file = "form.html") => scanSource(src, file).filter((f) => f.rule === "vague-button").map((f) => f.line);
+  for(const [src, file] of [
+    ['<input type="submit" hidden>\n'],
+    ['<input type="submit" style="display: none">\n'],
+    ['<input type="submit" class="d-none" value="Submit">\n'],
+    ['<button type="submit" hidden>Submit</button>\n'],
+    ['<input type="submit" className="hidden" />\n', "Form.tsx"],
+    ['<input type="submit" style={{ display: "none" }} />\n', "Form.tsx"],
+    ['<Button ref={submit} type="submit" className="hidden">Submit</Button>\n', "Form.tsx"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  for(const [src, file] of [
+    ['<input type="submit" class="hidden md:block">\n'],
+    ['<input type="submit" class="d-none d-md-block">\n'],
+    ['<input type="submit" class="overflow-hidden" title="hidden">\n'],
+    ['<button class="hidden sm:inline-flex">Submit</button>\n'],
+    ['<input type="submit" hidden={!open} />\n', "Form.tsx"],
+    ['<div hidden></div><button type="submit">Submit</button>\n'],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [1], src);
+  }
+});
+
 test("vague-button leaves a title tooltip on an HTML element alone (issue #779)", () => {
   const lines = (src, file = "AddressForm.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "vague-button").map((f) => f.line);
   // In HTML, title is a tooltip, so the label is the text or value
