@@ -952,32 +952,37 @@ function dartAddress(code, from) {
   return made ? `${made[2]}:${made[4] ? `//${made[4]}/` : ""}${made[6]}` : null;
 }
 
-// launchUrl(_url) opens what the file keeps in _url, and _launchURL('https://...') is an app's own helper
-function launchedPages(code, each, add) {
-  const kept = new Map();
-  each(/(?<![\w$.])([A-Za-z_]\w*)\s*=>?\s*(?=["']|Uri\b)/, (m) => {
-    const address = dartAddress(code, m.index + m[0].length);
-    if(address) {
-      kept.set(m[1], kept.get(m[1]) ?? []);
-      kept.get(m[1]).push({ at: m.index, address });
+const OPENED_NAME = new RegExp(String.raw`^(?:${CONSTANT}|(?:URL)?\.[a-z]\w*|k[A-Z]\w*)$`);
+const KEPT_ADDRESS = /^(?:(?:URL|(?:android\.net\.)?Uri\s*\.\s*parse)\s*\(\s*(?:string\s*:\s*)?)?(?:(["'`])([a-zA-Z][a-zA-Z\d+.-]*:(?:(?!\1)[^\s\\$])+)\1|([A-Z]\w*(?:\.\w+)+))(?:\s*\.\s*toUri\s*\(\s*\))?[ \t]*(?:[,;\n]|$|as\b|\)[ \t]*[!?]?(?!\s*[.(]))/;
+
+// openURL(Links.terms), launchUrl(_url) and Linking.openURL(TERMS_URL) open the address the file keeps under that name,
+// or a constant from another file
+function openedByName(each, code, call, add, kept = /(?<![\w$.])([A-Za-z_$][\w$]*)\s*(?::\s*\w+\s*[?!]?\s*)?=\s*(?=["'`A-Za])/, address = (at) => {
+  const found = KEPT_ADDRESS.exec(code.slice(at, at + 600));
+  return found && (found[2] ?? found[3]);
+}) {
+  const addresses = new Map();
+  each(kept, (m) => {
+    const value = address(m.index + m[0].length);
+    if(value) {
+      addresses.set(m[1], addresses.get(m[1]) ?? []);
+      addresses.get(m[1]).push({ at: m.index, value });
     }
   });
-  each(/(?<![\w$])(?:Link\s*\(\s*uri\s*:|(?!can[LO])(?=_?(?:launch|open|[a-z]\w*(?:Launch|Open)))(\w+)\s*\()\s*(?:context\s*,\s*)?(?=["'A-Za-z_])/, (m) => {
+  each(call, (m) => {
     const at = m.index + m[0].length;
-    const isKnown = /^launchUrl(?:String)?$/.test(m[1]) && /^(?:Uri\s*\.\s*parse\s*\(\s*)?["']/.test(code.slice(at, at + 100));
-    const address = !isKnown && dartAddress(code, at);
-    if(address) {
-      return add("link", address, m.index);
-    }
-
-    const name = !/U[rR][lLiI]|Link|Browser|^launch\s*\(/.test(m[0]) ? null : /^(?:Uri\s*\.\s*parse\s*\(\s*)?([A-Za-z_]\w*(?:\.\w+)?)\s*[,)](?!\s*\.)/.exec(code.slice(at, at + 200));
-    const values = name && kept.get(name[1]);
+    const found = /^(?:(?:[sS]elf|this)\s*\.\s*)?(\.?[A-Za-z_$][\w$]*(?:\.[\w$]+)*?)(?:\s*\.\s*toUri\s*\(\s*\))?\s*!?\s*[,)](\s*[!?]?\s*\.)?/.exec(code.slice(at, at + 200));
+    const isCut = found?.[2] && /(?:\bstring\s*:|\bparse\s*\()\s*$/.test(m[0]);
+    const name = isCut ? null : found?.[1];
+    const values = name && addresses.get(name);
     while(values?.length > 1 && values[1].at < m.index) {
       values.shift();
     }
 
-    if(values || (name && /^(?:k[A-Z]\w*|[A-Z]\w*\.\w+)$/.test(name[1]))) {
-      add("link", values?.[0].address ?? name[1], m.index);
+    const word = name?.replace(/\W/g, "\\$&");
+    const parameter = values && new RegExp(String.raw`(?<![\w$.])(?:${word}\s*:\s*(?:URL|Uri|[sS]tring)\b(?!\s*[?!]?\s*=)|(?:URL|Uri|String)\s+${word}\s*[,)])|\(\s*${word}\s*\)\s*=>`);
+    if(values ? !parameter.test(code.slice(Math.max(values[0].at, at - 2000), at)) : name && OPENED_NAME.test(name)) {
+      add("link", values?.[0].value ?? name, m.index);
     }
   });
 }
@@ -1243,9 +1248,15 @@ function extract(text, file) {
     each(/(?<![\w$.])([A-Z]\w*Route)\s*\((?:[^()]|\([^()]*\)){0,200}\)\s*\.\s*(?:go|push|replace|pushReplacement)\s*(?:<[^()]{0,80}>\s*)?\(\s*context\s*,?\s*\)/, (m) => add("link", m[1], m.index));
     // url_launcher opens a page with launchUrl(Uri.parse('https://...')) or launchUrlString('https://...')
     each(/(?<![\w$])(?:launchUrl\s*\(\s*Uri\s*\.\s*parse|launchUrlString)\s*\(\s*(?:"([^"\s$\\]+)"|'([^'\s$\\]+)')(?=\s*[,)](?!\s*\.))/, (m) => add("link", m[1] ?? m[2], m.index));
-    if(/launch|open|\bLink\s*\(/i.test(code)) {
-      launchedPages(code, each, add);
-    }
+    each(/(?<![\w$])(?:Link\s*\(\s*uri\s*:|(?!can[LO])(?=_?(?:launch|open|[a-z]\w*(?:Launch|Open)))(\w+)\s*\()\s*(?:context\s*,\s*)?(?=["'U])/, (m) => {
+      const at = m.index + m[0].length;
+      const isRead = /^launchUrl(?:String)?$/.test(m[1]) && /^(?:Uri\s*\.\s*parse\s*\(\s*)?["']/.test(code.slice(at, at + 100));
+      const address = !isRead && dartAddress(code, at);
+      if(address) {
+        add("link", address, m.index);
+      }
+    });
+    openedByName(each, code, /(?<![\w$])(?!can[LO])(?:launch|_?(?:launch|open|[a-z]\w*(?:Launch|Open))\w*?(?:U[rR][lLiI]|Link|Browser)\w*)\s*\(\s*(?:context\s*,\s*)?(?:Uri\s*\.\s*parse\s*\(\s*)?/, add, /(?<![\w$.])([A-Za-z_]\w*)\s*=>?\s*(?=["']|Uri\b)/, (at) => dartAddress(code, at));
     // showDialog(builder: (_) => const DeleteDialog()); Flutter's own widgets name no screen
     each(/\bshow(?:Adaptive|Cupertino|General)?(?:Dialog|ModalBottomSheet|ModalPopup|BottomSheet)\s*(?:<[^()]{0,80}>\s*)?\((?:[^(){}]|\([^()]*\)){0,300}?\b(?:builder|pageBuilder)\s*:\s*\([^()]*\)\s*(?:=>|\{\s*return\b)\s*(?:const\s+)?([A-Z]\w*)\s*\(/, (m) => {
       if(!/^(?:(?:Alert|Simple|CupertinoAlert)?Dialog|CupertinoActionSheet|Scaffold|SafeArea|Material|Theme|\w*Builder|(?:Will)?PopScope|\w*Provider|ProviderScope|Consumer|Column|Row|Stack|Center|Align|Padding|Container|SizedBox|Wrap|ListView|DraggableScrollableSheet|FractionallySizedBox|SingleChildScrollView|GestureDetector|InkWell|Card|ClipRRect|BackdropFilter|AnimatedPadding|AnimatedContainer|DecoratedBox|ConstrainedBox|Intrinsic\w+|Form|Text)$/.test(m[1])) {
@@ -1433,7 +1444,9 @@ function extract(text, file) {
     }
     // uriHandler.openUri("https://...") and Intent(Intent.ACTION_VIEW, Uri.parse("https://..."))
     if(stack === "kotlin") {
-      each(/(?:\bopenUri\s*\(\s*(?:uri\s*=\s*)?|\bIntent\s*\(\s*(?:Intent\s*\.\s*)?ACTION_VIEW\s*,\s*(?:(?:android\.net\.)?Uri\s*\.\s*parse\s*\(\s*)?)"([^"\s$\\]+)"(?=\s*(?:\.\s*toUri\s*\(\s*\)\s*)?[,)])/, (m) => add("link", m[1], m.index));
+      const page = String.raw`(?:\bopenUri\s*\(\s*(?:uri\s*=\s*)?|(?:\bIntent\s*\(\s*(?:Intent\s*\.\s*)?ACTION_VIEW|\blaunchUrl\s*\(\s*[\w@.]+)\s*,\s*(?:(?:android\.net\.)?Uri\s*\.\s*parse\s*\(\s*)?)`;
+      each(new RegExp(String.raw`${page}"([^"\s$\\]+)"(?=\s*(?:\.\s*toUri\s*\(\s*\)\s*)?[,)])`), (m) => add("link", m[1], m.index));
+      openedByName(each, code, new RegExp(String.raw`${page}(?:(?:\w+\s*\.\s*)?(?:getString|stringResource)\s*\(\s*)?`), add);
     }
     // startActivity(Intent(this, DetailActivity::class.java)) opens a screen; a service or receiver has none
     if(stack === "kotlin") {
@@ -1507,7 +1520,9 @@ function extract(text, file) {
     // is required; a plain `let refreshable = ...` is not a handler
     if (stack === "swift") {
       // Link("Docs", destination: URL(string: "https://...")!), openURL(URL(string: ...)!) and UIApplication's open
-      each(/\b(?:Link\s*\((?:[^()"]|"[^"\n]*"){0,200}?\bdestination\s*:|openURL\s*\(|UIApplication\s*\.\s*shared\s*\.\s*open\s*\()\s*URL\s*\(\s*string\s*:\s*"([^"\s\\]+)"\s*\)(?!\s*(?:[!?]\s*)?\.)/, (m) => add("link", m[1], m.index));
+      const page = String.raw`\b(?:Link\s*\((?:[^()"]|"[^"\n]*"){0,200}?\bdestination\s*:|openURL\s*\(|(?:UIApplication|NSWorkspace)\s*\.\s*shared\s*\.\s*open\s*\(|SFSafariViewController\s*\(\s*url\s*:)\s*`;
+      each(new RegExp(String.raw`${page}URL\s*\(\s*string\s*:\s*"([^"\s\\]+)"\s*\)(?!\s*(?:[!?]\s*)?\.)`), (m) => add("link", m[1], m.index));
+      openedByName(each, code, new RegExp(String.raw`${page}(?:URL\s*\(\s*string\s*:\s*)?`), add);
       // .sheet(isPresented: $shown) { SettingsView() }, also inside a NavigationStack, and openWindow(id: "main")
       const open = String.raw`\.\s*(?:sheet|fullScreenCover|popover)\s*\((?:[^()"{}]|"[^"\n]*"|\([^()\n]*\)){0,300}`;
       const start = String.raw`\{\s*(?:\w+\s+in\s+)?(?:(?:NavigationStack|NavigationView|NavigationSplitView|Group)\s*\{\s*)?`;
@@ -1740,6 +1755,11 @@ function extract(text, file) {
     each(/(?<![\w$.])(?:Linking\s*\??\.\s*openURL|WebBrowser\s*\??\.\s*openBrowserAsync)\s*\(\s*(["'`])((?:(?!\1)\S)+)\1(?=\s*[,)])/, (m) => {
       if(!inJsOpaque(m.index)) {
         add("link", m[2], m.index);
+      }
+    });
+    openedByName(each, code, /(?<![\w$.])(?:Linking\s*\??\.\s*openURL|WebBrowser\s*\??\.\s*openBrowserAsync)\s*\(\s*/, (kind, value, at) => {
+      if(!inJsOpaque(at)) {
+        add(kind, value, at);
       }
     });
     // Share.share({ url: "https://..." }) on iOS. A message-only share is not a page,

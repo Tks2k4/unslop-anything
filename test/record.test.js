@@ -269,6 +269,45 @@ log(Intent.ACTION_VIEW, "https://a.com/logged")
   assert.deepStrictEqual(values(src, "Links.kt"), ["link https://a.com/faq", "link https://a.com/help", "link https://a.com/privacy", "link https://a.com/terms"]);
 });
 
+test("record reads the web page an iOS, Android or React Native app opens by its name", () => {
+  assert.deepStrictEqual(values(`let help = URL(string: "https://a.com/help")!
+if let url = URL(string: "https://a.com/rate") { UIApplication.shared.open(url) }
+guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+UIApplication.shared.open(url!, options: [:], completionHandler: nil)
+Link("Help", destination: help)
+Link("Terms", destination: Links.terms)
+Link(item.title, destination: item.url)
+openURL(.privacy)
+present(SFSafariViewController(url: URL(string: "https://a.com/faq")!), animated: true)
+let feed = URL(string: "https://a.com/feed")
+openURL(help.appending(path: id))
+openURL(URL(string: Links.base)!.appending(path: id))
+func open(_ link: URL) { openURL(link) }
+func open(url: URL) { openURL(url) }`, "Links.swift"), [
+    "link .privacy", "link Links.terms", "link UIApplication.openSettingsURLString", "link https://a.com/faq", "link https://a.com/help", "link https://a.com/rate",
+  ]);
+  assert.deepStrictEqual(values(`private const val HELP = "https://a.com/help"
+val rate = Uri.parse("https://a.com/rate")
+uriHandler.openUri(HELP)
+startActivity(Intent(Intent.ACTION_VIEW, rate))
+startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.TERMS_URL)))
+startActivity(Intent(Intent.ACTION_VIEW, Links.FAQ.toUri()))
+uriHandler.openUri(stringResource(R.string.privacy_url))
+tabs.launchUrl(context, Uri.parse("https://a.com/blog"))
+uriHandler.openUri(post.url)
+fun open(url: String) = uriHandler.openUri(url)`, "Links.kt"), [
+    "link BuildConfig.TERMS_URL", "link Links.FAQ", "link R.string.privacy_url", "link https://a.com/blog", "link https://a.com/help", "link https://a.com/rate",
+  ]);
+  assert.deepStrictEqual(values(`const HELP = "https://a.com/help";
+const rate = async () => { const url = 'https://a.com/rate'; await Linking.openURL(url); };
+const help = () => Linking.openURL(HELP);
+const terms = () => WebBrowser.openBrowserAsync(TERMS_URL).catch(warn);
+const base = "https://a.com/" + id;
+const user = () => Linking.openURL(base);
+const post = () => Linking.openURL(post.url);
+const text = "Linking.openURL(TERMS_URL)";`, "links.ts").filter((v) => v.startsWith("link")), ["link TERMS_URL", "link https://a.com/help", "link https://a.com/rate"]);
+});
+
 test("record reads an href that holds a space", () => {
   const html = `<a href="tel:+1 555 123 4567">Call</a>
 <a href='files/My CV.pdf'>CV</a>
