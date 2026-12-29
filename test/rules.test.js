@@ -1546,6 +1546,32 @@ test("heavy-weight flags SwiftUI .weight(.black), UIKit UIFont.Weight.black, and
   ]) assert.ok(!flags("heavy-weight", src, file), src);
 });
 
+test("heavy-weight reads a black weight that the font name carries", () => {
+  for(const [src, file] of [
+    ['<Text style={{ fontFamily: "Inter_900Black", fontSize: 40 }}>Orders</Text>', "Orders.tsx"],
+    ["const s = StyleSheet.create({ title: { fontFamily: 'Poppins-Black' } });", "Orders.tsx"],
+    ['const s = StyleSheet.create({ title: { fontFamily: "Inter_900Black_Italic" } });', "Orders.tsx"],
+    ['Text("Orders").font(.custom("Inter-Black", size: 40))', "Orders.swift"],
+    ['label.font = UIFont(name: "Avenir-BlackOblique", size: 34)', "Orders.swift"],
+    ['<TextView android:fontFamily="sans-serif-black" />', "title.xml"],
+    ['<TextView android:fontFamily="@font/inter_black" />', "title.xml"],
+  ]) {
+    assert.ok(flags("heavy-weight", src, file), src);
+  }
+
+  for(const [src, file] of [
+    ['<Text style={{ fontFamily: "Inter_800ExtraBold" }}>Orders</Text>', "Orders.tsx"],
+    ['const [loaded] = useFonts({ Inter_900Black, "Inter-Black": require("./assets/Inter-Black.otf") });', "App.tsx"],
+    ['<Text style={{ fontFamily: "Blackletter" }}>Orders</Text>', "Orders.tsx"],
+    ['<Text style={{ fontFamily: "Inter_900Black" }}>Acme</Text>', "Logo.tsx"],
+    ['Text("Orders").font(.custom("Inter-Bold", size: 40))', "Orders.swift"],
+    ['enum InterFont: String { case black = "Inter-Black" }', "Fonts.swift"],
+    ['<TextView android:fontFamily="sans-serif-medium" />', "title.xml"],
+  ]) {
+    assert.ok(!flags("heavy-weight", src, file), src);
+  }
+});
+
 test("heavy-weight flags a 900 weight passed as a component prop or arbitrary class (issue #1311)", () => {
   for (const [src, file] of [
     ['<Heading fontWeight="black">Orders</Heading>', "Orders.tsx"],
