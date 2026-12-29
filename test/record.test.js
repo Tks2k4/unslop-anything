@@ -2393,6 +2393,25 @@ test("record does not rescan unclosed SwiftUI Button actions (issue #1560)", () 
   assert.deepStrictEqual(values(button(4001), "a.swift"), []);
 });
 
+test("record reads the name of any field component and of a submit button", () => {
+  assert.deepStrictEqual(values(`<form>
+  <FormInput name="email" label="Email" />
+  <CountrySelect name="country" options={options} />
+  <Checkbox.Root name="terms"><Checkbox.Indicator /></Checkbox.Root>
+  <Radio.Group name="size"><Radio value="s" /></Radio.Group>
+  <SlInput name="phone"><SlIcon name="phone-icon" slot="prefix" /></SlInput>
+  <InputLabel name="label" />
+  <InputIcon name="search" />
+  <button type="submit" name="intent" value="delete">Delete</button>
+  <button name="menu">Menu</button>
+</form>`, "Form.tsx"), ["field country", "field email", "field intent", "field phone", "field size", "field terms"]);
+  assert.deepStrictEqual(values(`<template>
+  <InputText name="username" /><Password name="password" /><FormKit type="text" name="city" />
+  <van-field name="zip" /><sl-input name="street"></sl-input><sl-icon name="gear"></sl-icon>
+</template>`, "Form.vue"), ["field city", "field password", "field street", "field username", "field zip"]);
+  assert.deepStrictEqual(values(`<x-text-input name="email" /><flux:input name="phone" :label="__('Phone')" /><flux:icon name="bolt" />`, "form.blade.php"), ["field email", "field phone"]);
+});
+
 test("record reads the fields form libraries name: Controller, FormField, Field and Form.Item", () => {
   const fields = (src, file = "Signup.tsx") => extract(src, file).filter((i) => i.kind === "field").map((i) => i.value);
   for(const src of [

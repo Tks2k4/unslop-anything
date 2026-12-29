@@ -630,7 +630,8 @@ function afterTypeArguments(code, at) {
 
 function routeTagProps(code, from, prop = "path", ends) {
   // the whole attribute name: `data-name=` is not `name=` (issue #1632)
-  const before = new RegExp(String.raw`(?:^|\s)(?:(?:v-bind:|:)?${prop}|\[(?:attr\.)?${prop}\])\s*=\s*$`);
+  const attribute = new RegExp(String.raw`(?:^|\s)(?:(?:v-bind:|:)?${prop}|\[(?:attr\.)?${prop}\])\s*=\s*$`);
+  const before = { test: (text) => attribute.test(text.slice(-200)) };
   let top = "";
   let depth = 0;
   let q = "";
@@ -1287,7 +1288,10 @@ function extract(text, file) {
   // Mantine's named PasswordInput, NumberInput and MultiSelect are fields too (issue #1798).
   let fieldUnclosed = false;
   let fieldEnd = -1;
-  each(/<(?:(?:input|select|textarea|Input|Select|Textarea|TextField|TextInput|Checkbox|CheckboxGroup|Radio|RadioGroup|Switch)\b|(?:PasswordInput|NumberInput|MultiSelect)\b(?!-|\s*\.)|(?:FormField|Controller|Field|FastField|[a-z]\w*\.(?:App)?Field|Form\.Item|Form\.Control|Form\.Select|Form\.Check|a-form-item)\b(?![.-]))/, (m) => {
+  // any other component whose name ends in a field word is one: FormInput, InputText, NumberInput.Root, sl-input
+  const word = String.raw`(?:Input(?:Text(?:[aA]rea)?|Number|Mask|O[tT][pP]|Phone)?|Select|Text[aA]rea|Checkbox|Radio|Switch|Combo[bB]ox|Listbox|Auto[cC]omplete|Slider|Rating|Picker|Upload|Password|Field|FormKit)(?:Field|Group)?`;
+  const kebab = String.raw`(?:input|select|text-?area|checkbox|radio|switch|toggle|combobox|autocomplete|slider|range|rating|picker|upload|password|(?:text-?)?field)(?:-field|-group)?`;
+  each(new RegExp(String.raw`<(?:(?:input|select|textarea|button|Button|Input|Select|Textarea|TextField|TextInput|Checkbox|CheckboxGroup|Radio|RadioGroup|Switch)\b|(?:[a-z]\w*\.(?:App)?Field|Form\.Item|Form\.Control|Form\.Select|Form\.Check|Controller|a-form-item)\b(?![.-])|(?:[A-Z]\w*)?${word}(?:\.(?:Root|Group|Field))?(?![\w-]|\s*\.)|(?!x-)[a-z]\w*(?:-\w+)*-${kebab}(?![\w-]))`), (m) => {
     if(fieldUnclosed || m.index < fieldEnd) return;
 
     const tag = routeTagProps(code, afterTypeArguments(code, m.index + m[0].length), "name");
@@ -1302,7 +1306,10 @@ function extract(text, file) {
     }
 
     const f = /(?:^|\s)(?:(?:v-bind:|:)?name|\[(?:attr\.)?name\])\s*=\s*(?:\{?\s*["'`]([^"'`]+)["'`]|"\s*'([^']+)'\s*"|'\s*"([^"]+)"\s*')/.exec(tag.top);
-    if(f) add("field", f[1] ?? f[2] ?? f[3], m.index);
+    // a button is one only when it sends its own value: <button name="intent" value="delete">
+    if(f && (!/^<button$/i.test(m[0]) || /(?:^|\s)(?:v-bind:|:)?value\s*=/.test(tag.top))) {
+      add("field", f[1] ?? f[2] ?? f[3], m.index);
+    }
   });
   each(/(?<![\w-])(?:formControlName|v-model(?::[\w-]+)?(?:\.[\w]+)*|bind:value|bind:checked|bind:group)\s*=\s*\{?\s*["'`]?((?:[\w$.[\]]|(?<=\[)(?:'[^'"\n]*'|"[^'"\n]*")(?=\]))+)/, (m) => add("field", m[1], m.index));
   each(/(?<![\w-])\[formControlName\]\s*=\s*(?:"\s*'([^'\s{}]+)'\s*"|'\s*"([^"\s{}]+)"\s*')/, (m) => add("field", m[1] ?? m[2], m.index));
@@ -1353,7 +1360,7 @@ function extract(text, file) {
   if(/\.blade\.php$/i.test(file)) {
     let unclosed = false;
     let end = -1;
-    each(/<x-(?:[\w-]+(?:\.|::))*(?:[\w]+-)*(?:input|select|textarea|checkbox|radio|toggle)(?=[\s/>])/, (m) => {
+    each(/<(?:x-(?:[\w-]+(?:\.|::))*(?:[\w]+-)*(?:input|select|textarea|checkbox|radio|toggle)|flux:(?:input|select|textarea|checkbox|radio|switch|autocomplete|editor|slider|otp|file-upload|(?:date|datetime|time|color)-picker)(?:\.group)?)(?=[\s/>])/, (m) => {
       if(m.index < end) {
         return;
       }
