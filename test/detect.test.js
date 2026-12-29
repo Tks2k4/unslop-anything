@@ -13956,6 +13956,14 @@ test("nested-cards catches Flutter's Card.filled and Card.outlined (issue #356)"
   assert.deepStrictEqual(cardLines(tree("Card.filled", "ListTile")), []);
 });
 
+test("nested-cards does not read the declaration of a Compose card as a card around its own body", () => {
+  const lines = (src) => scanSource(src, "Cards.kt", { kind: "mobile" }).filter((f) => f.rule === "nested-cards").map((f) => f.line);
+  assert.deepStrictEqual(lines("@Composable\nfun OutlinedCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {\n    Card(modifier, border = hairline) { content() }\n}\n"), []);
+  assert.deepStrictEqual(lines("@Composable\nfun ColumnScope.ElevatedCard(content: @Composable () -> Unit) {\n    Card { content() }\n}\n"), []);
+  assert.deepStrictEqual(lines("@Composable\nfun OutlinedCard(content: @Composable () -> Unit) {\n    Card {\n        Card { content() }\n    }\n}\n"), [3]);
+  assert.deepStrictEqual(lines("@Composable\nfun PlanCard() {\n    OutlinedCard(onClick = open) {\n        ElevatedCard { Price() }\n    }\n}\n"), [3]);
+});
+
 test("nested-cards reads Android XML MaterialCardView and CardView nesting (issue #561)", () => {
   const cardLines = (src) =>
     scanSource(src, "item_order.xml", { kind: "mobile" }).filter((f) => f.rule === "nested-cards").map((f) => f.line);

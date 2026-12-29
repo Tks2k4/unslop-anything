@@ -8539,6 +8539,7 @@ const rules = [
         const card = /\b(?:Elevated|Outlined|Filled)?Card(?:\.(?:filled|outlined))?\s*[({]/;
         for (const m of matches(card, code)) {
           if (budget.spent > SCAN_BUDGET) break;
+          if (stack === "kotlin" && /\bfun\s+(?:[\w.]+\.)?$/.test(code.slice(Math.max(0, m.index - 80), m.index))) continue;
           const open = m.index + m[0].length - 1;
           let end = closeOf(code, open);
           const lambda = /^\s*\{/.exec(code.slice(end));
