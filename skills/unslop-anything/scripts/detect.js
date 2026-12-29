@@ -12719,7 +12719,7 @@ const rules = [
       const spanOpen = `<span\\b(?:[^<>"']|"[^"]*"|'[^']*')*>`;
       const sep = `(?:(?:\\s|${JSX_SPACE}\\s*)${dot}(?:\\s|${JSX_SPACE}\\s*)|\\s{0,20}${spanOpen}\\s*${dot}\\s*</span>\\s{0,20})`;
       for (const m of matches(new RegExp(`(?:[\\p{L}\\p{N}]${piece}?|${expr}${part}{0,40}?)${sep}${piece}${sep}(?:[\\p{L}\\p{N}]|${expr})`, "u"), code)) {
-        if(!oneLineText(code, m.index)) {
+        if(!oneLineText(code, m.index) && !insideLogCall(code, m.index, stack)) {
           hits.push(m.index);
         }
       }
@@ -12774,7 +12774,7 @@ const rules = [
         hits.push(m.index + 1 + m[1].search(/\p{L}/u));
       }
       for (const m of matches(new RegExp(`["'\`](\\p{L}[^"'\`\\n<>]{0,40})\\s(?:\\u2192|\\u00bb)["'\`]`, "u"), code)) {
-        if(!PAGER_LABEL.test(m[1].trim())) {
+        if(!PAGER_LABEL.test(m[1].trim()) && !insideLogCall(code, m.index, stack)) {
           hits.push(m.index);
         }
       }

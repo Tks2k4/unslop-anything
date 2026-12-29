@@ -343,6 +343,20 @@ test("template-punctuation leaves the arrow of a pager link alone", () => {
   }
 });
 
+test("template-punctuation leaves an arrow or dots in a log line alone", () => {
+  for(const src of [
+    'console.log("Local →", url);\n',
+    "console.info(`Listening on →`, url);\n",
+    "logger.info(`${name} · ${size} kB · gzip`);\n",
+    'throw new Error("Upload · resize · failed");\n',
+  ]) {
+    assert.deepStrictEqual(linesFor("template-punctuation", src, "build.ts"), [], src);
+  }
+
+  assert.deepStrictEqual(linesFor("template-punctuation", 'console.log("ready");\nconst cta = "Read more →";\n', "Hero.tsx"), [2]);
+  assert.deepStrictEqual(linesFor("template-punctuation", 'toast.success("Design · 5 min read · Mar 16");\n', "Post.tsx"), [1]);
+});
+
 test("template-punctuation reads an arrow glued with &nbsp;, &#160; or &#xa0; (issue #1153)", () => {
   const lines = (src) => linesFor("template-punctuation", src, "index.html");
   // The issue's repro: a non-breaking space written as a reference glues the arrow too.
