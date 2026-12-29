@@ -1974,6 +1974,21 @@ test("default-accent reads an accent token written as RGB channels", () => {
   assert.deepStrictEqual(linesFor("default-accent", ":root { --accent: 99 102; --primary: 99 102 241 12; --main: 990 102 241; }\n", "app.css"), []);
 });
 
+test("default-accent reads the accent setting of a component library", () => {
+  for(const name of ["bs-primary", "el-color-primary", "ion-color-primary", "ifm-color-primary", "sl-color-accent", "vp-c-brand-1", "md-sys-color-primary", "mat-sys-primary", "p-primary-color", "pico-primary", "ui-primary"]) {
+    assert.deepStrictEqual(linesFor("default-accent", `:root {\n  --${name}: #4f46e5;\n}\n`, "theme.css"), [2], name);
+  }
+  assert.deepStrictEqual(linesFor("default-accent", ":root { --bs-primary-rgb: 99, 102, 241; }\n", "theme.css"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", '<ConfigProvider theme={{ token: { colorPrimary: "#6366f1" } }}>\n', "App.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", 'const themeOverrides = { common: { primaryColor: "#6366f1" } };\n', "theme.ts"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", "export default defineAppConfig({\n  ui: { colors: { primary: 'indigo', neutral: 'slate' } },\n})\n", "app.config.ts"), [2]);
+  assert.deepStrictEqual(linesFor("default-accent", "const preset = definePreset(Aura, {\n  semantic: {\n    primary: { 50: '{indigo.50}', 500: '{indigo.500}', 950: '{indigo.950}' },\n  },\n});\n", "theme.ts"), [3]);
+  assert.deepStrictEqual(linesFor("default-accent", ":root { --bs-secondary: #4f46e5; --text-primary: #4f46e5; --el-color-primary-light-9: #4f46e5; --bs-primary: #0d6efd; }\n", "theme.css"), []);
+  assert.deepStrictEqual(linesFor("default-accent", "export default defineAppConfig({ ui: { colors: { primary: 'blue', info: 'indigo' } } })\n", "app.config.ts"), []);
+  assert.deepStrictEqual(linesFor("default-accent", "const outfit = { primary: 'violet', trim: 'gold' };\n", "outfit.ts"), []);
+  assert.deepStrictEqual(linesFor("default-accent", "const preset = definePreset(Aura, { semantic: { primary: { 50: '{blue.50}', 500: '{blue.500}' }, info: { 500: '{indigo.500}' } } });\n", "theme.ts"), []);
+});
+
 test("default-accent reads the accent a Tailwind config names", () => {
   const config = (colors) => `module.exports = {\n  theme: { extend: { colors: {\n    ${colors}\n  } } },\n};\n`;
   const lines = (colors) => linesFor("default-accent", config(colors), "tailwind.config.js");

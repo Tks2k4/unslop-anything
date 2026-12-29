@@ -6523,7 +6523,7 @@ const rules = [
       }
 
       if (rules.find((r) => r.id === "template-theme").find({ code, stack, file }).length) return [];
-      const twCssAccent = /^(?:var\(\s*--color-(?:indigo|violet|purple)-[5-7]00\s*(?:,[^()]*)?\)|theme\(\s*["']?(?:colors\.(?:indigo|violet|purple)\.[5-7]00|--color-(?:indigo|violet|purple)-[5-7]00)["']?\s*\))$/i;
+      const twCssAccent = /^(?:\{(?:indigo|violet|purple)\.[5-7]00\}|var\(\s*--color-(?:indigo|violet|purple)-[5-7]00\s*(?:,[^()]*)?\)|theme\(\s*["']?(?:colors\.(?:indigo|violet|purple)\.[5-7]00|--color-(?:indigo|violet|purple)-[5-7]00)["']?\s*\))$/i;
       const accent = (value) => {
         const hex = flatCssColor(value);
         if(hex !== null) return isDefaultAccent(hex);
@@ -6545,7 +6545,7 @@ const rules = [
       // The accent tokens: --primary, --accent, --brand, --main, --color-primary, --primary-600 ...
       // Sass and Less spell them $primary and @primary, as Bootstrap's theme variables do; Sass reads
       // _ and - in a name as the same, so $brand_color is $brand-color
-      const token = /(?<![\w-])(?:--|\$|@)(?:color[-_]|clr[-_]|theme[-_])?(?:primary|accent|brand|main)(?:[-_]color|[-_][5-7]00)?(?:[-_]rgb)?\s*:\s*([^;{}\n]+)/i;
+      const token = /(?<![\w-])(?:--|\$|@)(?:(?:bs|el|ion|ifm|sl|md-sys|mat-sys|mdc|v|vp-c|p|pico|van|ant|ui)-)?(?:color[-_]|clr[-_]|theme[-_])?(?:primary|accent|brand(?:-1)?|main)(?:[-_]color|[-_][5-7]00)?(?:[-_]rgb)?\s*:\s*([^;{}\n]+)/i;
       // A <style> block is a stylesheet in any file: stylesheets() returns nothing for the js stack,
       // and the whole file as text never reaches the button test (issue #621).
       const sheets = stack === "js"
@@ -6623,7 +6623,8 @@ const rules = [
       }
       if (stack === "js") {
         const tailwindPalette = /tailwind\.config\.[cm]?[jt]s$/i.test(file || "") || code.includes("tailwindcss/colors");
-        const accentValue = (value) => (/^["'`]/.test(value) ? accent(value.slice(1, -1)) : tailwindPalette && /^(?:[\w$]+\.)?colors\.(?:indigo|violet|purple)(?:\[\s*["']?[5-7]00["']?\s*\])?$/.test(value));
+        const nuxtUi = /\bdefineAppConfig\s*\(|["']@nuxt\/ui\b/.test(code);
+        const accentValue = (value) => (/^["'`]/.test(value) ? accent(value.slice(1, -1)) || (nuxtUi && /^.(?:indigo|violet|purple).$/.test(value)) : tailwindPalette && /^(?:[\w$]+\.)?colors\.(?:indigo|violet|purple)(?:\[\s*["']?[5-7]00["']?\s*\])?$/.test(value));
         const value = String.raw`["'\x60][^"'\x60\n]{3,40}["'\x60]|(?:[\w$]+\.)?colors\.\w+(?:\[[^\]\n]{1,8}\])?`;
         const accentScale = (body) => {
           const shades = [...body.matchAll(new RegExp(String.raw`(?<![\w$-])["']?(DEFAULT|[5-7]00)["']?\s*:\s*(${value})`, "g"))];
@@ -6631,7 +6632,7 @@ const rules = [
 
           return (main.length ? main : shades).some((m) => accentValue(m[2]));
         };
-        const key = new RegExp(String.raw`(?<![\w$-])["']?(?:themeColor|theme_color|primary|accent|brand|main)["']?\s*:\s*(?:(${value})|(?=\{([^{}]{0,1500})\}))`);
+        const key = new RegExp(String.raw`(?<![\w$-])["']?(?:themeColor|theme_color|colorPrimary|primaryColor|primary|accent|brand|main)["']?\s*:\s*(?:(${value})|(?=\{((?:[^{}]|\{[\w.]{1,30}\}){0,1500})\}))`);
         const found = [...matches(key, sheets[0].text)].find((m) => (m[1] ? accentValue(m[1]) : accentScale(m[2])));
         if (found) hits.push(found.index);
       }
