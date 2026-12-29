@@ -8599,7 +8599,7 @@ const rules = [
     stacks: ["js", "web"],
     message: "Lucide's generic feature icons (Zap, Rocket, Shield...) at the default stroke (first use in this file).",
     fix: "Pick icons that name the action, not the mood. If the set should stay, give it a house style (stroke width, size) instead of the defaults. If the stroke is already set globally on .lucide in CSS, add default-lucide to ignoreRules in .unslop-anything/config.json.",
-    find({ code, stack }) {
+    find({ code, stack, file }) {
       // Reported once per file, like transition-all: the tell is a grid of
       // three or more stock feature icons, not one icon. Sparkles is left
       // to sparkle-icon. A name counts only as a whole name, with Lucide's
@@ -8734,8 +8734,10 @@ const rules = [
         `|\\b(?:const|let|var)\\s+\\{([^}]*)\\}\\s*=\\s*require\\s*\\(\\s*["']${iconPkg}["']\\s*\\)`,
       );
       const names = new Set();
+      const every = new Set();
       let first = -1;
       const count = (name, at) => {
+        every.add(name);
         const base = feature.exec(name)?.[1];
         if(base) {
           names.add(base);
@@ -8767,7 +8769,9 @@ const rules = [
       for (const [index, name] of dataLucide) {
         count(name, index);
       }
-      return names.size >= 3 ? [first] : [];
+
+      const iconSet = every.size > 10 && /(?:^|[-_./\\])icons?(?![a-z])|Icons?(?![a-z])/.test(/(?:[^\\/]*[\\/])?[^\\/]*$/.exec(file ?? "")[0]);
+      return names.size >= 3 && !iconSet && every.size <= names.size * 10 ? [first] : [];
     },
   },
   {

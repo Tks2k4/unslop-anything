@@ -14748,6 +14748,29 @@ test("default-lucide counts Lucide icons by their own import path, icon class, t
   assert.deepStrictEqual(lines('import * as Icons from "./icons";\nexport const items = [Icons.Zap, Icons.Rocket, Icons.ShieldCheck];\n', "Features.tsx"), []);
 });
 
+test("default-lucide leaves an icon set to choose from alone, such as icons.ts or an icon picker", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "default-lucide").map((f) => f.line);
+  const chrome = ["Bell", "Book", "Box", "Bug", "Calendar", "Camera", "Check", "Clock", "Cloud", "Code", "Copy", "Database", "Download", "Eye", "File", "Filter", "Flag", "Folder", "Gift", "Globe", "Heart", "Home", "Image", "Inbox", "Key", "Link", "List", "Lock", "Mail", "Map"];
+  const pick = (count) => `import { ${[...chrome.slice(0, count), "Zap", "Rocket", "Shield"].join(", ")} } from "lucide-react";\n`;
+  for(const file of ["lib/icons.ts", "IconPicker.tsx", "icon-map.ts", "DynamicIcon.tsx", "feedIcons.ts", "src/components/icons/index.tsx"]) {
+    assert.deepStrictEqual(lines(pick(8), file), [], file);
+    assert.deepStrictEqual(lines(pick(2), file), [1], file);
+  }
+  assert.deepStrictEqual(lines(pick(8), "Features.tsx"), [1]);
+  assert.deepStrictEqual(lines(pick(8), "Silicon.tsx"), [1]);
+  assert.deepStrictEqual(lines(pick(8), "icons/app/Features.tsx"), [1]);
+  assert.deepStrictEqual(lines(pick(30), "LinkCard.tsx"), []);
+  assert.deepStrictEqual(lines(pick(20), "Landing.tsx"), [1]);
+
+  const kebab = (name) => name.toLowerCase();
+  const each = (count) => [...chrome.slice(0, count), "Zap", "Rocket", "Shield"].map((name) => `import ${name} from "@lucide/svelte/icons/${kebab(name)}";`).join("\n");
+  assert.deepStrictEqual(lines(`${each(8)}\n`, "lib/icons.ts"), []);
+  assert.deepStrictEqual(lines(`${each(8)}\n`, "lib/plans.ts"), [9]);
+  const classes = (count) => `<template>\n${[...chrome.slice(0, count), "Zap", "Rocket", "Shield"].map((name) => `<i class="i-lucide-${kebab(name)}" />`).join("\n")}\n</template>\n`;
+  assert.deepStrictEqual(lines(classes(30), "Options.vue"), []);
+  assert.deepStrictEqual(lines(classes(6), "Options.vue"), [8]);
+});
+
 test("default-lucide counts Lucide icons named in data-lucide attributes (issue #833)", () => {
   const lucideLines = (src, file = "index.html") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "default-lucide").map((f) => f.line);
   const cdn = '<script src="https://unpkg.com/lucide@latest"></script>\n<ul>\n  <li><i data-lucide="zap"></i> Fast</li>\n  <li><i data-lucide="shield-check"></i> Secure</li>\n  <li><i data-lucide="rocket"></i> Ships today</li>\n</ul>\n<script>lucide.createIcons();</script>\n';
