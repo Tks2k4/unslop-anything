@@ -1219,6 +1219,14 @@ test("record reads pjax.loadUrl as a link", () => {
   assert.deepStrictEqual(links('pjax.refresh();\n'), []);
 });
 
+test("record reads swup.loadPage as a link", () => {
+  const links = (src, file = "nav.ts") => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('swup.loadPage({ url: "/about" });\n'), ["/about"]);
+  assert.deepStrictEqual(links('swup.navigate("/orders");\n'), ["/orders"]);
+  assert.deepStrictEqual(links('swup.preload("/about");\n'), []);
+  assert.deepStrictEqual(links('swup.loadPage({ url: "/users/" + id });\n'), []);
+});
+
 test("record reads parent and top location as a link", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('parent.location = "/login";\n', "nav.ts"), ["/login"]);
