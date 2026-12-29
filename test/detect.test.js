@@ -8661,6 +8661,18 @@ test("glow-shadow catches a shadow in shadcn's primary or destructive token", ()
   }
 });
 
+test("glow-shadow reads a numbered shade of the brand color or a status color", () => {
+  const glow = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "glow-shadow").map((f) => f.line);
+  for(const cls of ["shadow-lg shadow-primary-500/30", "hover:shadow-primary-400/20", "shadow-xl shadow-success-500/30", "shadow-danger-500/10", "drop-shadow-warning-400", "shadow-error-500", "shadow-info-600/40"]) {
+    assert.deepStrictEqual(glow(`<button className="rounded-xl ${cls}">Pay</button>\n`, "Pay.tsx"), [1], cls);
+  }
+  assert.deepStrictEqual(glow(".btn {\n  @apply shadow-lg shadow-primary-500/30;\n}\n", "app.css"), [2]);
+
+  for(const cls of ["shadow-primary-500/0", "shadow-primary-foreground", "shadow-primary-500-soft", "shadow-secondary-500", "shadow-neutral-500", "text-primary-500 shadow-lg", "btn-shadow-primary-500"]) {
+    assert.deepStrictEqual(glow(`<button className="rounded-xl ${cls}">Pay</button>\n`, "Pay.tsx"), [], cls);
+  }
+});
+
 test("glow-shadow reads a shadow color after an arbitrary shadow property (issue #741)", () => {
   const glow = (cls) =>
     scanSource(`<div className="${cls}" />\n`, "Card.tsx", { kind: "web" })
