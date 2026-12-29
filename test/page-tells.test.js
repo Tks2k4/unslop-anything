@@ -546,6 +546,30 @@ test("template-punctuation leaves the arrow of a pager link alone", () => {
   }
 });
 
+test("template-punctuation reads an arrow typed after a label that comes from an expression", () => {
+  for(const [src, file] of [
+    ['<Link href="/docs">{t("docs")} →</Link>\n', "Nav.tsx"],
+    ['<Link href="/docs">{t("docs")} <span aria-hidden="true">→</span></Link>\n', "Nav.tsx"],
+    ['<a :href="post.url">{{ post.title }} &rarr;</a>\n', "Posts.vue"],
+    ['<a routerLink="/docs">{{ "READ_MORE" | translate }} →</a>\n', "nav.component.html"],
+    ['<a href="/docs">{$t("readMore")} »</a>\n', "Nav.svelte"],
+  ]) {
+    assert.deepStrictEqual(linesFor("template-punctuation", src, file), [1], src);
+  }
+
+  for(const [src, file] of [
+    ['<Link to={next.fields.slug} rel="next">{next.frontmatter.title} →</Link>\n', "Post.tsx"],
+    ['<a rel="next" href="/posts/2">Building a compiler →</a>\n', "post.html"],
+    ['<a class="next" href="{{ .RelPermalink }}">{{ .Title }} →</a>\n', "single.html"],
+    ['<button>{t("pagination.older")} →</button>\n', "Pager.tsx"],
+    ['<button>{t("pagination.next")} <span aria-hidden="true">→</span></button>\n', "Pager.tsx"],
+    ["<td>{from} → {to}</td>\n", "Routes.tsx"],
+    ['<a href={url} aria-label="Docs">{" "} →</a>\n', "Nav.tsx"],
+  ]) {
+    assert.deepStrictEqual(linesFor("template-punctuation", src, file), [], src);
+  }
+});
+
 test("template-punctuation leaves an arrow or dots in a log line alone", () => {
   for(const src of [
     'console.log("Local →", url);\n',
