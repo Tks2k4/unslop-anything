@@ -11623,11 +11623,17 @@ const rules = [
       // <input type="image"> is an image submit button and needs alt the same way (#784).
       // next-cloudinary's <CldImage> and react-lazy-load-image-component's <LazyLoadImage> render an <img> too
       const budget = { spent: 0 };
+      // An <img> in an Open Graph template is drawn into a PNG, which has no place for alt text.
+      const intoPicture = /(?<!\btype\s{0,9})\{(?:[^{}"';]*,)?\s*ImageResponse\s*(?:,[^{}"';]*)?\}\s*from\s*["']|\bfrom\s*["']satori["']/.test(code) || /(?:^|\/)OgImage\/[^/]+\.vue$/.test(file || "");
       for (const m of matches(/<(?:img|enhanced:img|Image|Picture|NuxtImg|NuxtPicture|nuxt-img|nuxt-picture|v-img|VImg|b-img|b-img-lazy|BImg|ion-img|IonImg|q-img|QImg|el-image|ElImage|StaticImage|GatsbyImage|p-image|n-image|NImage|a-image|AImage|t-image|TImage|van-image|VanImage|amp-img|AmpImg|AvatarImage|AvatarPrimitive\.Image|Avatar\.Image|Avatar|CardMedia|CldImage|LazyLoadImage|input)(?=[\s/>])/, code)) {        if (budget.spent > SCAN_BUDGET) break;
         const end = budgetedTagEnd(code, m.index, budget);
         const tag = code.slice(m.index, end === -1 ? undefined : end);
         // <img> or <img src="..."> between words names the tag; it is an example, not a picture
         if(/^<img(?:\s+src\s*=\s*(\\?["'])(?:\.\.\.|…)\1)?\s*$/.test(tag) && proseExample(code, m.index, end)) {
+          continue;
+        }
+
+        if(intoPicture && m[0] === "<img") {
           continue;
         }
 

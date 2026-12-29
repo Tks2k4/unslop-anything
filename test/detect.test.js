@@ -4993,6 +4993,22 @@ test("img-no-alt leaves a 1x1 tracking pixel alone", () => {
   assert.deepStrictEqual(lines('<input type="image" src="/go.png" width="1" height="1">\n'), [1]);
 });
 
+test("img-no-alt leaves an <img> drawn into an Open Graph picture alone", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "img-no-alt").map((f) => f.line);
+  for(const [src, file] of [
+    ['import { ImageResponse } from "next/og";\nexport default () => new ImageResponse(<div><img src={logo} height="100" /></div>);\n', "app/opengraph-image.tsx"],
+    ["import { type ImageResponseOptions, ImageResponse } from '@vercel/og';\nconst card = <img src={logo} width={80} height={80} />;\n", "api/og.jsx"],
+    ["import satori from 'satori';\nconst svg = await satori(<img src={logo} width={80} height={80} />, options);\n", "scripts/og.jsx"],
+    ['<template>\n  <div class="flex"><img :src="logo" width="80" height="80"></div>\n</template>\n', "components/OgImage/Post.takumi.vue"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  assert.deepStrictEqual(lines('import type { ImageResponse } from "next/og";\nexport const Logo = () => <img src={logo} />;\n', "Logo.tsx"), [2]);
+  assert.deepStrictEqual(lines('import { ImageResponse } from "next/og";\nexport const Logo = () => <Image src={logo} fill />;\n', "Logo.tsx"), [2]);
+  assert.deepStrictEqual(lines('<template>\n  <img :src="logo">\n</template>\n', "components/OgImages.vue"), [2]);
+});
+
 test("img-no-alt accepts ARIA names and hidden images (issue #585)", () => {
   const rulesFor = (attributes, file) =>
     scanSource(`<img src="photo.png" ${attributes} />\n`, file).map((f) => f.rule);
