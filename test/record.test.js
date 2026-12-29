@@ -320,6 +320,18 @@ test("record preserves screen routes whose JSX receiver starts with an underscor
   assert.deepStrictEqual(values(tsx, "Nav.tsx"), ["route Orders", "route Settings"]);
 });
 
+test("record reads the destinations a condition picks between", () => {
+  assert.deepStrictEqual(values(`const a = <Link to={user ? "/dashboard" : "/login"}>Go</Link>;
+const b = <a href={isAdmin ? "/admin" : (isOwner ? "/owner" : "/me") as Route}>Go</a>;
+const c = <a href={tab === "open" ? undefined : "/closed"}>Closed</a>;
+const d = <a href={returnTo ?? "/home"}>Back</a>;
+const e = <a href={(isNew ? "/new" : "/old") + id}>Computed</a>;
+const f = <a href={linkFor(isNew ? "new" : "old")}>Built</a>;
+const g = <a href={item.url || "#"}>Item</a>;`, "Nav.tsx"), ["link /admin", "link /closed", "link /dashboard", "link /home", "link /login", "link /me", "link /owner"]);
+  assert.deepStrictEqual(values(`<template><NuxtLink :to="user ? '/account' : '/join'">Go</NuxtLink><RouterLink :to="{ name: isNew ? 'new' : 'old' }">Go</RouterLink></template>`, "Nav.vue"), ["link /account", "link /join"]);
+  assert.deepStrictEqual(values(`<a [routerLink]="canEdit() ? '/edit' : null">Edit</a><a [href]="isOpen ? '/open' : base + '/shut'">Open</a><a [routerLink]="item.url | relativeLink: 'pathname'">Item</a>`, "nav.component.html"), ["link /edit", "link /open"]);
+});
+
 test("record finds real nested JSX links, not examples written in strings", () => {
   assert.deepStrictEqual(
     values(`const example = '<Link to={{ path: "/example" }} />';

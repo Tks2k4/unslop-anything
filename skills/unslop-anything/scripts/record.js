@@ -752,6 +752,29 @@ function objectLinkValue(value) {
   return first != null && others.every((value) => value === first) ? first : null;
 }
 
+const PICKED = /(?:\?\??|\|\||:)[\s(]*(["'`])([^"'`\s{}\\]+)\1\s*(?:as\s+[\w$.]+\s*)?(?=[\s)]*(?:$|as\s|\?\?|\|\||:))/g;
+
+function pickedDestinations(value) {
+  const found = [];
+  if(value.length > 1000 || !/[?|]/.test(value) || /\)\s*\+|(?<!\|)\|(?!\|)/.test(value)) {
+    return found;
+  }
+
+  for(const m of value.matchAll(PICKED)) {
+    let before = value.slice(0, m.index).replace(/(["'`])(?:(?!\1)[^\\]|\\[\s\S])*\1/g, "0");
+    for(let left; left !== before;) {
+      left = before;
+      before = left.replace(/\([^()]*\)|\[[^[\]]*\]|\{[^{}]*\}/g, "0");
+    }
+
+    if(m[2] !== "#" && !/[[{]|[\w$)\]]\s*\(/.test(before)) {
+      found.push(m[2]);
+    }
+  }
+
+  return found;
+}
+
 // #1801: stay inside Angular route arrays and their children; an unrelated
 // settings object's redirectTo key is not part of the wiring.
 function angularRedirects(code, file, add) {
@@ -1046,6 +1069,11 @@ function extract(text, file) {
     each(/(?<![\w:.-])(?:navigate|patch)\s*=\s*(["'])((?:(?!\1)[^\s{}])+)\1/, (m) => add("link", m[2], m.index));
     each(/(?<![\w:.-])field\s*=\s*\{\s*@?[a-z_][\w.]*\[\s*:([a-z_]\w*[?!]?)\s*\]\s*\}/, (m) => add("field", m[1], m.index));
   }
+  each(/(?<![\w:-])\[(?:routerLink|(?:attr\.)?href)\]\s*=\s*(?:"([^"]+)"|'([^']+)')/, (m) => {
+    for(const url of pickedDestinations(m[1] ?? m[2])) {
+      add("link", url, m.index);
+    }
+  });
   // #1623: [routerLink]="['/orders', id]" links to its first quoted segment
   each(/(?<![\w:-])\[routerLink\]\s*=\s*["']\s*\[\s*["'`]([^"'`\s{}]+)["'`]/, (m) => add("link", m[1], m.index));
   // #1775: a bound string literal, [routerLink]="'/settings'", is the plain path, as [formControlName] reads it;
@@ -1608,6 +1636,9 @@ function extract(text, file) {
   const readLinkExpression = (from, to, index) => {
     linkExpressions.push([from, to]);
     add("link", objectLinkValue(markup.slice(from, to)), index);
+    for(const url of pickedDestinations(markup.slice(from, to))) {
+      add("link", url, index);
+    }
   };
   const inJsOpaque = (at) => {
     if (!js) return false;
