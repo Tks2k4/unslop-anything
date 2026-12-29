@@ -752,11 +752,11 @@ function objectLinkValue(value) {
   return first != null && others.every((value) => value === first) ? first : null;
 }
 
-const PICKED = /(?:\?\??|\|\||:)[\s(]*(["'`])([^"'`\s{}\\]+)\1\s*(?:as\s+[\w$.]+\s*)?(?=[\s)]*(?:$|as\s|\?\?|\|\||:))/g;
+const PICKED = /(^|\?\??|\|\||:)[\s(]*(?:(["'`])([^"'`\s{}\\]+)\2|([A-Za-z_$][\w$.]*)\s*\(\s*(["'`])([^"'`\s{}\\]+)\5((?:\s*,(?:[^()]|\([^()]*\))*)?)\s*\))\s*(?:as\s+[\w$.]+\s*)?(?=[\s)]*(?:$|as\s|\?\?|\|\||:))/g;
 
 function pickedDestinations(value) {
   const found = [];
-  if(value.length > 1000 || !/[?|]/.test(value) || /\)\s*\+|(?<!\|)\|(?!\|)/.test(value)) {
+  if(value.length > 1000 || !/[?|(]/.test(value) || /\)\s*\+|(?<!\|)\|(?!\|)/.test(value)) {
     return found;
   }
 
@@ -767,8 +767,10 @@ function pickedDestinations(value) {
       before = left.replace(/\([^()]*\)|\[[^[\]]*\]|\{[^{}]*\}/g, "0");
     }
 
-    if(m[2] !== "#" && !/[[{]|[\w$)\]]\s*\(/.test(before)) {
-      found.push(m[2]);
+    const isRead = m[1] === "" && (m[3] || /^(?:route|url)$/.test(m[4]));
+    if(!isRead && m[3] !== "#" && !/[[{]|[\w$)\]]\s*\(/.test(before)) {
+      const page = /^\s*,\s*(["'`])([^"'`\s{}\\]+)\1/.exec(m[7])?.[2];
+      found.push(m[3] ?? (/^(?:[/#]|[a-z][\w+.-]*:)/i.test(m[6]) ? m[6] : `${m[4]}('${page ? `${m[6]}', '${page}` : m[6]}')`));
     }
   }
 
@@ -1635,8 +1637,9 @@ function extract(text, file) {
 
   const readLinkExpression = (from, to, index) => {
     linkExpressions.push([from, to]);
-    add("link", objectLinkValue(markup.slice(from, to)), index);
-    for(const url of pickedDestinations(markup.slice(from, to))) {
+    const expression = markup.slice(from, to);
+    add("link", objectLinkValue(expression.replace(/^\s*\$?localePath\s*\(([\s\S]*)\)\s*$/, "$1")), index);
+    for(const url of pickedDestinations(expression)) {
       add("link", url, index);
     }
   };

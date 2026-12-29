@@ -332,6 +332,19 @@ const g = <a href={item.url || "#"}>Item</a>;`, "Nav.tsx"), ["link /admin", "lin
   assert.deepStrictEqual(values(`<a [routerLink]="canEdit() ? '/edit' : null">Edit</a><a [href]="isOpen ? '/open' : base + '/shut'">Open</a><a [routerLink]="item.url | relativeLink: 'pathname'">Item</a>`, "nav.component.html"), ["link /edit", "link /open"]);
 });
 
+test("record reads the path a link hands to one helper", () => {
+  assert.deepStrictEqual(values(`<a href={resolve('/about')}>About</a>
+<a href={resolve('/blog/[slug]', { slug: post.slug })}>{post.title}</a>
+<a href={resolve('/orders/' + id)}>Order</a>
+<a href={resolve('/files').concat(name)}>File</a>
+<a href={user ? resolve('/me') : resolve('/login')}>Me</a>`, "+page.svelte"), ["link /about", "link /blog/[slug]", "link /login", "link /me"]);
+  assert.deepStrictEqual(values(`<template><NuxtLink :to="localePath('/about')">About</NuxtLink><NuxtLink :to="$localePath('user-profile')">Me</NuxtLink><NuxtLink :to="$localePath({ name: 'orders', params: { id } })">Orders</NuxtLink><Link :href="route('home')">Home</Link></template>`, "Nav.vue"), ["link $localePath('user-profile')", "link /about", "link orders", "link route('home')"]);
+  assert.deepStrictEqual(values(`const a = <Link to={href("/products/:id", { id: getId(item) })}>Product</Link>;
+const b = <a href={withBase("/docs")}>Docs</a>;
+const c = <a href={getUrl(item)}>Item</a>;`, "Nav.tsx"), ["link /docs", "link /products/:id"]);
+  assert.deepStrictEqual(values('<a href={getRelativeLocaleUrl("es", "about")}>Sobre</a>', "Nav.astro"), ["link getRelativeLocaleUrl('es', 'about')"]);
+});
+
 test("record finds real nested JSX links, not examples written in strings", () => {
   assert.deepStrictEqual(
     values(`const example = '<Link to={{ path: "/example" }} />';
