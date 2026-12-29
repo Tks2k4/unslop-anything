@@ -14738,6 +14738,21 @@ test("default-lucide reads a CommonJS require of three stock feature icons", () 
   assert.deepStrictEqual(rulesFor('const { Zap, Rocket, Shield } = require("some-icons");\n<Zap /><Rocket /><Shield />\n'), []);
 });
 
+test("default-lucide does not take the stroke of a chart or a moving shape for a house style", () => {
+  const lines = (body, imports = "") => scanSource(`import { Zap, Rocket, Shield } from "lucide-react";\n${imports}\nexport const A = () => <div>${body}<Zap /><Rocket /><Shield /></div>;\n`, "Stats.tsx").filter((f) => f.rule === "default-lucide").map((f) => f.line);
+  const charts = 'import { LineChart, Line, Area as Fill, CartesianGrid } from "recharts";';
+  assert.deepStrictEqual(lines('<LineChart data={data}><CartesianGrid strokeWidth={0.5} /><Line dataKey="sales" strokeWidth={2} dot={{ strokeWidth: 3 }} /></LineChart>', charts), [1]);
+  assert.deepStrictEqual(lines('<Fill dataKey="sales" strokeWidth={2} />', charts), [1]);
+  assert.deepStrictEqual(lines('<Svg><Circle r={40} strokeWidth={8} /></Svg>', 'import Svg, { Circle } from "react-native-svg";'), [1]);
+  assert.deepStrictEqual(lines('<LinePath data={data} strokeWidth={1.5} />', 'import { LinePath } from "@visx/shape";'), [1]);
+  assert.deepStrictEqual(lines('<motion.circle r="40" strokeWidth={8} animate={{ pathLength: 1 }} />', 'import { motion } from "motion/react";'), [1]);
+
+  assert.deepStrictEqual(lines('<Line strokeWidth={2} />', 'import { Line } from "./icons";'), []);
+  assert.deepStrictEqual(lines('<Line dataKey="sales" dot={<Zap strokeWidth={1.5} />} />', charts), []);
+  assert.deepStrictEqual(lines('<Line dataKey="sales" strokeWidth={2} /><Icon strokeWidth={1.5} />', charts), []);
+  assert.deepStrictEqual(lines('<motion.div><Icon strokeWidth={1.5} /></motion.div>', charts), []);
+});
+
 test("default-lucide counts Lucide icons named as Iconify strings (issue #653)", () => {
   const lucideLines = (src, file = "Features.vue") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "default-lucide").map((f) => f.line);
   const nuxt = '<script setup>\nconst features = [\n  { icon: "i-lucide-zap", title: "Fast" },\n  { icon: "i-lucide-rocket", title: "Launch" },\n  { icon: "i-lucide-shield-check", title: "Secure" },\n];\n</script>\n';

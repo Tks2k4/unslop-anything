@@ -8679,7 +8679,14 @@ const rules = [
       // kept, since the icons inside it carry their own stroke.
       // The tag reads share SCAN_BUDGET, and the blanked ranges are marked
       // first and applied in one pass, so many tags stay linear (#613).
-      const plainSvg = /<(?:svg|g|path|circle|rect|line|polyline|polygon|ellipse|use|image|text|tspan|textPath|symbol|marker|defs|clipPath|mask|pattern)(?=[\s/>])/;
+      const svgName = /^(?:(?:motion|m)\.)?(?:svg|g|path|circle|rect|line|polyline|polygon|ellipse|use|image|text|tspan|textPath|symbol|marker|defs|clipPath|mask|pattern)$/;
+      const drawn = new Set();
+      for(const m of matches(/\bimport\s+(?:([\w$]+)\s*,\s*)?\{([^{}]*)\}\s*from\s*["'](?:recharts|react-native-svg|@visx\/[\w-]+)["']/, code)) {
+        for(const specifier of [m[1] ?? "", ...m[2].split(",")]) {
+          drawn.add(specifier.trim().split(/\s+/).pop());
+        }
+      }
+
       const dataLucide = new Map();
       const lucideSvgs = new Set();
       const stockLucide = /^(?:zap|rocket|shield|shield-check|trending-up|target|award|layers|cpu)$/;
@@ -8757,9 +8764,9 @@ const rules = [
 
       const budget = { spent: 0 };
       let blanked = null;
-      for (const m of matches(plainSvg, code)) {
+      for (const m of matches(/<([A-Za-z][\w$.]*)(?=[\s/>])/, code)) {
         if (budget.spent > SCAN_BUDGET) break;
-        if (lucideSvgs.has(m.index)) continue;
+        if (lucideSvgs.has(m.index) || !(svgName.test(m[1]) || drawn.has(m[1]))) continue;
         let kept = [];
         const keep = (open, close) => {
           if (/<[A-Za-z]/.test(code.slice(open, close))) kept.push([open, close]);
