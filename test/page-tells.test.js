@@ -246,6 +246,31 @@ test("accent-word flags one colored, italic or highlighted phrase inside a headi
   assert.deepStrictEqual(linesFor("accent-word", '<h4>Ship <span class="text-indigo-600">faster</span></h4>\n', "a.html"), []);
 });
 
+test("accent-word leaves a muted note in a heading alone, such as (optional) or 12 members", () => {
+  for(const [src, file] of [
+    ['<h3>Address <span className="text-sm text-gray-500">(optional)</span></h3>\n', "Form.tsx"],
+    ['<h2 className="text-2xl">Team <span className="ml-2 text-base font-normal text-zinc-500 dark:text-zinc-400">12 members</span></h2>\n', "Team.tsx"],
+    ['<h1 className="text-4xl">Pro <span className="text-lg text-neutral-500">per month</span></h1>\n', "Plan.tsx"],
+    ['<h1 className="text-4xl">Pro <span className="text-gray-500">/month</span></h1>\n', "Plan.tsx"],
+    ['<h2>Address <span class="text-muted">optional</span></h2>\n', "form.html"],
+    ["<h2>Address <em>(optional)</em></h2>\n", "form.html"],
+    ['<Title order={3}>Address <Text span c="dimmed">optional</Text></Title>\n', "Form.tsx"],
+    ['<Heading>Address <Text as="span" color="gray.500" fontSize="sm">optional</Text></Heading>\n', "Form.tsx"],
+    ['<Typography variant="h2">Address <Box component="span" color="text.secondary">optional</Box></Typography>\n', "Form.tsx"],
+  ]) {
+    assert.deepStrictEqual(linesFor("accent-word", src, file), [], src);
+  }
+
+  for(const [src, file] of [
+    ['<h1 className="text-6xl">Build faster. <span className="text-gray-400">Ship sooner.</span></h1>\n', "Hero.tsx"],
+    ['<h1 className="text-6xl">Build <span className="text-lg text-indigo-600">faster</span></h1>\n', "Hero.tsx"],
+    ['<Heading>Build <Text as="span" color="blue.500" fontSize="sm">faster</Text></Heading>\n', "Hero.tsx"],
+    ['<Typography variant="h1">Build <Box component="span" color="secondary.main">faster</Box></Typography>\n', "Hero.tsx"],
+  ]) {
+    assert.deepStrictEqual(linesFor("accent-word", src, file), [1], src);
+  }
+});
+
 test("accent-word leaves the name of an icon in a ligature font alone", () => {
   for(const src of [
     '<h2><i class="material-icons">settings</i> Settings</h2>\n',

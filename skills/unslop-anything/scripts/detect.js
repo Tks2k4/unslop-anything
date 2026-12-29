@@ -13685,6 +13685,10 @@ const rules = [
       // Arbitrary colors: hex, color functions, color: and var(--x), and v4's text-(--x) (issue #1028).
       // The important marker can lead the class too: !text-indigo-600
       const colorClass = /(?:^|[\s"'`{])(?:[\w-]+:)*!?(?:tw-)?(?:text-(?!(?:xs|sm|base|lg|xl|[2-9]xl|left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip|inherit|current|transparent)\b)[a-z]+(?:-\d{2,3})?(?:\/\d+)?|text-(?:\[(?:#[\da-f]{3,8}|color:[^\]\s]+|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\([^\]\s]*\)|var\(--[^\]\s]*\))\]|\((?:color:)?--[\w-]+\))(?:\/\d+)?|bg-[a-z]+-\d{2,3}|italic|underline|font-serif|accent|highlight|brand|primary|colored)(?![\w-])/i;
+      const mutedNote = (look, text) => /^\s*\([^()]*\)\s*$/.test(text)
+        || /(?<![\w-])(?:tw-)?text-(?:muted|dimmed)(?![\w-])|\s(?:c|color)\s*=\s*\{?\s*["'](?:dimmed|text\.(?:secondary|disabled)|fg\.(?:muted|subtle))["']/.test(look)
+        || (/(?<![\w-])(?:tw-)?text-(?:gray|slate|zinc|neutral|stone)-\d|\s(?:c|color)\s*=\s*["']gr[ae]y(?:\.\d+)?["']/.test(look)
+          && (/^\s*[/\d]/.test(text) || /(?<![\w-])(?:tw-)?text-(?:xs|sm|base|lg|xl)(?![\w-])|\s(?:fontSize|size|fz)\s*=/.test(look)));
       // MUI writes the heading level in a prop: <Typography variant="h1"> is the page's h1
       // (issue #1365), and body1 or h4 to h6 are not this heading.
       // Mantine's <Title> is an h1 unless its order names 4 to 6 (issue #1414).
@@ -13728,7 +13732,7 @@ const rules = [
           const attrs = inner.slice(t.index + 5, end);
           // Mantine writes it <Text span c="blue"> (issue #1414)
           const asSpan = ownTagAttribute(attrs, /\sas\s*=\s*(?:"span"|'span'|\{\s*(["'`])span\1\s*\})|\sspan(?=\s|\/|$|\s*=\s*\{\s*true\s*\})/);
-          if (asSpan && ownTagAttribute(attrs, /\s(?:color|c)\s*=/)) {
+          if (asSpan && ownTagAttribute(attrs, /\s(?:color|c)\s*=/) && !mutedNote(attrs, text)) {
             accents.push(Object.assign([inner.slice(t.index, close + 7), "Text", attrs, text], { index: t.index }));
           }
         }
@@ -13743,7 +13747,7 @@ const rules = [
           if (/[<>{}]/.test(text) || !/\p{L}{2}/u.test(text) || text.trim().split(/\s+/).length > 6) continue;
           const attrs = inner.slice(t.index + name.length + 1, end);
           const asSpan = ownTagAttribute(attrs, /\scomponent\s*=\s*(?:"span"|'span'|\{\s*(["'`])span\1\s*\})/);
-          if (asSpan && (ownTagAttribute(attrs, /\s(?:color|c)\s*=/) || ownTagAttribute(attrs, /\ssx\s*=\s*\{\s*\{[^{}]*(?<![\w-])color\s*:/))) {
+          if (asSpan && (ownTagAttribute(attrs, /\s(?:color|c)\s*=/) || ownTagAttribute(attrs, /\ssx\s*=\s*\{\s*\{[^{}]*(?<![\w-])color\s*:/)) && !mutedNote(attrs, text)) {
             accents.push(Object.assign([inner.slice(t.index, endTag + name.length + 3), name, attrs, text], { index: t.index }));
           }
         }
@@ -13780,6 +13784,10 @@ const rules = [
               .join(" ");
           }
           const classText = moduleClass ? `${staticClass} ${moduleClass[1] ?? moduleClass[2]}` : staticClass;
+          if(mutedNote(classText, text)) {
+            continue;
+          }
+
           const styled = /(?<![\w-])style\s*=\s*(?:["'][^"']*\bcolor\s*:|\{\s*\{[^}]*(?<![\w$.-])(["']?)color\1\s*:)/i.test(attrs);
           if (lower === "em" || lower === "i" || lower === "mark" || lower === "u" || styled || colorClass.test(` ${classText}`)) accents.push(c);
         }
