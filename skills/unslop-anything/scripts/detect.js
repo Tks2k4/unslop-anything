@@ -5879,6 +5879,9 @@ const rules = [
 
       const hits = [];
       let spent = 0;
+      const sheets = stylesheets(code, stack);
+      const props = code.includes("var(") ? cssCustomProperties(sheets.map((sheet) => sheet.text).join("\n")) : new Map();
+      const isSlop = (stops) => [...hexColors(stops, stack), ...cssFunctionColors(stops), ...flutterColors(stops), ...swiftRgbColors(stops), ...composeColors(stops)].some(isSlopHue) || SLOP_COLOR_NAME.test(stops);
       // .angularGradient and .conicGradient are the SwiftUI shape style forms (#718).
       // CAGradientLayer is UIKit's gradient; its colors come from layer.colors (issue #468).
       for (const m of matches(/(?<!<\/)(?:LinearGradient|linearGradient|RadialGradient|radialGradient|SweepGradient|AngularGradient|angularGradient|ConicGradient|conicGradient|EllipticalGradient|ellipticalGradient|MeshGradient|Brush\.(?:linear|radial|horizontal|vertical|sweep)Gradient|linear-gradient|radial-gradient|conic-gradient|GradientDrawable|CAGradientLayer|<gradient\b)/, code)) {
@@ -5898,8 +5901,26 @@ const rules = [
         const stops = gradientScope(code, m.index, m[0]);
         spent += stops.length;
         if (spent > SCAN_BUDGET) break;
-        if ([...hexColors(stops, stack), ...cssFunctionColors(stops), ...flutterColors(stops), ...swiftRgbColors(stops), ...composeColors(stops)].some(isSlopHue) || SLOP_COLOR_NAME.test(stops)) hits.push(m.index);
+        if (isSlop(stops) || (props.size && stops.includes("var(") && isSlop(resolveCssVars(stops, props)))) hits.push(m.index);
       }
+      if([...props.values()].some((value) => /gradient\(/i.test(value))) {
+        const slopProps = new Map();
+        const holdsSlop = (name) => {
+          if(!slopProps.has(name)) {
+            const value = resolveCssVars(`var(--${name})`, props);
+            slopProps.set(name, /gradient\(/i.test(value) && isSlop(value));
+          }
+
+          return slopProps.get(name);
+        };
+
+        for(const m of matches(/(?<![\w-])(?:background|border-image)(?:-image|-source)?\s*:([^;{}<>]*)/i, code)) {
+          if([...m[1].matchAll(/var\(\s*--([\w-]+)/g)].some((ref) => holdsSlop(ref[1]))) {
+            hits.push(m.index);
+          }
+        }
+      }
+
       // SwiftUI's shortest gradient (iOS 16+) is a color's .gradient property:
       // .fill(Color.purple.gradient) or .background(.indigo.gradient) (#559).
       // The color must be a whole slop name, so .blue.gradient,
@@ -5946,7 +5967,7 @@ const rules = [
 
       // The same classes in a stylesheet's @apply, or in a <style> block (issue #707).
       // Only CSS is read (markup text and attributes are not), and only one declaration: up to ; or } or the line end.
-      for (const sheet of stylesheets(code, stack)) {
+      for (const sheet of sheets) {
         for (const m of matches(/@apply\b[^;}]*/, sheet.text)) {
           if (/(?<![\w-])-?(?:tw-)?bg-(?:gradient-to-|linear-|(?:radial|conic)(?=[-/!\s]|$))/.test(m[0]) && tailwindSlopStops(m[0], stack)) hits.push(sheet.offset + m.index);
         }

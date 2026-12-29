@@ -70,6 +70,20 @@ test("slop-gradient ignores a custom property named for a background (issue #188
   assert.deepStrictEqual(linesFor("slop-gradient", 'const g = "linear-gradient(90deg,#8b5cf6,#6366f1)";', "a.tsx"), [1]);
 });
 
+test("slop-gradient follows a custom property to the gradient or the stop it holds", () => {
+  const lines = (src, file = "a.css") => linesFor("slop-gradient", src, file);
+  const root = ":root { --primary: 262 83% 58%; --accent: #ec4899; --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), var(--accent)); }\n";
+  assert.deepStrictEqual(lines(root + ".btn { background: var(--gradient-primary); }\n"), [2]);
+  assert.deepStrictEqual(lines(root + ".hero {\n  background-image: var(--gradient-primary), url(noise.png);\n}\n"), [3]);
+  assert.deepStrictEqual(lines(root + ".hero { background: linear-gradient(90deg, hsl(var(--primary)), white); }\n"), [2]);
+  assert.deepStrictEqual(lines("<style>\n:root { --hero: linear-gradient(90deg, #8b5cf6, #ec4899); }\n</style>\n<div style=\"background: var(--hero)\"></div>\n", "a.html"), [4]);
+  assert.deepStrictEqual(lines(":root { --brand-fade: var(--hero); --hero: linear-gradient(90deg, #8b5cf6, #ec4899); }\n.a { border-image: var(--brand-fade) 1; }\n"), [2]);
+  assert.deepStrictEqual(lines(root), []);
+  assert.deepStrictEqual(lines(":root { --primary: 215 85% 45%; --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), #0ea5e9); }\n.btn { background: var(--gradient-primary); }\n"), []);
+  assert.deepStrictEqual(lines(":root { --primary: #7c3aed; }\n.btn { background: var(--primary); }\n"), []);
+  assert.deepStrictEqual(lines(root + ".btn { background: var(--gradient-hero); color: var(--gradient-primary); }\n"), []);
+});
+
 test("status-dot in CSS reports the width line and honours an ignore comment", () => {
   const css = ".dot {\n  color: red;\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n}\n";
   assert.deepStrictEqual(linesFor("status-dot", css, "a.css"), [3]);
