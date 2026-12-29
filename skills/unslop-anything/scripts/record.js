@@ -1356,6 +1356,9 @@ function extract(text, file) {
   // and Formik's object form names it too: getFieldProps({ name: "terms", type: "checkbox" }). The string must be the
   // whole name, so a computed path ("users." + i) records nothing.
   each(/\b(?:getInputProps\s*\(|getFieldProps\s*\(\s*(?:\{\s*name\s*:\s*)?)\s*["'`]([^"'`]+)["'`](?=\s*[,)}])/, (m) => add("field", m[1], m.index));
+  // Conform spreads {...getInputProps(fields.email, { type: "email" })}, SvelteKit's remote form {...createPost.fields.title.as("text")}
+  each(/\b(?:get(?:Input|Textarea|Select|Fieldset|Collection)Props\s*\(\s*(?:\w+\.)*?fields\.([A-Za-z_$][\w$.]*)(?=\s*[,)])|name\s*=\s*\{\s*(?:\w+\.)*?fields\.([A-Za-z_$][\w$.]*)\.name\s*\})/, (m) => add("field", m[1] ?? m[2], m.index));
+  each(/\{\s*\.\.\.\s*(?:\w+\.)+?fields\.([A-Za-z_$][\w$.]*)\.as\s*\(/, (m) => add("field", m[1], m.index));
   // Laravel wraps its fields in components: <x-text-input name="email" />, <x-forms.select name="size">
   if(/\.blade\.php$/i.test(file)) {
     let unclosed = false;

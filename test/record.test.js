@@ -2412,6 +2412,22 @@ test("record reads the name of any field component and of a submit button", () =
   assert.deepStrictEqual(values(`<x-text-input name="email" /><flux:input name="phone" :label="__('Phone')" /><flux:icon name="bolt" />`, "form.blade.php"), ["field email", "field phone"]);
 });
 
+test("record reads the fields Conform and SvelteKit's remote forms spread", () => {
+  assert.deepStrictEqual(values(`<form {...getFormProps(form)}>
+  <input {...getInputProps(fields.email, { type: "email" })} />
+  <textarea {...getTextareaProps(fields.address.street)} />
+  <select {...getSelectProps(fields.size)} />
+  <input name={fields.phone.name} />
+  <Custom {...getInputProps(field)} />
+  <p id={fields.email.errorId}>{fields.email.errors}</p>
+</form>`, "Signup.tsx"), ["field address.street", "field email", "field phone", "field size"]);
+  assert.deepStrictEqual(values(`<form {...createPost}>
+  <input {...createPost.fields.title.as('text')} />
+  <select {...survey.fields.info.size.as("select")}></select>
+  {#each createPost.fields.title.issues() as issue}<p>{issue.message}</p>{/each}
+</form>`, "+page.svelte"), ["field info.size", "field title"]);
+});
+
 test("record reads the fields form libraries name: Controller, FormField, Field and Form.Item", () => {
   const fields = (src, file = "Signup.tsx") => extract(src, file).filter((i) => i.kind === "field").map((i) => i.value);
   for(const src of [
