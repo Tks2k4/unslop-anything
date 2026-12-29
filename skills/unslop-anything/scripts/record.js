@@ -932,6 +932,9 @@ function extract(text, file) {
   each(/<object\s(?:[^<>"'{}]|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])data\s*=\s*(?:(["'])([^"'\s<>{}]+)\1|\{\s*(["'])([^"'\s{}]+)\3\s*\})/, (m) => add("link", m[2] ?? m[4], m.index));
   // <frame src="/login"> loads that page. A bound or concatenated src is not known.
   each(/<frame\s(?:[^<>"'{}]|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src\s*=\s*(?:(["'])([^"'\s<>{}]+)\1|\{\s*(["'])([^"'\s{}]+)\3\s*\})/, (m) => add("link", m[2] ?? m[4], m.index));
+  // Unpoly names a destination with up-href="/about".
+  // The string must be the whole URL, so a bound or concatenated value is not known.
+  each(/(?<![\w:.-])up-href\s*=\s*(?:(["'`])([^"'`\s{}]+)\1|\{\s*(["'`])([^"'`\s{}]+)\3(?!\s*[+.]))/, (m) => add("link", m[2] ?? m[4], m.index));
   // <turbo-frame src="/orders"> and <%= turbo_frame_tag "orders", src: orders_path %> load a page; a link names the frame it fills
   if(stack === "web") {
     each(/<turbo-frame\s(?:[^<>"']|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src\s*=\s*(["'])([^"'\s<>{}]+)\1/, (m) => add("link", m[2], m.index));
@@ -989,6 +992,69 @@ function extract(text, file) {
   // A member call (res.redirect) is Express and stays out, and the path must be
   // the whole argument, so "/account/" + id records nothing.
   each(/(?<![\w$.]|\.\s+)Response\s*\.\s*redirect\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  // Ionic NavController.navigateRoot("/home") is a page change.
+  // The string must be the whole URL, so "/users/" + id records nothing.
+  each(/(?<![\w$])navigateRoot\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  // Unpoly moves the page with up.visit("/about").
+  // The string must be the whole URL, so "/users/" + id records nothing, and
+  // another object's visit is not Unpoly's.
+  each(/(?<![\w$.]|\.\s+)up\s*\.\s*visit\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  // jQuery Mobile changes the page with $.mobile.changePage("/login").
+  // The string must be the whole URL, so "/users/" + id records nothing.
+  each(/(?<![\w$.]|\.\s+)\$\s*\.\s*mobile\s*\.\s*changePage\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  // wouter navigates with setLocation("/about").
+  // The string must be the whole URL, so "/users/" + id records nothing,
+  // and another object's setLocation is not wouter's.
+  each(/(?<![\w$.]|\.\s+)setLocation\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  // Unpoly loads a page with up.render({ url: "/about" }).
+  // The string must be the whole URL, so "/users/" + id records nothing,
+  // and another object's render is not Unpoly's.
+  each(/(?<![\w$.]|\.\s+)up\s*\.\s*render\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
+  // Next.js pages router navigates with useRouter().push("/about").
+  // The string must be the whole URL, so "/users/" + id records nothing.
+  each(/(?<![\w$.]|\.\s+)useRouter\s*\(\s*\)\s*\.\s*(?:push|replace)\s*\(\s*\[?\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  // Meteor's FlowRouter.go("/about") changes the page.
+  // The string must be the whole URL, so "/users/" + id records nothing,
+  // and another object's go is not FlowRouter's.
+  each(/(?<![\w$.]|\.\s+)FlowRouter\s*\.\s*go\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  // Unpoly opens a layer with up.layer.open({ url: "/about" }).
+  // The string must be the whole URL, so "/users/" + id records nothing,
+  // and another object's layer.open is not Unpoly's.
+  each(/(?<![\w$.]|\.\s+)up\s*\.\s*layer\s*\.\s*open\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
+  // React Router navigates with useNavigate()("/about").
+  // The string must be the whole URL, so "/users/" + id records nothing.
+  each(/(?<![\w$.]|\.\s+)useNavigate\s*\(\s*\)\s*\(\s*\[?\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  // Highway.js redirects with highway.redirect("/about").
+  // The string must be the whole URL, so "/users/" + id records nothing,
+  // and another object's redirect is not Highway's.
+  each(/(?<![\w$.]|\.\s+)highway\s*\.\s*redirect\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  // Unpoly replaces a target with up.replace(".main", "/about").
+  // The string must be the whole URL, so "/users/" + id records nothing,
+  // and another object's replace is not Unpoly's.
+  each(/(?<![\w$.]|\.\s+)up\s*\.\s*replace\s*\(\s*["'`][^"'`]+["'`]\s*,\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  // jquery-smooth-state loads a page with smoothState.load("/about").
+  // The string must be the whole URL, so "/users/" + id records nothing,
+  // and another object's load is not smooth-state's.
+  each(/(?<![\w$.]|\.\s+)smoothState\s*\.\s*load\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  // React Router v2/v3 navigates with browserHistory.push("/about").
+  // The string must be the whole URL, so "/users/" + id records nothing,
+  // and another object's push is not browserHistory's.
+  each(/(?<![\w$.]|\.\s+)browserHistory\s*\.\s*(?:push|replace)\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  // React Router v2/v3 navigates with hashHistory.push("/about").
+  // The string must be the whole URL, so "/users/" + id records nothing,
+  // and another object's push is not hashHistory's.
+  each(/(?<![\w$.]|\.\s+)hashHistory\s*\.\s*(?:push|replace)\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  // page.js redirects with page.redirect("/about").
+  // The string must be the whole URL, so "/users/" + id records nothing,
+  // and another object's redirect (res.redirect) is not page.js.
+  each(/(?<![\w$.]|\.\s+)page\s*\.\s*redirect\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  // React Router v2/v3 navigates with memoryHistory.push("/about").
+  // The string must be the whole URL, so "/users/" + id records nothing,
+  // and another object's push is not memoryHistory's.
+  each(/(?<![\w$.]|\.\s+)memoryHistory\s*\.\s*(?:push|replace)\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  // history package navigates with createBrowserHistory().push("/about").
+  // The string must be the whole URL, so "/users/" + id records nothing.
+  each(/(?<![\w$.]|\.\s+)createBrowserHistory\s*\(\s*\)\s*\.\s*(?:push|replace)\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   each(/(?<![\w$.]|\.\s+)(?:navigate|redirect)\s*\(\s*\{\s*(?:to|pathname)\s*:\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   // React Navigation also takes StackActions.push("Order"), navigation.popTo("Cart") and <Link screen="Help">
   if(stack === "js") {
