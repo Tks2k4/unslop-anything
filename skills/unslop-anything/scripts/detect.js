@@ -10452,6 +10452,16 @@ const rules = [
       const keepsOwnRing = (classes) => classes.split(/[\s"'`]+/)
         .filter((name) => /(?<![\w/-])(?:tw-)?outline-(?:none|hidden|0)(?![\w./-])/.test(name))
         .every((name) => pointerVariant.test(name) || partVariant.test(name));
+      const scriptFocusedTag = (tag) =>
+        /^<(?:motion\.)?(?:main|div|section|article|aside|header|footer|nav|form|fieldset|figure|ul|ol|dl|p|span|h[1-6]|dialog)(?![\w.:-])/.test(tag) &&
+        /(?<![\w-])(?:(?::|v-bind:)?tabindex|\[(?:attr\.)?tabindex\])\s*=\s*(?:\{\s*)?["']?\s*-1\b/i.test(tag) &&
+        !/(?:(?<![\w-])role\s*=\s*\{|(?::|v-bind:|\[attr\.)role\b|(?<![\w-])role\s*=\s*["'](?:button|checkbox|combobox|gridcell|link|menuitem\w*|option|radio|row|searchbox|slider|spinbutton|switch|tab|textbox|treeitem)["'])/.test(tag) &&
+        !/(?:\bon:?click|@click(?!\.stop\b)|x-on:click|\(click\))\s*=/i.test(tag);
+      const scriptFocused = (selector) => {
+        const subject = /[^\s>+~]*$/.exec(selector.trim())[0];
+        return /^(?:html|body|main|article|section|h[1-6]|p|form|dialog)(?![\w-])(?!.*tabindex=["']?0)/i.test(subject) ||
+          /^[^:]*\.(?![\w-]*(?:close|open|show|btn|button|trigger|toggle|link))[\w-]*(?:dialog|modal|offcanvas)(?:[-_]*(?:content|panel|container|wrapper|body|box|inner|window))?(?![\w-])/i.test(subject);
+      };
       const pointerState = (selector) => /:(?:hover|active)(?![\w-])/.test(selector.replace(/:(?:not|is|where)\([^()]*\)/g, ""));
       // The last `<` before the match, walked forward as the matches ascend, and the tag it opens. A long call
       // or tag holding many matched strings is read once, not once per string (#738).
@@ -10494,7 +10504,7 @@ const rules = [
             kept = keepsFocusStyle(code.slice(Math.max(0, m.index - 400), m.index + m[0].length + 400));
           }
         }
-        if (!kept && !keepsOwnRing(m[0])) hits.push(m.index);
+        if (!kept && !keepsOwnRing(m[0]) && !scriptFocusedTag(ownerTag(code, m.index, true) ?? "")) hits.push(m.index);
       }
       const removals = [];
       // `0\b` alone also matches the 0 of a decimal width (`outline: 0.125rem solid`,
@@ -10612,7 +10622,7 @@ const rules = [
       for (const at of removals) {
         const block = blockAt(at);
         const rule = block?.rule;
-        if(rule?.parts.every((s) => unfocusable(s) || pointerState(s) || s.includes(".recharts-")) || (rule && nested && fileHasFocusVisible)) {
+        if(rule?.parts.every((s) => unfocusable(s) || scriptFocused(s) || pointerState(s) || s.includes(".recharts-")) || (rule && nested && fileHasFocusVisible)) {
           continue;
         }
 
@@ -10626,7 +10636,7 @@ const rules = [
           }
 
           const tag = ownerTag(code, at, true);
-          if(tag && /^<img(?![\w.:-])/i.test(tag) && !/tabindex|contenteditable|\{\s*\.\.\./i.test(tag)) {
+          if(tag && (scriptFocusedTag(tag) || (/^<img(?![\w.:-])/i.test(tag) && !/tabindex|contenteditable|\{\s*\.\.\./i.test(tag)))) {
             continue;
           }
 

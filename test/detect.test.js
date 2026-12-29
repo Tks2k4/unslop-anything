@@ -6145,6 +6145,43 @@ test("focus-removed reads data, has and arbitrary Tailwind variants as focus sty
   }
 });
 
+test("focus-removed leaves an element that only a script can focus alone", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  for(const [src, file] of [
+    ['<main id="main" tabindex="-1" class="focus:outline-none"><slot /></main>\n', "Layout.astro"],
+    ['<main id="main" tabIndex={-1} className={cn("p-8 outline-none", className)}>{children}</main>\n', "Layout.tsx"],
+    ['<h1 ref={title} tabIndex={-1} style={{ outline: "none" }}>Billing</h1>\n', "Billing.tsx"],
+    ['<section [attr.tabindex]="-1" class="outline-none"><ng-content /></section>\n', "page.html"],
+    ['<div role="dialog" tabindex="-1" class="outline-none" @click.stop><slot /></div>\n', "Dialog.vue"],
+    // Blazor's template: FocusOnNavigate moves focus to the heading
+    ["h1:focus {\n  outline: none;\n}\n", "app.css"],
+    ["main[tabindex=\"-1\"]:focus { outline: none; }\n", "app.css"],
+    // Bootstrap's own rules
+    [".modal { outline: 0; }\n.modal-content { outline: 0; }\n.offcanvas { outline: 0; }\n", "modal.css"],
+    [".AlertDialogContent:focus { outline: none; }\n", "dialog.css"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  // the Tab key or the arrow keys still reach these
+  for(const [src, file] of [
+    ['<div tabindex="0" class="outline-none"></div>\n', "Panel.vue"],
+    ['<div role="menuitem" tabindex="-1" class="outline-none">Copy</div>\n', "Menu.vue"],
+    ['<div role={role} tabIndex={-1} className="outline-none">Copy</div>\n', "Menu.tsx"],
+    ['<div tabIndex={-1} onClick={pick} className="outline-none">Copy</div>\n', "Menu.tsx"],
+    ['<div tabIndex={active ? 0 : -1} className="outline-none">Copy</div>\n', "Menu.tsx"],
+    ['<button tabindex="-1" class="outline-none">Copy</button>\n', "Menu.vue"],
+    ['<MenuItem tabIndex={-1} className="outline-none">Copy</MenuItem>\n', "Menu.tsx"],
+    ['[tabindex="-1"]:focus { outline: none; }\n', "app.css"],
+    ['section[tabindex="0"]:focus { outline: none; }\n', "app.css"],
+    ["main a:focus { outline: none; }\n", "app.css"],
+    [".modal-close { outline: 0; }\n", "modal.css"],
+    [".open-modal:focus { outline: 0; }\n", "modal.css"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [1], src);
+  }
+});
+
 test("focus-removed treats focus:border-none as a removal, like focus:border-0 (issue #1104)", () => {
   const lines = (src, file = "Search.tsx") => scanSource(src, file).filter((f) => f.rule === "focus-removed").map((f) => f.line);
   const inputs = [
