@@ -6584,8 +6584,17 @@ const rules = [
         }
       }
       if (stack === "js") {
-        const key = /(?<![\w$-])["']?(?:themeColor|theme_color|primary|accent|brand|main)["']?\s*:\s*["'`]([^"'`\n]{3,40})["'`]/;
-        const found = [...matches(key, sheets[0].text)].find((m) => accent(m[1]));
+        const tailwindPalette = /tailwind\.config\.[cm]?[jt]s$/i.test(file || "") || code.includes("tailwindcss/colors");
+        const accentValue = (value) => (/^["'`]/.test(value) ? accent(value.slice(1, -1)) : tailwindPalette && /^(?:[\w$]+\.)?colors\.(?:indigo|violet|purple)(?:\[\s*["']?[5-7]00["']?\s*\])?$/.test(value));
+        const value = String.raw`["'\x60][^"'\x60\n]{3,40}["'\x60]|(?:[\w$]+\.)?colors\.\w+(?:\[[^\]\n]{1,8}\])?`;
+        const accentScale = (body) => {
+          const shades = [...body.matchAll(new RegExp(String.raw`(?<![\w$-])["']?(DEFAULT|[5-7]00)["']?\s*:\s*(${value})`, "g"))];
+          const main = shades.filter((m) => m[1] === "DEFAULT");
+
+          return (main.length ? main : shades).some((m) => accentValue(m[2]));
+        };
+        const key = new RegExp(String.raw`(?<![\w$-])["']?(?:themeColor|theme_color|primary|accent|brand|main)["']?\s*:\s*(?:(${value})|(?=\{([^{}]{0,1500})\}))`);
+        const found = [...matches(key, sheets[0].text)].find((m) => (m[1] ? accentValue(m[1]) : accentScale(m[2])));
         if (found) hits.push(found.index);
       }
       // Tailwind on a button or link: bg-indigo-600, bg-violet-500, bg-[#4f46e5].

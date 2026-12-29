@@ -1892,6 +1892,26 @@ test("default-accent reads an accent token written as RGB channels", () => {
   assert.deepStrictEqual(linesFor("default-accent", ":root { --accent: 99 102; --primary: 99 102 241 12; --main: 990 102 241; }\n", "app.css"), []);
 });
 
+test("default-accent reads the accent a Tailwind config names", () => {
+  const config = (colors) => `module.exports = {\n  theme: { extend: { colors: {\n    ${colors}\n  } } },\n};\n`;
+  const lines = (colors) => linesFor("default-accent", config(colors), "tailwind.config.js");
+  assert.deepStrictEqual(lines('primary: { DEFAULT: "#6366f1", dark: "#4f46e5" },'), [3]);
+  assert.deepStrictEqual(lines("brand: {\n      50: '#eef2ff',\n      500: '#6366f1',\n      900: '#312e81',\n    },"), [3]);
+  assert.deepStrictEqual(lines("primary: colors.indigo,"), [3]);
+  assert.deepStrictEqual(lines("accent: colors.violet[600],"), [3]);
+  assert.deepStrictEqual(lines("primary: { DEFAULT: colors.indigo[500], foreground: colors.white },"), [3]);
+  assert.deepStrictEqual(lines('brand: {\n      primary: "#6366f1",\n      secondary: "#a855f7",\n    },'), [4]);
+  for(const colors of [
+    "primary: colors.blue,", "secondary: colors.indigo,", "accent: colors.indigo[100],",
+    'primary: { DEFAULT: "#0f766e", hover: "#4f46e5" },',
+    'primary: { 50: "#eff6ff", 500: "#3b82f6" }, chart: { 500: "#6366f1" },',
+    'primary: { DEFAULT: "hsl(var(--primary))" },',
+  ]) {
+    assert.deepStrictEqual(lines(colors), [], colors);
+  }
+  assert.deepStrictEqual(linesFor("default-accent", "const colors = { purple: \"#4a044e\" };\nexport const theme = { primary: colors.purple };\n", "theme.ts"), []);
+});
+
 test("default-accent reads a button class list longer than 300 characters", () => {
   const classes = "cursor-pointer text-white disabled:opacity-80 disabled:cursor-not-allowed h-[52px] px-[20px] items-center justify-center bg-[#612BD3] flex rounded-[10px] mobile:h-[44px] mobile:rounded-[8px] mobile:font-[600] mobile:disabled:opacity-100 mobile:disabled:bg-btnSimple mobile:disabled:text-textItemBlur";
   const src = (list) => `<button\n  onClick={addMedia}\n  className="${list}"\n>\n  Add\n</button>\n`;
