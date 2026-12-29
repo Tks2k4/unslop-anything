@@ -10761,6 +10761,21 @@ test("clickable-div reads a styled div under its own name", () => {
   assert.deepStrictEqual(rulesFor(use), []);
 });
 
+test("clickable-div trusts the props that bring their own role and keys", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  assert.deepStrictEqual(rulesFor("<li {...getItemProps({ item, index })} onClick={go}>Inbox</li>\n"), []);
+  assert.deepStrictEqual(rulesFor("<div {...getRootProps()} onClick={go}>Drop a file</div>\n"), []);
+  assert.deepStrictEqual(rulesFor("<div {...api.getTriggerProps()} onClick={go}>Inbox</div>\n"), []);
+  assert.deepStrictEqual(rulesFor('import { useSortable } from "@dnd-kit/sortable";\n<div {...attributes} {...listeners} onClick={go}>Inbox</div>\n'), []);
+  assert.deepStrictEqual(rulesFor('import { useButton } from "react-aria";\n<div {...buttonProps} onClick={go}>Inbox</div>\n'), []);
+  assert.deepStrictEqual(rulesFor("<tr {...row.getRowProps()} onClick={go}><td>Inbox</td></tr>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<div {...attributes} onClick={go}>Inbox</div>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<div {...rest} onClick={go}>Inbox</div>\n"), ["clickable-div"]);
+});
+
 test("clickable-div flags click handlers on dl, dt, dd, ul and ol (issue #849)", () => {
   const linesFor = (src, file = "a.tsx") =>
     scanSource(src, file)

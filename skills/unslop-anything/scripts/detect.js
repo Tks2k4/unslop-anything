@@ -10116,6 +10116,9 @@ const rules = [
       const flowbite = /["']flowbite-react\b/.test(code);
       const semantic = /["']semantic-ui-react["']/.test(code);
       const drawn = componentsOf(code);
+      const keyed = [/\{\s*\.\.\.\s*(?:[\w$]+\s*\??\.\s*)*get(?!(?:Row|Cell|Header|Footer|Table|SortBy|ToggleRow|ToggleAll|ToggleGroupBy|ToggleHidden)\w*Props)\w*Props\s*\(/];
+      if (/["']@dnd-kit\//.test(code)) keyed.push(/\{\s*\.\.\.\s*(?:[\w$]+\s*\.\s*)*attributes\s*\}/);
+      if (/["'](?:react-aria|@react-aria\/[\w-]+)["']/.test(code)) keyed.push(/\{\s*\.\.\.\s*(?:[\w$]+\s*\.\s*)*(?:button|press|link|option|menuItem|tab|trigger|checkbox|toggleButton)Props\s*\}/);
       const svelte = /\.svelte$/i.test(file || "");
       const action = /\s(?:on[cC]lick|@click|v-on:click|on:click|\(click\))\s*=\s*["'{]\s*(?:\(\w*\)\s*=>\s*)?([\w$.]+)/;
       let buttonActions = null;
@@ -10183,6 +10186,7 @@ const rules = [
         if (flowbite && /^<ListGroupItem\b/.test(tag)) continue;
         if (!semantic && /^<Menu\.Item\b/.test(tag)) continue;
         if (isControl(drawn.get(m[0].slice(1)) ?? "")) continue;
+        if (keyed.some((spread) => spread.test(tag))) continue;
         if (/(?:^|[\s{:[])(?:attr\.)?content[eE]ditable(?=[\s=\]\/>])/.test(top) && !/(?<![\w-])content[eE]ditable\]?\s*=\s*(?:\{\s*)?["']?false/.test(tag)) continue;
         // Element Plus gives the items of a horizontal menu focus and keys itself.
         if (/^<(?:ElMenuItem|el-menu-item)\b/.test(tag)) {
