@@ -4542,6 +4542,7 @@ function isBackgroundSafeArea(code, index, wrapped) {
       let dot = start;
       while (dot >= 0 && /\s/.test(code[dot])) dot--;
       if (dot >= 0 && code[dot] === ".") {
+        if (name === "allowsHitTesting" && /^\(\s*false\s*\)$/.test(code.slice(open, i + 1))) return true;
         i = dot - 1;
         continue;
       }
@@ -8210,6 +8211,7 @@ const rules = [
       const safeAreaRe = new RegExp(`\\.ignoresSafeArea\\(\\s*(?:\\.(?:all|container)\\s*)?(?:,?\\s*edges:\\s*${fullEdges}\\s*)?\\)|\\.edgesIgnoringSafeArea\\(\\s*${fullEdges}\\s*\\)`);
       for (const m of matches(safeAreaRe, code)) {
         if (isBackgroundSafeArea(code, m.index, wrapped)) continue;
+        if (swiftModifierChain(code.slice(m.index, m.index + 4000), 0).mods.some((mod) => mod.name === "allowsHitTesting" && /^\(\s*false\s*\)$/.test(mod.arg))) continue;
         hits.push(m.index);
       }
       // UIKit's twin: a scroll view that drops automatic content insets starts its content

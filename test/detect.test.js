@@ -257,6 +257,22 @@ test("safe-area-off leaves a wrapped UIKit screen alone, which keeps its own saf
   assert.deepStrictEqual(lines("ActivityView(activity: run)\n  .ignoresSafeArea()\n"), [2]);
 });
 
+test("safe-area-off leaves an overlay that takes no touches alone", () => {
+  const lines = (src) =>
+    scanSource(src, "Celebration.swift", { kind: "mobile" }).filter((f) => f.rule === "safe-area-off").map((f) => f.line);
+
+  for (const src of [
+    "ConfettiView()\n  .ignoresSafeArea()\n  .allowsHitTesting(false)\n",
+    "SnowLayer(flakes: 40)\n  .allowsHitTesting(false)\n  .ignoresSafeArea()\n",
+    "GeometryReader { proxy in\n  Vignette(size: proxy.size)\n}\n.ignoresSafeArea()\n.opacity(0.4)\n.blendMode(.multiply)\n.allowsHitTesting(false)\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+
+  assert.deepStrictEqual(lines("SettingsForm()\n  .ignoresSafeArea()\n  .allowsHitTesting(!isSaving)\n"), [2]);
+  assert.deepStrictEqual(lines("SettingsForm()\n  .ignoresSafeArea()\nConfettiView()\n  .allowsHitTesting(false)\n"), [2]);
+});
+
 test("safe-area-off reads a background view named with a capital B (issue #1142)", () => {
   const lines = (receiver) => scanSource(`ZStack {\n  ${receiver}\n    .ignoresSafeArea()\n  Content()\n}\n`, "Home.swift", { kind: "mobile" })
     .filter((f) => f.rule === "safe-area-off").map((f) => f.line);
