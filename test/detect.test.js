@@ -16943,6 +16943,30 @@ test("decorative-blob flags gradient blobs with arbitrary color stops like from-
   }
 });
 
+test("decorative-blob reads a wrapper that blurs a clipped or round colored child", () => {
+  const lines = (src, file = "Hero.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "decorative-blob").map((f) => f.line);
+  const wrap = (child, blur = "blur-3xl") => `<section>\n  <div className="absolute inset-x-0 -top-40 -z-10 overflow-hidden ${blur}" aria-hidden="true">\n    ${child}\n  </div>\n</section>\n`;
+  const shape = 'style={{ clipPath: "polygon(10% 40%, 90% 20%, 70% 90%)" }}';
+  for(const [src, file] of [
+    [wrap(`<div className="mx-auto h-96 w-240 bg-linear-to-tr from-pink-400 to-indigo-500 opacity-30" ${shape} />`)],
+    [wrap('<div className="h-96 bg-linear-to-tr from-pink-400 to-indigo-500 [clip-path:polygon(10%_40%,90%_20%,70%_90%)]" />')],
+    [wrap('<div className="size-96 rounded-full bg-purple-500/30" />')],
+    [wrap('<div class="h-96 bg-gradient-to-tr from-pink-400 to-indigo-500" style="clip-path: polygon(10% 40%, 90% 20%, 70% 90%)"></div>').replace("className", "class"), "index.html"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [2], src);
+  }
+
+  for(const src of [
+    wrap('<img className="size-96 rounded-full" src={cover} />'),
+    wrap(`<div className="h-96 bg-linear-to-tr from-gray-200 to-gray-300" ${shape} />`),
+    wrap('<div className="h-96 bg-linear-to-tr from-pink-400 to-indigo-500" />'),
+    wrap(`<div className="h-96 bg-linear-to-tr from-pink-400 to-indigo-500" ${shape} />`, "blur-sm"),
+    '<div className="absolute inset-0 blur-3xl" />\n<div className="size-10 rounded-full bg-purple-500" />\n',
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+});
+
 test("decorative-blob flags plain CSS blobs in stylesheets and style blocks (issue #574)", () => {
   const blob = (src, file) =>
     scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "decorative-blob").map((f) => f.rule);

@@ -3671,6 +3671,23 @@ function sameElement(code, first, second) {
   return tag !== null && second - first < tag.length && tag === ownerTag(code, first, true);
 }
 
+function firstChildTag(code, index) {
+  const tag = ownerTag(code, index, true);
+  if(!tag || tag.endsWith("/>")) {
+    return "";
+  }
+
+  const from = code.lastIndexOf(tag, index) + tag.length;
+  const open = /^\s*(?=<[A-Za-z])/.exec(code.slice(from, from + 200));
+  if(!open) {
+    return "";
+  }
+
+  const near = code.slice(from + open[0].length, from + open[0].length + 2000);
+
+  return near.slice(0, walkTag(near, 1) + 1);
+}
+
 // The [...] and {...} values of example keys, read once per file and merged, so a value spread over
 // lines counts too: @ApiProperty({ example: [\n  { name: "John Doe" },\n] })
 function exampleRanges(code, regexes) {
@@ -9927,19 +9944,7 @@ const rules = [
       const callScopes = tailwindCallScopes(code);
       const callState = { next: 0 };
       const readCalls = new Set();
-      for (const m of [...classStrings, ...applyLines]) {
-        const call = m[0].startsWith("@apply") ? null : callHolding(callScopes, m.index, callState);
-        if (call) {
-          if (readCalls.has(call[0])) continue;
-          readCalls.add(call[0]);
-        }
-        const c = call ? code.slice(call[0], call[1]) : m[0];
-        if (!/(?<![\w-])(?:tw-)?(?:absolute|fixed)(?![\w-])/.test(c)) continue;
-        if (!/(?<![\w-])(?:tw-)?rounded-full(?![\w-])/.test(c)) continue;
-        const arbitrary = /(?<![\w-])(?:tw-)?blur-\[(\d+(?:\.\d+)?)(px|rem|em)\](?![\w-])/.exec(c);
-        const blurPx = arbitrary ? +arbitrary[1] * (arbitrary[2] === "px" ? 1 : 16) : 0;
-        const largeBlur = /(?<![\w-])(?:tw-)?blur-(?:2xl|3xl)(?![\w-])/.test(c) || blurPx >= 40;
-        if (!largeBlur) continue;
+      const colored = (c) => {
         // shadcn/ui colors a blob with a theme token, bg-primary/20 (#712). The surface tokens
         // (background, muted, card, secondary...) are neutral and stay quiet.
         // Gradient blobs carry their color in from-/via-/to- stops behind bg-gradient-to-*,
@@ -9960,8 +9965,33 @@ const rules = [
 
             return [...hexColors(bg, "css"), ...cssFunctionColors(bg)].some(isSaturated);
           });
-        if (!solidColor && !gradientColor && !arbitraryColor) continue;
-        hits.push(m.index);
+
+        return solidColor || gradientColor || arbitraryColor;
+      };
+      for (const m of [...classStrings, ...applyLines]) {
+        const call = m[0].startsWith("@apply") ? null : callHolding(callScopes, m.index, callState);
+        if (call) {
+          if (readCalls.has(call[0])) continue;
+          readCalls.add(call[0]);
+        }
+        const c = call ? code.slice(call[0], call[1]) : m[0];
+        if (!/(?<![\w-])(?:tw-)?(?:absolute|fixed)(?![\w-])/.test(c)) continue;
+        const arbitrary = /(?<![\w-])(?:tw-)?blur-\[(\d+(?:\.\d+)?)(px|rem|em)\](?![\w-])/.exec(c);
+        const blurPx = arbitrary ? +arbitrary[1] * (arbitrary[2] === "px" ? 1 : 16) : 0;
+        const largeBlur = /(?<![\w-])(?:tw-)?blur-(?:2xl|3xl)(?![\w-])/.test(c) || blurPx >= 40;
+        if (!largeBlur) continue;
+        if(!/(?<![\w-])(?:tw-)?rounded-full(?![\w-])/.test(c)) {
+          const child = firstChildTag(code, m.index);
+          if(/(?<![\w-])(?:tw-)?rounded-full(?![\w-])|clip-?path["']?\s*:\s*["']?polygon\(/i.test(child) && colored(child)) {
+            hits.push(m.index);
+          }
+
+          continue;
+        }
+
+        if(colored(c)) {
+          hits.push(m.index);
+        }
       }
       // Plain CSS (#574): position absolute/fixed, full radius, filter:blur >= 40px,
       // and a non-gray background. backdrop-filter is glass-everywhere.
