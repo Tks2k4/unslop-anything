@@ -1884,6 +1884,14 @@ test("default-accent flags Tailwind's indigo or violet as the accent, once per f
   assert.deepStrictEqual(linesFor("default-accent", page, "index.html"), [1]);
 });
 
+test("default-accent reads an accent token written as RGB channels", () => {
+  assert.deepStrictEqual(linesFor("default-accent", ":root {\n  --color-primary: 99 102 241;\n}\n", "app.css"), [2]);
+  assert.deepStrictEqual(linesFor("default-accent", ":root { --primary-rgb: 99, 102, 241; }\n", "theme.css"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", ":root { --brand: 79 70 229; }\n.btn { background: rgb(var(--brand) / 0.9); }\n", "theme.css"), [1]);
+  assert.deepStrictEqual(linesFor("default-accent", ":root { --color-primary: 37 99 235; --accent-rgb: 15, 118, 110; }\n", "app.css"), []);
+  assert.deepStrictEqual(linesFor("default-accent", ":root { --accent: 99 102; --primary: 99 102 241 12; --main: 990 102 241; }\n", "app.css"), []);
+});
+
 test("default-accent reads a button class list longer than 300 characters", () => {
   const classes = "cursor-pointer text-white disabled:opacity-80 disabled:cursor-not-allowed h-[52px] px-[20px] items-center justify-center bg-[#612BD3] flex rounded-[10px] mobile:h-[44px] mobile:rounded-[8px] mobile:font-[600] mobile:disabled:opacity-100 mobile:disabled:bg-btnSimple mobile:disabled:text-textItemBlur";
   const src = (list) => `<button\n  onClick={addMedia}\n  className="${list}"\n>\n  Add\n</button>\n`;

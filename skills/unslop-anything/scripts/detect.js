@@ -5659,6 +5659,10 @@ function flatCssColor(value) {
   if (/^#[\da-f]{3,8}$/i.test(v)) return hexColors(v, "css")[0] ?? null;
   if (/^(?:rgba?|hsla?|oklch|oklab)\([^()]*\)$/i.test(v)) return cssFunctionColors(v)[0] ?? null;
   if (/^\d+(?:\.\d+)?(?:deg)?\s+\d+(?:\.\d+)?%\s+\d+(?:\.\d+)?%$/.test(v)) return cssFunctionColors(`hsl(${v})`)[0] ?? null;
+  if(/^\d{1,3}(?:\s*,\s*\d{1,3}){2}$|^\d{1,3}(?:\s+\d{1,3}){2}$/.test(v) && v.split(/[\s,]+/).every((channel) => channel <= 255)) {
+    return cssFunctionColors(`rgb(${v})`)[0] ?? null;
+  }
+
   return null;
 }
 
@@ -6379,7 +6383,7 @@ const rules = [
       // The accent tokens: --primary, --accent, --brand, --main, --color-primary, --primary-600 ...
       // Sass and Less spell them $primary and @primary, as Bootstrap's theme variables do; Sass reads
       // _ and - in a name as the same, so $brand_color is $brand-color
-      const token = /(?<![\w-])(?:--|\$|@)(?:color[-_]|clr[-_]|theme[-_])?(?:primary|accent|brand|main)(?:[-_]color|[-_][5-7]00)?\s*:\s*([^;{}\n]+)/i;
+      const token = /(?<![\w-])(?:--|\$|@)(?:color[-_]|clr[-_]|theme[-_])?(?:primary|accent|brand|main)(?:[-_]color|[-_][5-7]00)?(?:[-_]rgb)?\s*:\s*([^;{}\n]+)/i;
       // A <style> block is a stylesheet in any file: stylesheets() returns nothing for the js stack,
       // and the whole file as text never reaches the button test (issue #621).
       const sheets = stack === "js"
