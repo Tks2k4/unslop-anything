@@ -4756,7 +4756,7 @@ const REAL_CONTROL = [
   [boxTag([...templateNames, ...elementNames]), /(?:^|[\s{:[])(?:href|attr\.href|routerLink|router-link|nzHref|to)\]?\s*=/],
 ];
 // `tag` in the Vue libraries and `as` in Nuxt UI and React Bootstrap pick the element these render.
-const PICKS_ELEMENT = /^<(?:VCard|v-card|QCard|q-card|NCard|n-card|UCard|u-card|BCard|b-card|ListGroupItem|ListGroup\.Item|BListGroupItem|b-list-group-item)\b/;
+const PICKS_ELEMENT = /^<(?:VCard|v-card|QCard|q-card|NCard|n-card|UCard|u-card|BCard|b-card|ListGroupItem|ListGroup\.Item|BListGroupItem|b-list-group-item|XStack|YStack)\b/;
 
 // input:-webkit-autofill { -webkit-background-clip: text } clips away the browser's autofill color. No gradient is drawn.
 function hidesAutofillBackground(code, index) {
@@ -10146,8 +10146,8 @@ const rules = [
         if (REAL_CONTROL.some(([name, prop]) => name.test(tag) && prop.test(top))) continue;
         if (
           PICKS_ELEMENT.test(tag) &&
-          (/\s(?:tag|as)\s*=\s*(?:["']button["']|\{\s*(?:["'`]button["'`]|[\w.]*(?:Button|Link))\s*\})/.test(tag) ||
-            (/\s(?:tag|as)\s*=\s*["']a["']/.test(tag) && /[\s:]href\s*=/.test(top)))
+          (/\s(?:tag|as|render)\s*=\s*(?:["']button["']|\{\s*(?:["'`]button["'`]|[\w.]*(?:Button|Link))\s*\})/.test(tag) ||
+            (/\s(?:tag|as|render)\s*=\s*["']a["']/.test(tag) && /[\s:]href\s*=/.test(top)))
         ) {
           continue;
         }

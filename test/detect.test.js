@@ -10688,6 +10688,18 @@ test("clickable-div reads the elements of Motion, React Spring, Chakra and Panda
   assert.deepStrictEqual(rulesFor("<editor.div onClick={go}>Inbox</editor.div>\n"), []);
 });
 
+test("clickable-div leaves a Tamagui stack that renders a button alone", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  assert.deepStrictEqual(rulesFor('<XStack tag="button" onClick={go}>Inbox</XStack>\n'), []);
+  assert.deepStrictEqual(rulesFor('<YStack render="button" onClick={go}>Inbox</YStack>\n'), []);
+  assert.deepStrictEqual(rulesFor('<XStack tag="a" href="/inbox" onClick={go}>Inbox</XStack>\n'), []);
+  assert.deepStrictEqual(rulesFor('<XStack tag="section" onClick={go}>Inbox</XStack>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<YStack onClick={go}>Inbox</YStack>\n"), ["clickable-div"]);
+});
+
 test("clickable-div flags click handlers on dl, dt, dd, ul and ol (issue #849)", () => {
   const linesFor = (src, file = "a.tsx") =>
     scanSource(src, file)
