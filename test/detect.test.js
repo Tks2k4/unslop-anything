@@ -10641,6 +10641,23 @@ test("clickable-div flags click handlers on header, footer and figure (issue #28
   assert.deepStrictEqual(linesFor("<figcaption onClick={open}>A</figcaption>\n"), [1]);
 });
 
+test("clickable-div reads every HTML element that is not a control", () => {
+  const rulesFor = (tag, attrs = "") =>
+    scanSource(`<${tag} onclick="go()"${attrs}>Inbox</${tag}>\n`, "home.html", { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  const boxes = `address article aside footer header h1 h2 h3 h4 h5 h6 hgroup main nav section search blockquote dd div dl dt figcaption
+    figure li menu ol p pre ul a abbr b bdi bdo cite code data dfn em i kbd mark q rp rt ruby s samp small span strong sub sup time u var
+    area img video object picture canvas svg del ins caption table tbody td tfoot th thead tr fieldset legend meter output progress
+    acronym big center dir font marquee nobr strike tt`;
+  for (const tag of boxes.split(/\s+/)) assert.deepStrictEqual(rulesFor(tag), ["clickable-div"], tag);
+
+  const others = "button input select textarea option label summary details dialog form audio iframe embed html body slot template";
+  for (const tag of others.split(" ")) assert.deepStrictEqual(rulesFor(tag), [], tag);
+  assert.deepStrictEqual(rulesFor("area", ' href="/north"'), []);
+  assert.deepStrictEqual(rulesFor("progress", ' role="slider" tabindex="0"'), []);
+});
+
 test("clickable-div flags click handlers on dl, dt, dd, ul and ol (issue #849)", () => {
   const linesFor = (src, file = "a.tsx") =>
     scanSource(src, file)

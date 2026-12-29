@@ -4729,11 +4729,12 @@ const ELEMENT_BOXES = {
   Vaadin: ["vaadin-card"],
 };
 const HTML_BOXES = [
-  "div", "span", "li", "ul", "ol", "dl", "dt", "dd", "td", "th", "tr", "img", "a", "article", "section", "h1", "h2",
-  "h3", "h4", "h5", "h6", "p", "header", "footer", "figure", "figcaption", "aside", "main", "nav", "address",
-  "small", "strong", "em", "b", "i", "u", "s", "q", "svg", "picture", "video", "canvas", "mark", "code", "pre",
-  "time", "data", "output", "object", "blockquote", "abbr", "dfn", "cite", "kbd", "samp", "sub", "sup", "del", "ins",
-  "bdi", "bdo", "ruby", "fieldset", "legend", "table", "caption", "thead", "tbody", "tfoot",
+  ...["div", "span", "p", "article", "section", "main", "nav", "aside", "header", "footer", "search", "address", "hgroup"],
+  ...["h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "figure", "figcaption", "pre", "ul", "ol", "menu", "li", "dl", "dt", "dd"],
+  ...["a", "area", "img", "picture", "svg", "canvas", "video", "object", "output", "meter", "progress", "fieldset", "legend"],
+  ...["table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td", "ins", "del", "small", "strong", "em", "b", "i", "u", "s"],
+  ...["mark", "code", "kbd", "samp", "var", "time", "data", "abbr", "cite", "dfn", "q", "sub", "sup", "bdi", "bdo", "ruby", "rt", "rp"],
+  ...["acronym", "big", "center", "dir", "font", "marquee", "nobr", "strike", "tt"],
 ];
 const pascalName = (name) => name.replace(/(?:^|-)(\w)/g, (_, letter) => letter.toUpperCase());
 const reactNames = Object.values(REACT_BOXES).flat();
@@ -10138,7 +10139,7 @@ const rules = [
         // Angular's routerLink / [routerLink] sets href on the anchor when it renders (#464).
         // The attribute names come from `top`, so an `href=` written inside another attribute's
         // quoted text (`title="Use href=/plans"`) does not exempt the anchor.
-        if (/^<a\b/.test(tag) && /(?:^|[\s{:[])(?:href|attr\.href|routerLink)\]?\s*=/.test(top)) continue;
+        if (/^<(?:a|area)\b/.test(tag) && /(?:^|[\s{:[])(?:href|attr\.href|routerLink)\]?\s*=/.test(top)) continue;
         if (REAL_CONTROL.some(([name, prop]) => name.test(tag) && prop.test(top))) continue;
         if (
           PICKS_ELEMENT.test(tag) &&
