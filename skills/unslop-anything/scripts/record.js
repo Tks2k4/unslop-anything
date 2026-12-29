@@ -122,6 +122,11 @@ function callee(expression) {
     body = pastSwiftCondition(body);
     body = deferredWork(body);
   }
+  const branch = firstBranch(body);
+  if(branch !== body) {
+    return callee(branch);
+  }
+
   // switch (e.key) { case "Enter": save(); } is named by the work of its first case
   const inCase = body.replace(/^switch\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*\{\s*(?:(?:case(?![\w$])(?:[^:;{}"'\n]|"[^"\n]*"|'[^'\n]*')*|default\s*):\s*)+(?:\{\s*)?(?=[A-Za-z_$])/, "");
   if(inCase !== body) {
@@ -133,7 +138,7 @@ function callee(expression) {
   while (/^(?:if|(?:while|for(?:\s+await)?)(?!\s*\([^()]*(?:\([^()]*\)[^()]*)*\)\s*(?:;|\{\s*\})))\s*\(/.test(body)) {
     const end = closeParen(body, body.indexOf("("));
     if (end === -1) break;
-    body = body.slice(end).replace(/^\s*(?:\{\s*)?/, "")
+    body = body.slice(end).replace(/^\s*(?:\{\s*){0,2}/, "")
       // if (busy) { return; } save(); goes on after the block, or in its else
       .replace(/^(?:continue|return(?:@[A-Za-z_$][\w$]*)?(?:\s+(?:null|undefined|true|false))?)[ \t]*(?:;|\r?\n|(?=\}))\s*(?:\}\s*)?(?:else\b\s*\{?\s*)?(?=[!A-Za-z_$(])/, "")
       // nothing follows the early return
@@ -172,10 +177,32 @@ function callee(expression) {
   return m ? m[1].replace(/\s+/g, "").replace(/\?\./g, ".") : null;
 }
 
+const SUBJECT = String.raw`\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*`;
+const BRANCHES = new RegExp(String.raw`^(?:when\s*(?:${SUBJECT})?\{|switch\s*${SUBJECT}\{(?!\s*(?:case|default)\b)|switch\s(?!\s*\()[^{}\n]+\{)\s*`);
+const BRANCH = String.raw`^(?:(?:@unknown\s+)?(?:case(?![\w$])(?:[^:;{}"\n]|,\s*\n|"[^"\n]*")*|default\s*):|(?:(?![=-]>)[^:;{}"\n]|::|"[^"\n]*")*[=-]>)\s*`;
+const IDLE_BRANCH = new RegExp(String.raw`${BRANCH}(?:\{\s*\}|(?:break|fallthrough|null|true|false|Unit|return(?:@\w+)?(?:[ \t]+(?:true|false))?)(?=\s*[;,\n}]))[\s;,]*`);
+const BRANCH_LABEL = new RegExp(String.raw`${BRANCH}(?=[A-Za-z_:{])`);
+
+function firstBranch(body) {
+  const head = BRANCHES.exec(body);
+  if(!head) {
+    return body;
+  }
+
+  let rest = body.slice(head[0].length, head[0].length + BRACE_LIMIT);
+  for(let idle; (idle = IDLE_BRANCH.exec(rest)); ) {
+    rest = rest.slice(idle[0].length);
+  }
+
+  const label = BRANCH_LABEL.exec(rest);
+
+  return label ? rest.slice(label[0].length) : body;
+}
+
 // Swift writes conditions without parentheses: if editing { save() } and guard ok else { return }.
 // A guard, or an if that only returns, is read past; any other if is read into.
 const SWIFT_TEST = String.raw`(?:[^(){}\n;\`]|,[ \t]*\n|\((?:[^(){}]|\([^(){}]*\))*\))+`;
-const SWIFT_EXIT = new RegExp(String.raw`^(?:guard\s${SWIFT_TEST}(?:\n\s*)?\belse\s*\{[^{}]*\}|if\s(?!\s*\()${SWIFT_TEST}\{\s*return\s*\}(?:\s*else\b\s*\{?)?)[\s;]*(?=[A-Za-z_#])`);
+const SWIFT_EXIT = new RegExp(String.raw`^(?:guard\s${SWIFT_TEST}(?:\n\s*)?\belse\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|if\s(?!\s*\()${SWIFT_TEST}\{\s*return\s*\}(?:\s*else\b\s*\{?)?)[\s;]*(?=[A-Za-z_#])`);
 
 // the body of a Swift if; its conditions can span lines and hold closures in parentheses
 function insideSwiftIf(body) {
@@ -247,7 +274,7 @@ function statementEnd(body, separator = ";") {
 // holds nothing else is named by the declared value.
 function afterDeclaration(body) {
   // the = of a default in { id = 1 } or of an arrow type is not the assignment
-  const head = /^(?:const|let|var|final|val)\s(?:\{(?:[^{}]|\{[^{}]*\})*\}|\[[^[\]]*\]|=>|[^=;{[])*=\s*/.exec(body.slice(0, BRACE_LIMIT));
+  const head = /^(?:const|let|var|final|val)\s(?:\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|\[[^[\]]*\]|=>|[^=;{[])*=\s*/.exec(body.slice(0, BRACE_LIMIT));
   if(!head) {
     // let status: Status is filled in by the work that follows
     return body.replace(/^(?:let|var)\s+[A-Za-z_$][\w$]*[ \t]*(?::(?:[^=;\n{}]|\{[^{}]*\})+)?(?:;|\r?\n)\s*/, "");
@@ -1444,7 +1471,8 @@ function extract(text, file) {
       const flag = stack === "dart" && FLAG.exec(code.slice(start, start + 200));
       const wrapped = stack === "swift" && /^\(\s*(?=\{)/.exec(code.slice(start, start + 200));
       const at = start + (flag || wrapped || [""])[0].length;
-      const text = closureBody(code, at) ?? valueAfter(code, at);
+      const isBranching = /^(?:if|when|switch)\s*[({]/.test(code.slice(at, at + 40));
+      const text = closureBody(code, at) ?? (isBranching ? code.slice(at, at + BRACE_LIMIT) : valueAfter(code, at));
       const value = stack === "swift" ? text?.replace(SWIFT_PARAMS, "") : text;
       // scope.launch { vm.save() } only says where the work runs
       const work = stack === "kotlin" ? value?.replace(KOTLIN_PARAMS, "").replace(/^\s*\w*[sS]cope\s*\.\s*launch\s*(?:\([^()]*\)\s*)?\{\s*(?=[A-Za-z_])/, "") : value;
@@ -1698,7 +1726,7 @@ function extract(text, file) {
           const end = ends.get(open);
           value = end === undefined ? null : text.slice(open + 1, end).replace(KOTLIN_PARAMS, "");
         } else {
-          value = valueAfter(text, open);
+          value = /^(?:if|when)\s*[({]/.test(text.slice(open, open + 40)) ? text.slice(open, open + BRACE_LIMIT) : valueAfter(text, open);
         }
         const name = value == null ? null : callee(value);
         if (name && !/^(?:true|false|null|this)$/.test(name)) add("handler", `${m[1]} ${name}`, m.index);

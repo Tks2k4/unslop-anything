@@ -1420,6 +1420,45 @@ test("record names the first case of a handler that switches", () => {
   assert.deepStrictEqual(values("Button(onPressed: () { switch (controller.status) { case AnimationStatus.completed: controller.reverse(); } });", "menu.dart"), ["handler onPressed controller.reverse"]);
 });
 
+test("record names the first case that works in a Swift switch, a Kotlin when or if and a Dart switch expression", () => {
+  assert.deepStrictEqual(values(`Button("Sort") {
+  switch mode {
+  case .none:
+    break
+  case .name(let field), .title(let field):
+    try await model.sort(by: field)
+  default:
+    close()
+  }
+}
+Card().onTapGesture {
+  guard let id = item.id else {
+    if isDebug { log("no id") }
+    return
+  }
+  open(id)
+}`, "Bar.swift"), ["handler action model.sort", "handler onTapGesture open"]);
+  assert.deepStrictEqual(values(`Tab(onClick = { when (tab) { Tab.Home -> {}; Tab.Cart -> openCart(); else -> close() } })
+Tab(onClick = { when { ready -> { send() } } })
+Tab(onClick = if (canEdit) { { edit() } } else null)
+Tab(onClick = if (canEdit) ::rename else ::cancel)
+key.setOnTouchListener { v, e ->
+  when (e.action) {
+    MotionEvent.ACTION_MOVE -> true
+    MotionEvent.ACTION_DOWN -> press(v)
+    else -> false
+  }
+}
+key.setOnLongClickListener(if (held) hold else null)`, "Bar.kt"), [
+    "handler onClick ::rename", "handler onClick edit", "handler onClick openCart", "handler onClick send",
+    "handler setOnLongClickListener hold", "handler setOnTouchListener press",
+  ]);
+  assert.deepStrictEqual(values(`Tab(onTap: switch (tab) { Tab.home => null, Tab.cart => openCart, _ => close });
+Tab(onTap: () => switch (tab) { Tab.home => openHome(), _ => close() });
+Tab(onTap: switch (tab) { Tab.help => openHelp, _ => null });`, "bar.dart"), ["handler onTap openCart", "handler onTap openHelp", "handler onTap openHome"]);
+  assert.deepStrictEqual(values("const onLayout = useCallback((e) => { const { nativeEvent: { layout: { width } } } = e; setWidth(width); }, []);", "Bar.tsx"), ["handler onLayout setWidth"]);
+});
+
 test("record keeps Angular redirects after regex character classes and division (issue #1801)", () => {
   assert.deepStrictEqual(values('const quote = /["/]/g; const ratio = total / count; const routes = [{ redirectTo: "/cart" }];', "app.routes.ts"), ["link /cart"]);
 });
