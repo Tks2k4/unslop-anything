@@ -4798,6 +4798,21 @@ function objectKeys(code, open) {
   return keys;
 }
 
+function objectEntry(object, name) {
+  if(!object.startsWith("{")) {
+    return "";
+  }
+
+  for(const item of expressionItems(object, 1, closeOf(object, 0) - 1)) {
+    const entry = /^\s*(["'`]?)([\w$-]+)\1\s*:([\s\S]*)$/.exec(item);
+    if(entry?.[2] === name) {
+      return entry[3].trim();
+    }
+  }
+
+  return "";
+}
+
 // Split expressions at top-level separators, skipping nested groups and literals.
 function* expressionItems(code, from, to, separator = /,/y) {
   let start = from;
@@ -11053,8 +11068,8 @@ const rules = [
         if (!inPresence(i)) addElement(element(i));
       };
       // Framer Motion / Motion: <motion.div> or <m.div> whose initial={{ ... }}
-      // has top-level opacity: 0 and a non-zero x or y. initial={false} and
-      // variant names do not match.
+      // has top-level opacity: 0 and a non-zero x or y. initial={false} does
+      // not match.
       const zero = (v) => /^["'`]?-?(?:0+(?:\.0*)?|\.0+)(?:px|%|r?em|vh|vw)?["'`]?$/.test(v);
       const offset = (v) => v !== undefined && v !== "" && !zero(v);
       // An initial-state object literal that starts hidden and moved away.
@@ -11099,6 +11114,7 @@ const rules = [
       const bound = {
         initial: /(?<=\s)(?::|v-bind:)initial\s*=\s*(?:"([^"]*)"|'([^']*)')/g,
         exit: /(?<=\s)(?::|v-bind:)exit\s*=\s*(?:"([^"]*)"|'([^']*)')/g,
+        variants: /(?<=\s)(?::|v-bind:)variants\s*=\s*(?:"([^"]*)"|'([^']*)')/g,
       };
       const motionBudget = { spent: 0 };
       const boundAttribute = (start, tag, name) => {
@@ -11137,22 +11153,69 @@ const rules = [
         motionBudget.spent += end - m.index;
         if (entranceObject(code.slice(from[0], from[1]))) add(m.index);
       }
+      const declared = new Map([...matches(/(?<![\w$.])(?:const|let|var)\s+([\w$]+)\s*(?::[^=;{}\n]{1,100})?=\s*(?:\([^()\n]{0,120}\)\s*=>\s*\(\s*)?\{/, code)].map((m) => [m[1], m.index + m[0].length - 1]));
+      const objectOf = (text = "") => {
+        const name = /^\s*(?:\.\.\.)?([\w$]+)\s*(?:\([^()]*\))?\s*$/.exec(text)?.[1];
+        const at = declared.get(name);
+        if(at === undefined) {
+          return text.trim();
+        }
+
+        const window = code.slice(at, at + 3000);
+        return window.slice(0, closeOf(window, 0));
+      };
+      const labels = new Set();
+      const inheriting = [];
       for (const m of matches(/<(?:motion|m)\.\w+\b/, code)) {
         if (motionBudget.spent > SCAN_BUDGET) break;
         const expressions = [];
         const end = budgetedTagEnd(code, m.index + m[0].length, motionBudget, (a, b) => expressions.push([a, b]));
-        const initial = expressions.find(([a]) => hasAttrBefore(m.index, a - 1, "initial"));
-        if (initial) {
-          if (!expressions.some(([a]) => hasAttrBefore(m.index, a - 1, "exit")) && entranceObject(code.slice(initial[0], initial[1]))) add(m.index);
+        const valueOf = (name) => {
+          const found = expressions.find(([a]) => hasAttrBefore(m.index, a - 1, name));
+          return found && code.slice(found[0], found[1]);
+        };
+        const initial = valueOf("initial");
+        if (initial && !/^\s*["'`][\w$-]+["'`]\s*$/.test(initial)) {
+          if (valueOf("exit") === undefined && entranceObject(objectOf(initial))) add(m.index);
           continue;
         }
         if (end === -1) continue;
-        if (motionBudget.spent > SCAN_BUDGET) break;
+        const spread = objectOf(expressions.map(([a, b]) => code.slice(a, b)).find((text) => /^\s*\.\.\./.test(text)));
+        if(entranceObject(objectEntry(spread, "initial")) && !objectEntry(spread, "exit") && valueOf("exit") === undefined) {
+          add(m.index);
+          continue;
+        }
+
         const tag = code.slice(m.index, end);
         motionBudget.spent += tag.length;
+        if (motionBudget.spent > SCAN_BUDGET) break;
+        const variants = objectOf(valueOf("variants") ?? boundAttribute(m.index, tag, "variants") ?? "");
+        const plain = expressions.map(([a], i) => code.slice(i ? expressions[i - 1][1] : m.index, a)).join("") + code.slice(expressions.at(-1)?.[1] ?? m.index, end);
+        const label = initial ? initial.trim().slice(1, -1) : /\sinitial\s*=\s*["']([\w$-]+)["']/.exec(plain)?.[1];
+        const onMount = /\s(?:animate|whileInView|while-in-view)\s*=\s*["']/.test(plain) || /in-?view/i.test(valueOf("animate") ?? "");
+        if(label && onMount && !/\sexit\s*=/.test(plain)) {
+          if(labels.size < 8) {
+            labels.add(label);
+          }
+
+          if(entranceObject(objectEntry(variants, label))) {
+            add(m.index);
+            continue;
+          }
+        } else if(variants && !label) {
+          inheriting.push([m.index, variants]);
+        }
+
         const object = boundAttribute(m.index, tag, "initial");
         if (typeof object === "string" && boundAttribute(m.index, tag, "exit") === undefined && entranceObject(object)) add(m.index);
       }
+
+      for(const [index, variants] of inheriting) {
+        if([...labels].some((label) => entranceObject(objectEntry(variants, label)))) {
+          add(index);
+        }
+      }
+
       // Vue's @vueuse/motion (#587): a v-motion directive whose :initial (or
       // v-bind:initial) object is an entrance as above, or a v-motion-slide-*
       // preset. Fade and pop presets do not move the block, so they do not

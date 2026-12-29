@@ -19067,6 +19067,31 @@ test("tracked-caps-label catches MUI Typography variant overline (issue #789)", 
   }
 });
 
+test("entrance-everywhere reads Motion variants, a shared initial object and spread props", () => {
+  const lines = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "entrance-everywhere").map((f) => f.line);
+  const thrice = (tag) => `${[tag, tag, tag].join("\n")}\n`;
+  const up = "const up = { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } };\n";
+  const section = (attrs) => thrice(`<motion.section ${attrs}>Plans</motion.section>`);
+  assert.deepStrictEqual(lines(up + section('variants={up} initial="hidden" whileInView="visible" viewport={{ once: true }}')), [2]);
+  assert.deepStrictEqual(lines(up.replace("up =", "up: Variants =") + section('initial="hidden" animate={isInView ? "visible" : "hidden"} variants={up}')), [2]);
+  assert.deepStrictEqual(lines(section('variants={{ off: { opacity: 0, x: -40 }, on: { opacity: 1, x: 0 } }} initial="off" animate="on"')), [1]);
+  assert.deepStrictEqual(lines("const up = (delay = 0) => ({ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { delay } } });\n" + section('variants={up(0.2)} initial="hidden" animate="visible"')), [2]);
+  assert.deepStrictEqual(lines("const list = { visible: { transition: { staggerChildren: 0.1 } } };\n" + up + `<motion.ul variants={list} initial="hidden" animate="visible">\n${thrice("<motion.li variants={up}>Plan</motion.li>")}</motion.ul>\n`), [4]);
+  assert.deepStrictEqual(lines("const from = { opacity: 0, y: 20 };\n" + section("initial={from} whileInView={{ opacity: 1, y: 0 }}")), [2]);
+  assert.deepStrictEqual(lines("const rise = {\n  initial: { opacity: 0, y: 20 },\n  whileInView: { opacity: 1, y: 0 },\n};\n" + section("{...rise}")), [5]);
+  assert.deepStrictEqual(lines(`<script setup>\n${up}</script>\n<template>\n${section(':variants="up" initial="hidden" while-in-view="visible"')}</template>\n`, "Home.vue"), [5]);
+
+  const twice = section('variants={up} initial="hidden" animate="visible"').split("\n").slice(1).join("\n");
+  assert.deepStrictEqual(lines(up + twice), []);
+  assert.deepStrictEqual(lines(up.replace(", y: 20", "") + section('variants={up} initial="hidden" animate="visible"')), []);
+  assert.deepStrictEqual(lines(up + section('variants={up} initial="hidden" animate="visible" exit="hidden"')), []);
+  assert.deepStrictEqual(lines(up + section('variants={up} initial="visible" animate="visible"')), []);
+  assert.deepStrictEqual(lines(`${up}<motion.nav initial="hidden" animate={open ? "visible" : "hidden"}>\n${thrice("<motion.a variants={up}>Plans</motion.a>")}</motion.nav>\n`), []);
+  assert.deepStrictEqual(lines('import { up } from "./motion";\n' + section('variants={up} initial="hidden" whileInView="visible"')), []);
+  assert.deepStrictEqual(lines("const rise = { initial: { opacity: 0, y: 20 }, exit: { opacity: 0 } };\n" + section("{...rise}")), []);
+  assert.deepStrictEqual(lines("const rise = { initial: { opacity: 0, y: 20 } };\n" + section("{...rise} exit={{ opacity: 0 }}")), []);
+});
+
 test("entrance-everywhere reads Reanimated's entering= prop (issue #754)", () => {
   const entrances = (sections, file = "Screen.tsx") =>
     scanSource(`${sections.join("\n")}\n`, file, { kind: "web" })
