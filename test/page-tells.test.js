@@ -337,6 +337,32 @@ test("template-punctuation reads an arrow that an icon font or an icon element d
   }
 });
 
+test("template-punctuation reads an arrow in the trailing icon prop of a library's button", () => {
+  for(const [src, file] of [
+    ["<Button endIcon={<ArrowForwardIcon />}>Read the docs</Button>\n", "Hero.tsx"],
+    ['<Button rightIcon={<ArrowForwardIcon />} variant="outline">\n  Read the docs\n</Button>\n', "Hero.tsx"],
+    ["<Button rightSection={<IconArrowRight size={14} />}>Read the docs</Button>\n", "Hero.tsx"],
+    ['<UButton trailing-icon="i-lucide-arrow-right">Read the docs</UButton>\n', "Hero.vue"],
+    ['<UButton to="/docs" label="Read the docs" trailing-icon="i-lucide-arrow-right" />\n', "Hero.vue"],
+    ['<v-btn append-icon="mdi-arrow-right">Read the docs</v-btn>\n', "Hero.vue"],
+    ['<q-btn icon-right="arrow_forward" label="Read the docs" />\n', "Hero.vue"],
+    ['<Button label="Read the docs" icon="pi pi-arrow-right" iconPos="right" />\n', "Hero.vue"],
+  ]) {
+    assert.deepStrictEqual(linesFor("template-punctuation", src, file), [1], src);
+  }
+
+  for(const [src, file] of [
+    ["<Button endIcon={<ArrowForwardIcon />}>Next</Button>\n", "Pager.tsx"],
+    ["<Button endIcon={<SendIcon />}>Send message</Button>\n", "Contact.tsx"],
+    ["<Button startIcon={<ArrowForwardIcon />}>Read the docs</Button>\n", "Hero.tsx"],
+    ["<Select rightSection={<IconArrowRight size={14} />}>Read the docs</Select>\n", "Hero.tsx"],
+    ['<UButton trailing-icon="i-lucide-arrow-right" aria-label="Read the docs" />\n', "Hero.vue"],
+    ['<Button label="Read the docs" icon="pi pi-arrow-right" />\n', "Hero.vue"],
+  ]) {
+    assert.deepStrictEqual(linesFor("template-punctuation", src, file), [], src);
+  }
+});
+
 test("template-punctuation reads meta pieces written as expressions (issue #1101)", () => {
   for (const [src, file, line] of [
     ["<p>{post.date} · {post.readTime} · {post.author}</p>\n", "PostCard.tsx", 1],

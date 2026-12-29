@@ -12924,11 +12924,12 @@ const rules = [
       };
       const iconAfterLabel = new RegExp(`>\\s*([^<>{}\\s](?:[^<>{}]*[^<>{}\\s])?)\\s*(?:</span\\s*>\\s*)?(?:${JSX_SPACE}\\s*)?<(?:(?:\\w+\\.)?${arrowIcon}|(i|em|span|svg|lucide-angular|(?:[a-z]+-)*icon|[A-Za-z]*Icon))(?=[\\s/>])`, "u");
       const closeLabelTag = new RegExp(`^\\s*</(?:${ARROW_LABEL_TAGS.join("|")})\\s*>`);
+      const pointsAnyway = (label) => !/\p{L}/u.test(label) || /^(?:next|continue|forward|go|older|newer|more|see all|view all)$/i.test(label) || PAGER_LABEL.test(label);
       const iconBudget = { spent: 0 };
       for (const m of new RegExp(arrowIcon).test(code) || ARROW_ICON_NAME.test(code) ? matches(iconAfterLabel, code) : []) {
         if (iconBudget.spent > SCAN_BUDGET) break;
         const label = m[1];
-        if (!/\p{L}/u.test(label) || /^(?:next|continue|forward|go|older|newer|more|see all|view all)$/i.test(label) || PAGER_LABEL.test(label)) continue;
+        if (pointsAnyway(label)) continue;
         // a label only screen readers get leaves an icon-only button on screen
         if(/<\/span\s*>/.test(m[0]) && screenReaderOnly(code.slice(code.lastIndexOf("<", m.index), m.index + 1))) {
           continue;
@@ -12944,6 +12945,22 @@ const rules = [
 
         hits.push(m.index + m[0].indexOf(label) + label.search(/\p{L}/u));
       }
+      const labelTag = new RegExp(`^<(?:${ARROW_LABEL_TAGS.join("|")})(?=[\\s/>])`);
+      const trailingIcon = new RegExp(`\\s(?:(?:endIcon|rightIcon|rightSection|endContent)=\\{\\s*<(?:\\w+\\.)?${arrowIcon}(?=[\\s/>])|(?:trailing-?icon|append-?icon|icon-?right)=(?=["'])|icon-?pos=["']right["'])`, "i");
+      for(const m of matches(trailingIcon, code)) {
+        const tag = ownerTag(code, m.index, true);
+        if(!tag || !labelTag.test(tag) || (!m[0].includes("{") && !ARROW_ICON_NAME.test(tag))) {
+          continue;
+        }
+
+        const after = code.lastIndexOf(tag, m.index) + tag.length;
+        const text = tag.endsWith("/>") ? "" : /^[^<>{}]{0,80}/.exec(code.slice(after, after + 80))[0].trim();
+        const label = text || (/\s(?:label|text)=["']([^"'{}]*)["']/.exec(tag)?.[1] ?? "");
+        if(!pointsAnyway(label)) {
+          hits.push(m.index + 1);
+        }
+      }
+
       for (const m of matches(new RegExp(`["'\`](\\p{L}[^"'\`\\n<>]{0,40})\\s(?:\\u2192|\\u00bb)["'\`]`, "u"), code)) {
         if(!PAGER_LABEL.test(m[1].trim()) && !insideLogCall(code, m.index, stack)) {
           hits.push(m.index);
