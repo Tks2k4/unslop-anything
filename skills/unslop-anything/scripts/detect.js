@@ -2811,8 +2811,8 @@ function drawsBorder(css) {
       return true;
     }
 
-    // the zeros in rgb(0 0 0) are not a width
-    const parts = value.replace(/\([^()]*\)/g, "");
+    // the zeros in rgb(0 0 0) are not a width, and color-mix(in srgb, blue 50%, transparent) shows
+    const parts = topLevelOnly(value, "(");
     const visible = /(?<![\w-])(?:solid|dashed|dotted|double|groove|ridge|inset|outset)(?![\w-])/i.test(parts) || onlyVariables(value);
     const hidden = /(?<![\w-])transparent(?![\w-])|(?<![\w.#-])(?:0+(?:\.0*)?|\.0+)(?:[a-z]+)?(?![\w.])/i.test(parts);
     if(visible && !hidden) {
@@ -2828,8 +2828,9 @@ function drawsShadow(css) {
   for(const m of matches(/(?:(?<![\w-])|(?<=(?<![\w-])-(?:webkit|moz)-))box-shadow\s*:([^;]*)/i, css)) {
     const value = m[1].replace(/!important/i, "").trim();
     const shown = splitCssValue(value, ",").some((shadow) => {
-      const lengths = shadow.replace(/\([^()]*\)/g, "").match(/(?<![\w.#$@-])-?(?:\d+\.?\d*|\.\d+)[a-z]*(?![\w.-])/gi) ?? [];
-      return /\S/.test(shadow) && !/(?<![\w-])transparent(?![\w-])/i.test(shadow) && (!lengths.length || lengths.some((length) => parseFloat(length) !== 0) || /var\(|[$@]/.test(shadow));
+      const parts = topLevelOnly(shadow, "(");
+      const lengths = parts.match(/(?<![\w.#$@-])-?(?:\d+\.?\d*|\.\d+)[a-z]*(?![\w.-])/gi) ?? [];
+      return /\S/.test(shadow) && !/(?<![\w-])transparent(?![\w-])/i.test(parts) && (!lengths.length || lengths.some((length) => parseFloat(length) !== 0) || /var\(|[$@]/.test(shadow));
     });
     if(shown && !/^(?:none|unset|initial|revert|revert-layer)$/i.test(value)) {
       return true;
@@ -10887,14 +10888,14 @@ const rules = [
       const drawsOutline = (css, zeroWidth = false) => {
         const later = /(?<![\w-])outline\s*:\s*([^;]*)/i.exec(css);
         const visible = (value) => /\b(?:solid|dashed|dotted|double|groove|ridge|inset|outset|auto)\b/i.test(value) || onlyVariables(value);
-        if (later && visible(later[1]) && !/^(?:0+(?:\.0*)?|\.0+)(?:[a-z]+)?(?![\w.])|\btransparent\b/i.test(later[1])) return true;
+        if (later && visible(later[1]) && !/^(?:0+(?:\.0*)?|\.0+)(?:[a-z]+)?(?![\w.])|\btransparent\b/i.test(topLevelOnly(later[1], "("))) return true;
         const last = (re) => [...css.matchAll(re)].pop();
         const style = last(/(?<![\w-])outline-style\s*:\s*([^;]*)/gi);
         if (!style || !visible(style[1])) return false;
         const width = last(/(?<![\w-])outline-width\s*:\s*([^;]*)/gi);
         if (width ? /^(?:0+(?:\.0*)?|\.0+)(?:[a-z]+)?(?![\w.])/.test(width[1].trim()) : zeroWidth) return false;
         const color = last(/(?<![\w-])outline-color\s*:\s*([^;]*)/gi);
-        if (color && /\btransparent\b/i.test(color[1])) return false;
+        if (color && /\btransparent\b/i.test(topLevelOnly(color[1], "("))) return false;
         return true;
       };
       const restoresOutline = (at, end) => {

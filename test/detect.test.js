@@ -12533,6 +12533,28 @@ test("focus-removed does not take a box-shadow that is reset on focus for a ring
   }
 });
 
+test("focus-removed sees a ring whose color is mixed with transparent", () => {
+  const flags = (focus) => scanSource(`.field { outline: none; }\n.field:focus { ${focus}; }\n`, "field.css", { kind: "web" }).filter((f) => f.rule === "focus-removed").length;
+  for(const focus of [
+    "box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent)",
+    "outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent)",
+    "outline-style: solid; outline-color: color-mix(in oklab, blue 50%, transparent)",
+    "border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent)",
+    "box-shadow: 0 0 0 3px var(--ring, transparent)",
+  ]) {
+    assert.strictEqual(flags(focus), 0, focus);
+  }
+
+  for(const focus of [
+    "box-shadow: 0 0 0 3px transparent",
+    "outline: 2px solid transparent",
+    "outline-style: solid; outline-color: transparent",
+    "border: 1px solid transparent",
+  ]) {
+    assert.strictEqual(flags(focus), 1, focus);
+  }
+});
+
 test("focus-removed takes an outline or a border kept in a variable as the focus style", () => {
   const flags = (src, file = "field.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").length;
   for(const [focus, file] of [
