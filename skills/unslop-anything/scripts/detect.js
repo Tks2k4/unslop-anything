@@ -1193,17 +1193,18 @@ const ARROW_ICON_NAME = new RegExp([
   "\\b[a-z]+(?:Solid|Outline|Long)?Arrow(?:Alt|Narrow|Small|Long)?(?:Right|Forward)(?:Long|Short|Thin|Bold|Line|Outline|Sharp|Mini|Solid)*\\b",
 ].join("|"));
 
-const PAGER_LABEL = /^(?:next|older|newer)(?:\s+(?:page|posts?|entry|entries|articles?|results?|day|week|month|year|slide|step|chapter|lesson|question))?$/i;
+const PAGER_LABEL = /^(?:next|older|newer)(?:\s+(?:page|posts?|entry|entries|articles?|results?|day|week|month|year|slide|step|chapter|lesson|question))?(?::.*)?$/i;
 
 const EXPRESSION_LABEL = "\\{{1,2}(?=[^<>{}\\n]{0,60}\\p{L})[^<>{}\\n]{1,60}\\}{1,2}";
 const ONLY_EXPRESSION = new RegExp(`^\\s*${EXPRESSION_LABEL}\\s*$`, "u");
 
-function pagerLink(code, index) {
+function wayfindingLink(code, index) {
   const before = code.slice(Math.max(0, index - 300), index);
   const tag = before.slice(before.lastIndexOf("<"));
-  const next = /(?<![A-Za-z])(?:[Nn]ext|NEXT|[Oo]lder|[Nn]ewer)(?![a-z])|[a-z](?:Next|Older|Newer)(?![a-z])/;
+  const next = /(?<![A-Za-z])(?:[Nn]ext|NEXT|[Oo]lder|[Nn]ewer)(?![a-z])|[a-z](?:Next|Older|Newer)(?![a-z])|[Cc]rumb/;
+  const path = /(?:<|\bclass(?:Name)?=["'][^"'<>]*|\baria-label=["'])breadcrumbs?(?![^<>]*\/>)(?![\s\S]*<\/(?:nav|ol|ul|breadcrumb))/i;
 
-  return /\srel\s*=\s*\{?\s*["'][^"']*\bnext\b/.test(tag) || (code[index] === "{" && next.test(tag + code.slice(index, index + 64).split("}", 1)[0]));
+  return path.test(before) || /\srel\s*=\s*\{?\s*["'][^"']*\bnext\b/.test(tag) || (code[index] === "{" && next.test(tag + code.slice(index, index + 64).split("}", 1)[0]));
 }
 
 function oneLineText(code, index) {
@@ -14022,14 +14023,14 @@ const rules = [
           if (!/[^\s;]/.test(label)) continue;
         }
 
-        if(PAGER_LABEL.test(m[0].slice(0, m[0].search(gluedEnd))) || pagerLink(code, m.index)) {
+        if(PAGER_LABEL.test(m[0].slice(0, m[0].search(gluedEnd))) || wayfindingLink(code, m.index)) {
           continue;
         }
 
         hits.push(m.index);
       }
       // The arrow alone in its own span after the label, like Tailwind UI's (issue #1027).
-      hits.push(...trailingArrowSpans(code, stack, file, arrow).filter((at) => !PAGER_LABEL.test(/^[^<{]{0,60}/.exec(code.slice(at, at + 60))[0].trim()) && !pagerLink(code, at)));
+      hits.push(...trailingArrowSpans(code, stack, file, arrow).filter((at) => !PAGER_LABEL.test(/^[^<{]{0,60}/.exec(code.slice(at, at + 60))[0].trim()) && !wayfindingLink(code, at)));
       // The same arrow drawn by an icon component after the label text: Read the docs <ArrowRight />.
       // An icon-only button, a direction word (Next, Continue) and an outward arrow (ArrowUpRight)
       // for an external link stay quiet.

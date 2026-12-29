@@ -570,6 +570,28 @@ test("template-punctuation reads an arrow typed after a label that comes from an
   }
 });
 
+test("template-punctuation leaves the separator of a breadcrumb and a pager with a title alone", () => {
+  for(const [src, file] of [
+    ['<button v-for="(crumb, i) in breadcrumb" :key="i" @click="goTo(i)">\n  {{ crumb.title }}\n  <span class="faint">&rsaquo;</span>\n</button>\n', "Path.vue"],
+    ['<nav aria-label="Breadcrumb"><a href="/">Home ›</a> <a href="/docs">Docs ›</a> Install</nav>\n', "Path.tsx"],
+    ['<ol class="breadcrumb"><li><a href="/docs">Docs <span>»</span></a></li></ol>\n', "path.html"],
+    ['<a class="next" href="/b"><span>Next:</span> <span>Building a compiler</span> <span>»</span></a>\n', "post.html"],
+    ['<a href="/b">Next: Building a compiler →</a>\n', "post.html"],
+  ]) {
+    assert.deepStrictEqual(linesFor("template-punctuation", src, file), [], src);
+  }
+
+  for(const [src, file] of [
+    ['<a href="/docs">Docs ›</a>\n', "nav.html"],
+    ['<nav aria-label="Breadcrumb"><a href="/">Home</a></nav><a href="/docs">Read the docs →</a>\n', "Docs.tsx"],
+    ['<Breadcrumb items={path} /><a href="/docs">Read the docs →</a>\n', "Docs.tsx"],
+    ['<a href="/components/breadcrumb">See the breadcrumb →</a>\n', "Docs.tsx"],
+    ['<a href="/start">Next steps with the API →</a>\n', "Docs.tsx"],
+  ]) {
+    assert.deepStrictEqual(linesFor("template-punctuation", src, file), [1], src);
+  }
+});
+
 test("template-punctuation leaves an arrow or dots in a log line alone", () => {
   for(const src of [
     'console.log("Local →", url);\n',
