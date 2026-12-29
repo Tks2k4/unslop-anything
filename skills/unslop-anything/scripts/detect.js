@@ -13820,7 +13820,7 @@ const rules = [
             // AOS pairs two different classes: .aos-init hides and .aos-animate shows.
             if (/\.aos-init\b/i.test(s) && shown.some((t) => /\.aos-animate\b/i.test(t))) return true;
             return shown.some((t) => {
-              if (t === s) return false;
+              if (t === s || (s === ".fade" && /^\.fade\.(?:in|show)$/.test(t))) return false;
               const tLast = lastCompound(t);
               const extra = tLast.startsWith(last) ? tLast.slice(last.length) : tLast.endsWith(last) ? tLast.slice(0, tLast.length - last.length) : tLast;
               if(/\[aria-|:/.test(t.slice(0, t.length - tLast.length) + extra)) return false;

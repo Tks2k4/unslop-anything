@@ -1114,6 +1114,17 @@ test("hidden-at-rest skips an overlay that fades in when it opens (issue #1099)"
   assert.deepStrictEqual(check(".section.fade { opacity: 0; }\n.section.fade.show { opacity: 1; }\n"), [1]);
 });
 
+test("hidden-at-rest leaves Bootstrap's own .fade class alone", () => {
+  const check = (css) => linesFor("hidden-at-rest", css, "a.scss");
+  assert.deepStrictEqual(check(".fade { opacity: 0; transition: opacity 0.15s linear; }\n.fade.in { opacity: 1; }\n"), []);
+  assert.deepStrictEqual(check(".fade {\n  opacity: 0;\n  &.show { opacity: 1; }\n}\n"), []);
+
+  assert.deepStrictEqual(check(".fade { opacity: 0; }\n.fade.is-visible { opacity: 1; }\n"), [1]);
+  assert.deepStrictEqual(check(".in-view .fade { opacity: 1; }\n.fade { opacity: 0; }\n.fade.in { opacity: 1; }\n"), [2]);
+  assert.deepStrictEqual(check(".card.fade { opacity: 0; }\n.card.fade.in { opacity: 1; }\n"), [1]);
+  assert.deepStrictEqual(check(".fade-in { opacity: 0; }\n.fade-in.show { opacity: 1; }\n"), [1]);
+});
+
 test("animate-layout reads the tw- class prefix", () => {
   const lines = (src) => scanSource(src, "vault-items.component.html", { kind: "web" }).filter((f) => f.rule === "animate-layout").map((f) => f.line);
   assert.deepStrictEqual(lines('<div class="tw-transition-[padding-bottom] tw-duration-300"></div>\n'), [1]);
