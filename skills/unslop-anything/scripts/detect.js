@@ -1151,6 +1151,8 @@ const JSX_SPACE = String.raw`\{\s*(?:" "|' ')\s*\}`;
 // Vuetify, Element Plus, Ionic, Quasar and Nuxt UI buttons render a button or a link (issue #1435).
 const ARROW_LABEL_TAGS = ["a", "Link", "NuxtLink", "RouterLink", "router-link", "button", "Button", "v-btn", "VBtn", "el-button", "ElButton", "ion-button", "IonButton", "q-btn", "QBtn", "UButton"];
 
+const PAGER_LABEL = /^(?:next|older|newer)(?:\s+(?:page|posts?|entry|entries|articles?|results?|day|week|month|year|slide|step|chapter|lesson|question))?$/i;
+
 function oneLineText(code, index) {
   const before = code.slice(Math.max(0, index - 300), index);
 
@@ -12644,10 +12646,15 @@ const rules = [
           const label = (ref[0] + m[0].slice(0, m[0].search(gluedEnd))).replace(spaceRef, "");
           if (!/[^\s;]/.test(label)) continue;
         }
+
+        if(PAGER_LABEL.test(m[0].slice(0, m[0].search(gluedEnd)))) {
+          continue;
+        }
+
         hits.push(m.index);
       }
       // The arrow alone in its own span after the label, like Tailwind UI's (issue #1027).
-      hits.push(...trailingArrowSpans(code, stack, file, arrow));
+      hits.push(...trailingArrowSpans(code, stack, file, arrow).filter((at) => !PAGER_LABEL.test(/^[^<{]{0,60}/.exec(code.slice(at, at + 60))[0].trim())));
       // The same arrow drawn by an icon component after the label text: Read the docs <ArrowRight />.
       // An icon-only button, a direction word (Next, Continue) and an outward arrow (ArrowUpRight)
       // for an external link stay quiet.
@@ -12664,7 +12671,7 @@ const rules = [
       for (const m of new RegExp(arrowIcon).test(code) ? matches(iconAfterLabel, code) : []) {
         if (iconBudget.spent > SCAN_BUDGET) break;
         const label = m[1].trim();
-        if (!/\p{L}/u.test(label) || /^(?:next|continue|forward|go|older|newer|more|see all|view all)$/i.test(label)) continue;
+        if (!/\p{L}/u.test(label) || /^(?:next|continue|forward|go|older|newer|more|see all|view all)$/i.test(label) || PAGER_LABEL.test(label)) continue;
         // a label only screen readers get leaves an icon-only button on screen
         if(/<\/span\s*>/.test(m[0]) && screenReaderOnly(code.slice(code.lastIndexOf("<", m.index), m.index + 1))) {
           continue;
@@ -12674,7 +12681,12 @@ const rules = [
         if (end === -1 || code[end - 1] !== "/" || !closeLabelTag.test(code.slice(end + 1, end + 60))) continue;
         hits.push(m.index + 1 + m[1].search(/\p{L}/u));
       }
-      for (const m of matches(new RegExp(`["'\`]\\p{L}[^"'\`\\n<>]{0,40}\\s(?:\\u2192|\\u00bb)["'\`]`, "u"), code)) hits.push(m.index);
+      for (const m of matches(new RegExp(`["'\`](\\p{L}[^"'\`\\n<>]{0,40})\\s(?:\\u2192|\\u00bb)["'\`]`, "u"), code)) {
+        if(!PAGER_LABEL.test(m[1].trim())) {
+          hits.push(m.index);
+        }
+      }
+
       return hits;
     },
   },

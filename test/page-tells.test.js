@@ -322,6 +322,27 @@ test("template-punctuation leaves dots in a page title, an option and an alt tex
   assert.deepStrictEqual(linesFor("template-punctuation", '<img alt="Oslo" />\n<p>Design · 5 min read · Mar 16</p>\n', "Blog.tsx"), [2]);
 });
 
+test("template-punctuation leaves the arrow of a pager link alone", () => {
+  for(const [src, file] of [
+    ['<a href="/blog?page=2" rel="next">Next &raquo;</a>\n', "index.html"],
+    ['<Link href="/blog/2">Next page →</Link>\n', "Pager.tsx"],
+    ['<a href="/blog/2">Older posts <span aria-hidden="true">&rarr;</span></a>\n', "index.html"],
+    ['<Button onClick={next}>\n  Next month <ChevronRight />\n</Button>\n', "Calendar.tsx"],
+    ['export const labels = { previous: "← Previous", next: "Next →" };\n', "pager.ts"],
+  ]) {
+    assert.deepStrictEqual(linesFor("template-punctuation", src, file), [], src);
+  }
+
+  for(const src of [
+    '<a href="/start">Next generation →</a>\n',
+    '<a href="/start">See what is next →</a>\n',
+    '<a href="/start">Next read <span aria-hidden="true">→</span></a>\n',
+    '<Link href="/start">Older releases <ArrowRight /></Link>\n',
+  ]) {
+    assert.deepStrictEqual(linesFor("template-punctuation", src, "Post.tsx"), [1], src);
+  }
+});
+
 test("template-punctuation reads an arrow glued with &nbsp;, &#160; or &#xa0; (issue #1153)", () => {
   const lines = (src) => linesFor("template-punctuation", src, "index.html");
   // The issue's repro: a non-breaking space written as a reference glues the arrow too.
