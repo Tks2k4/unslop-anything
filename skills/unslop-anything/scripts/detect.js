@@ -12501,6 +12501,10 @@ const rules = [
         /^[^"'`\s]*(?:\$\{|["']\s*[.+])/.test(code.slice(m.index, m.index + 300));
       for (const re of sources) {
         for (const m of matches(re, code)) {
+          if(/^\$?\d/.test(m[0]) && /(?<![\d.,])(?:1([. \u00a0\u202f'’])234(?:\1)567|123[. \u00a0\u202f'’]456)(?![ .]?\d)|number[ _-]?format(?!\()|thousands?[ _-]?separator/i.test(code.slice(Math.max(0, m.index - 300), m.index + 300))) {
+            continue;
+          }
+
           const filler = stack === "localized" && /^lorem/i.test(m[0]);
           if((!filler && inPlaceholder(m.index)) || (re === sources[0] && (allowedHost(m.index) || missingPicture(m)))) {
             continue;

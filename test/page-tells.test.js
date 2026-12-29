@@ -744,6 +744,20 @@ test("placeholder-content leaves a translated, conditional or stored input hint 
   }
 });
 
+test("placeholder-content leaves the sample of a number format alone", () => {
+  for(const [src, file] of [
+    ['const formats = [\n  { id: "comma", label: "1,234,567.89" },\n  { id: "dot", label: "1.234.567,89" },\n];\n', "formats.ts"],
+    ["<option>1 234 567,89</option>\n<option>1,234,567.89</option>\n", "settings.html"],
+    ['<Select label="Number format" value="1,234,567.89" />\n', "Settings.tsx"],
+    ['<string-array name="separators">\n  <item>123,456</item>\n  <item>123.456</item>\n</string-array>\n', "arrays.xml"],
+  ]) {
+    assert.deepStrictEqual(linesFor("placeholder-content", file.endsWith(".xml") ? `<resources>${src}</resources>` : src, file), [], src);
+  }
+
+  assert.deepStrictEqual(linesFor("placeholder-content", '<p>$1,234,567</p>\n<p>123,456 orders</p>\n', "Stats.tsx"), [1, 2]);
+  assert.deepStrictEqual(linesFor("placeholder-content", '<Select label="Number format" />\n' + "<p>x</p>\n".repeat(50) + "<p>$1,234,567</p>\n", "Stats.tsx"), [52]);
+});
+
 test("placeholder-content leaves sample data in SwiftUI and Compose previews alone", () => {
   const rule = "placeholder-content";
   const swiftPreview = '#Preview {\n  ProfileView(name: "Jane Doe")\n}\n';
