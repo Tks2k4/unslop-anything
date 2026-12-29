@@ -1097,6 +1097,28 @@ test("hidden-at-rest reads nested rules with their parents", () => {
   assert.deepStrictEqual(check(".reveal {\n  opacity: 0;\n  .icon.is-visible { opacity: 1; }\n}\n"), []);
 });
 
+test("hidden-at-rest reads a reveal written with :not(), an animation, a class on the parent or :global()", () => {
+  const check = (css, file = "a.css") => linesFor("hidden-at-rest", css, file);
+  assert.deepStrictEqual(check(".reveal:not(.is-visible) { opacity: 0; }\n"), [1]);
+  assert.deepStrictEqual(check(".fade-up {\n  &:not(.in-view) { opacity: 0; }\n}\n", "a.scss"), [2]);
+  assert.deepStrictEqual(check(".fade-in { opacity: 0; }\n.fade-in.visible { animation: rise 0.6s ease forwards; }\n"), [1]);
+  assert.deepStrictEqual(check(".fade-in { opacity: 0; }\n.in-view .fade-in { animation-name: rise; animation-fill-mode: both; }\n"), [1]);
+  assert.deepStrictEqual(check(".section .fade-up { opacity: 0; }\n.section.in-view .fade-up { opacity: 1; }\n"), [1]);
+  assert.deepStrictEqual(check("<style>\n.reveal { opacity: 0; }\n.reveal:global(.is-visible) { opacity: 1; }\n</style>\n", "A.svelte"), [2]);
+  assert.deepStrictEqual(check("<style>\n:global(.reveal) { opacity: 0; }\n:global(.reveal.is-visible) { opacity: 1; }\n</style>\n", "A.svelte"), [2]);
+  assert.deepStrictEqual(check("<style>\n:global {\n  .reveal { opacity: 0; }\n  .reveal.is-visible { opacity: 1; }\n}\n</style>\n", "A.svelte"), [3]);
+
+  assert.deepStrictEqual(check(".fade:not(.show) { opacity: 0; }\n"), []);
+  assert.deepStrictEqual(check(".fade-slide:not(.active) { opacity: 0; }\n"), []);
+  assert.deepStrictEqual(check(".reveal:not(:hover) { opacity: 0; }\n"), []);
+  assert.deepStrictEqual(check(".js .reveal:not(.is-visible) { opacity: 0; }\n"), []);
+  assert.deepStrictEqual(check(".modal.fade-in:not(.is-visible) { opacity: 0; }\n"), []);
+  assert.deepStrictEqual(check(".fade-in { opacity: 0; }\n.fade-in.delay-1 { animation: rise 0.6s 0.1s forwards; }\n"), []);
+  assert.deepStrictEqual(check(".fade-in { opacity: 0; }\n.fade-in.visible { animation: rise 0.6s; }\n"), []);
+  assert.deepStrictEqual(check(".menu .fade-in { opacity: 0; }\n.menu.open .fade-in { opacity: 1; }\n"), []);
+  assert.deepStrictEqual(check("<style>\n:global(.js) .reveal { opacity: 0; }\n:global(.js) .reveal.is-visible { opacity: 1; }\n</style>\n", "A.svelte"), []);
+});
+
 test("hidden-at-rest skips an overlay that fades in when it opens (issue #1099)", () => {
   const check = (css) => linesFor("hidden-at-rest", css, "a.css");
   // A modal, toast or dropdown is meant to be hidden until it opens.

@@ -13865,6 +13865,11 @@ const rules = [
       const overlay = /(?<![a-z])(?:modal|dialog|toast|tooltip|popover|dropdown|drawer|offcanvas)s?(?![a-z])/i;
       const reveal = /\.[\w-]*(?:reveal|fade|animate|anim|in-?view|aos|on-?scroll|scroll-?in|slide-?(?:in|up)|stagger|observe|gsap)[\w-]*|\[data-(?:aos|animate|reveal|sal|scroll|anim|gsap)/i;
       const lastCompound = (sel) => sel.trim().split(/\s*[>+~]\s*|\s+/).pop();
+      const seen = /\.(?:is-|has-)?(?:visible|shown|in-?view|revealed|animated|appeared|seen)(?![\w-])/i;
+      const played = /\.(?:is-)?(?:active|show|animate)(?![\w-])/i;
+      const endsVisible = /(?:^|[;\s])animation(?:-fill-mode)?\s*:[^;]*(?<![\w-])(?:forwards|both)(?![\w-])/i;
+      const compounds = (sel) => sel.split(/\s*[>+~]\s*|\s+/);
+      const unscoped = (sel) => sel.replace(/:(?:global|deep)\(([^()]*)\)/g, "$1").replace(/:global\s+/g, "");
       // Walks a selector suffix once, so repeated BEM alternatives cannot backtrack: each step
       // consumes one class, attribute selector or modifier and nothing is retried (#1209 review).
       const suffixOfClasses = (tail) => {
@@ -13895,17 +13900,19 @@ const rules = [
         const css = maskNesting(sheet.text);
         return styleRules(css, true)
           .map((r) => ({ ...r, body: r.ranges.map(([from, to]) => css.slice(from, to)).join("\n") }))
-          .filter((r) => /opacity|visibility/i.test(r.body))
+          .filter((r) => /opacity|visibility|animation/i.test(r.body))
           .map((r) => (r.prelude.startsWith("@")
-            ? { ...r, prelude: nestedSelector({ ...r, prelude: "&" }), conditions: [...r.conditions, r.prelude] }
-            : { ...r, prelude: nestedSelector(r) }));
+            ? { ...r, prelude: unscoped(nestedSelector({ ...r, prelude: "&" })), conditions: [...r.conditions, r.prelude] }
+            : { ...r, prelude: unscoped(nestedSelector(r)) }));
       };
       const noscriptTag = sheets.filter((sheet) => inNoscript(sheet.offset)).flatMap((sheet) => visibilityRules(sheet)
         .map((r) => ({ ...r, from: /!important/i.test(r.body) ? Infinity : sheet.offset + r.start })));
       for (const sheet of sheets) {
         if (/@starting-style\b|(?<![\w-])animation-timeline\s*:/i.test(sheet.text)) continue;
         const rules = visibilityRules(sheet);
-        const shown = rules.filter((r) => shows.test(r.body)).flatMap((r) => splitCssValue(r.prelude, ",").map((s) => s.trim()));
+        const selectorsOf = (list) => list.flatMap((r) => splitCssValue(r.prelude, ",").map((s) => s.trim()));
+        const steady = new Set(selectorsOf(rules.filter((r) => shows.test(r.body))));
+        const shown = [...steady, ...selectorsOf(rules.filter((r) => endsVisible.test(r.body)))];
         // A no-script override keeps the same selector visible without JavaScript (#1032).
         const noScript = rules.filter((r) => r.conditions.length === 1 && /^@media\s*\(\s*scripting\s*:\s*none\s*\)$/i.test(r.conditions[0]))
           .map((r) => ({ ...r, from: sheet.offset + r.start }));
@@ -13927,23 +13934,39 @@ const rules = [
               ? /(?:^|[;\s])visibility\s*:\s*visible\s*!important\s*(?=;|$)/i
               : /(?:^|[;\s])visibility\s*:\s*visible\s*(?:!important\s*)?(?=;|$)/i).test(body));
           const revealed = splitCssValue(r.prelude, ",").map((s) => s.trim()).some((s) => {
-            if (!s || skip.test(s) || scriptScope.test(s) || overlay.test(s)) return false;
+            const until = /^(.+):not\(\s*(\.[\w-]+)\s*\)$/s.exec(s);
+            const target = until && seen.test(until[2]) ? until[1] : s;
+            if (!s || skip.test(target) || scriptScope.test(target) || overlay.test(target)) return false;
             if ([noScript, noJsClass, noscriptTag].some((list) => list.some((override) => override.from > sheet.offset + r.start && restoresAll(override.body)
               && splitCssValue(override.prelude, ",").some((selector) => selector.trim() === s)))) return false;
-            const last = lastCompound(s);
+            const last = lastCompound(target);
             if (!reveal.test(last)) return false;
+            if(target !== s) {
+              return true;
+            }
+
             // AOS pairs two different classes: .aos-init hides and .aos-animate shows.
             if (/\.aos-init\b/i.test(s) && shown.some((t) => /\.aos-animate\b/i.test(t))) return true;
             return shown.some((t) => {
               if (t === s || (s === ".fade" && /^\.fade\.(?:in|show)$/.test(t))) return false;
               const tLast = lastCompound(t);
               const extra = tLast.startsWith(last) ? tLast.slice(last.length) : tLast.endsWith(last) ? tLast.slice(0, tLast.length - last.length) : tLast;
-              if(/\[aria-|:/.test(t.slice(0, t.length - tLast.length) + extra)) return false;
+              const added = t.slice(0, t.length - tLast.length) + extra;
+              if(/\[aria-|:/.test(added)) return false;
+              if(!steady.has(t) && !seen.test(added) && !played.test(added)) {
+                return false;
+              }
+
               // .reveal.is-visible, or a BEM modifier of the hidden class (.reveal--visible).
               if (tLast.startsWith(last) && suffixOfClasses(tLast.slice(last.length))) return true;
               // The reveal class written last (.is-visible.reveal).
               if (tLast.endsWith(last) && tLast.length > last.length) return true;
-              return tLast === last && t.endsWith(s) && /\./.test(t.slice(0, t.length - s.length));
+              if(tLast !== last || t.endsWith(s) || !seen.test(added)) {
+                return tLast === last && t.endsWith(s) && /\./.test(t.slice(0, t.length - s.length));
+              }
+
+              const [from, to] = [compounds(s), compounds(t)];
+              return from.length === to.length && from.every((part, k) => part === to[k] || (to[k].startsWith(part) && seen.test(to[k].slice(part.length))));
             });
           });
           if(revealed) {
