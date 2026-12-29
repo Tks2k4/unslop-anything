@@ -4856,6 +4856,33 @@ test("img-no-alt reads motion.img, chakra.img and a component drawn as an img", 
   }
 });
 
+test("img-no-alt reads a component made with styled.img in the same file", () => {
+  const lines = (src) => scanSource(src, "Card.tsx", { kind: "web" }).filter((f) => f.rule === "img-no-alt").map((f) => f.line);
+  for(const [src, line] of [
+    ["const Logo = styled.img`\n  width: 40px;\n`;\nexport const Header = () => <Logo src={logo} />;\n", 4],
+    ["const Cover = styled('img')({ width: '100%' });\nexport const Card = () => <Cover src={src} />;\n", 2],
+    ["const Photo = styled.img<{ $round: boolean }>`border-radius: 50%;`;\nexport const Card = () => <Photo $round src={src} />;\n", 2],
+    ["const Photo = tw.img`rounded-full`;\nexport const Card = () => <Photo src={src} />;\n", 2],
+    ["const Cover = styled('img')({ width: '100%' });\nexport const Card = () => <><img src={src} alt=\"\" /><Cover src={src} /></>;\n", 2],
+    ["export const Card = () => <Photo src={src} />;\nconst Photo = styled(motion.img)`border-radius: 50%;`;\n", 1],
+  ]) {
+    assert.deepStrictEqual(lines(src), [line], src);
+  }
+
+  for(const src of [
+    "const Logo = styled.img`width: 40px;`;\nexport const Header = () => <Logo src={logo} alt=\"Acme\" />;\n",
+    "const Icon = styled.img.attrs({ alt: \"\" })`width: 20px;`;\nexport const Nav = () => <Icon src={icon} />;\n",
+    "const Icon = styled.img.attrs((p) => ({ src: p.icon, alt: p.name }))`width: 20px;`;\nexport const Nav = () => <Icon src={icon} />;\n",
+    "const Icon = styled('img').attrs({ alt: '' })({ width: 20 });\nexport const Nav = () => <Icon src={icon} />;\n",
+    "const Logo = styled.img`width: 40px;`;\nexport const Header = () => <Logo as=\"div\" src={logo} />;\n",
+    "const Logo = styled.img.attrs({ src: logo })`width: 40px;`;\nexport const Header = () => <Logo />;\n",
+    "const Logo = styled.div`width: 40px;`;\nexport const Header = () => <Logo src={logo} />;\n",
+    "const Logo = styled.img`width: 40px;`;\nexport const Header = () => <LogoLink src={logo} />;\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+});
+
 test("img-no-alt flags BootstrapVue images without alt (issue #1200)", () => {
   const altLines = (src) => scanSource(`<template>${src}</template>\n`, "Team.vue", { kind: "web" })
     .filter((f) => f.rule === "img-no-alt").map((f) => f.line);
