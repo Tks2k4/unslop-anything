@@ -17523,6 +17523,36 @@ test("invented-stat reads a statistic passed as a JSX prop on a stat component (
   assert.deepStrictEqual(lines('const stats = [{ "value": "12K" },\n  { \'stat\': `98%` }];\n'), [1, 2]);
 });
 
+test("invented-stat reads the number a count-up runs to", () => {
+  const lines = (src, file) => scanSource(src, file).filter((f) => f.rule === "invented-stat").map((f) => f.line);
+  for(const [src, file] of [
+    ['<div class="stat-number" data-target="500">0</div>\n', "index.html"],
+    ['<h3><span class="counter" data-target="98">0</span>%</h3>\n', "index.html"],
+    ['<span class="num" data-count="50" data-suffix="K+">0</span>\n', "index.html"],
+    ["<strong data-target='99.9'>0%</strong>\n", "index.html"],
+    ['<h3 className="counter" data-target={1200}>0</h3>\n', "Stats.tsx"],
+    ['<CountUp end={2000} duration={2} />\n', "Stats.tsx"],
+    ['<CountUp from={0} to={85} suffix="%" />\n', "Stats.tsx"],
+    ['<NumberTicker value={1200} className="text-3xl" />\n', "Stats.tsx"],
+    ['<count-up :end-val="5000"></count-up>\n', "Stats.vue"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [1], src);
+  }
+
+  for(const [src, file] of [
+    ['<div class="number" data-count="404">0</div>\n', "404.html"],
+    ['<b class="counter" data-target="24">0</b><span>Hour delivery</span>\n', "index.html"],
+    ['<span class="counter" data-target="2019">0</span>\n', "about.html"],
+    ['<span class="counter" data-target="{{ users }}">0</span>\n', "index.twig"],
+    ['<li data-value="500">500 GB</li>\n', "plans.html"],
+    ['<CountUp end={stats.users} suffix="+" />\n', "Stats.tsx"],
+    ["<CountUp end={3} />\n", "Launch.tsx"],
+    ["<Stepper value={500} />\n", "Order.tsx"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+});
+
 test("invented-stat counts billions written with B, like 1.2B and $4.5B (issue #825)", () => {
   const hits = (code, file = "Stats.tsx") =>
     scanSource(code, file, { kind: "web" })

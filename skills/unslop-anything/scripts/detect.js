@@ -13063,6 +13063,41 @@ const rules = [
         // report the stat itself, not the ">" of a tag on the line above it
         hits.push(m[0][0] === ">" ? m.index + m[0].search(/[^>\s]/) : m.index);
       }
+      if(stack === "js" || stack === "web") {
+        const budget = { spent: 0 };
+        const counted = (value, unit) => /[%+KMB]/i.test(unit) || /[.,]/.test(value) || (Number(value) >= 100 && !/^(?:404|19\d\d|20(?!00)[0-3]\d)$/.test(value));
+        for(const m of matches(/\sdata-(?:target|count(?:-?(?:to|up|er))?|to|end|value|number|goal)\s*=\s*(?:"([\d.,]+)"|'([\d.,]+)'|\{\s*["']?([\d.,]+)["']?\s*\})/, code)) {
+          if(budget.spent > SCAN_BUDGET) {
+            break;
+          }
+
+          const end = Math.max(budgetedTagEnd(code, m.index + m[0].length, budget), 0);
+          const zero = /^>\s*[$€£]?0(?:[.,]0+)?\s*([%+]|[kKMB]\+?)?\s*<\/[\w.-]+\s*>\s*(?:<[\w.-]+(?:\s[^<>]*)?>\s*)?([%+]|[kKMB]\b)?/.exec(code.slice(end, end + 200));
+          if(!zero) {
+            continue;
+          }
+
+          const suffix = /\sdata-suffix\s*=\s*["']\s*([%+]|[kKMB]\b)/.exec(code.slice(code.lastIndexOf("<", m.index), end));
+          if(counted(m[1] ?? m[2] ?? m[3], [zero[1], zero[2], suffix?.[1]].join(""))) {
+            hits.push(m.index + 1);
+          }
+        }
+
+        for(const m of matches(/<(?:(NumberTicker|AnimatedNumber)|CountUp|CountTo|AnimatedCounter|Counter|count-?up|count-to)(?=\s)/, code)) {
+          if(budget.spent > SCAN_BUDGET) {
+            break;
+          }
+
+          const tag = code.slice(m.index + m[0].length, Math.max(budgetedTagEnd(code, m.index + 1, budget), 0));
+          const goal = m[1] ? /\svalue\s*=\s*(?:\{\s*([\d_.]+)\s*\}|"([\d.]+)"|'([\d.]+)')/ : /\s:?(?:end|to|target|endVal|end-val)\s*=\s*(?:\{\s*([\d_.]+)\s*\}|"([\d.]+)"|'([\d.]+)')/;
+          const to = ownTagAttribute(tag, goal);
+          const unit = ownTagAttribute(tag, /\s:?suffix\s*=\s*(?:\{\s*)?["']+([^"']*)["']/);
+          if(to && counted((to[1] ?? to[2] ?? to[3]).replace(/_/g, ""), unit?.[1] ?? "")) {
+            hits.push(m.index);
+          }
+        }
+      }
+
       // The same keys written as a JSX prop on a stat component: <StatCard value="12K" />,
       // <Metric value="$2.5M" /> (#1190). Only a tag named for a stat counts, so a progress
       // bar or an <input value="50%"> stays quiet, and value={stats.users} is data.
