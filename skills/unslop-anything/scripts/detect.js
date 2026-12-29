@@ -5438,7 +5438,7 @@ const LOOP_LAYOUTS = {
   dart: {
     loop: /\.map\b|\bList\.generate\b|\bfor\b/,
     aside: /^(?:Row|DropdownButton(?:FormField)?|DropdownMenu|PopupMenuButton|MenuAnchor|SegmentedButton|Cupertino(?:Sliding)?SegmentedControl|CupertinoPicker|ToggleButtons|TabBar(?:View)?|PageView|(?:Bottom)?NavigationBar)(?:\.|$)/,
-    rows: /^(?:Column|Wrap|ListView|GridView|Table|DataTable)(?:\.|$)/,
+    rows: /^(?:Column|Wrap|ListView|GridView|Table|DataTable|SingleChildScrollView|CustomScrollView)(?:\.|$)/,
   },
 };
 
@@ -5513,7 +5513,7 @@ function growingForEach(rows) {
 // forEachIndexed and Compose's fastForEach/fastForEachIndexed are the same loop (issues #469, #1156), and repeat(n) { } builds n rows (issue #748);
 // the (n) is blanked in rows, so repeat reads as the name followed by its lambda.
 function growingKotlinLoop(body) {
-  const rows = topLevelOnly(withoutAsideLoops(body, "kotlin"), "(");
+  const rows = topLevelOnly(body, "(");
   for (const loop of matches(/\.(?:forEach|fastForEach)(?:Indexed)?\b|\bfor(?:\s|\()|(?<![.\w])repeat\s*\{/, rows)) {
     let list = "";
     if (loop[0][0] === ".") {
@@ -8296,7 +8296,7 @@ const rules = [
       }
       let spent = 0;
       if (stack === "swift") {
-        const swiftCode = blankLiterals(code, stack);
+        const swiftCode = /\bScrollView\b/.test(code) ? withoutAsideLoops(blankLiterals(code, stack), stack) : "";
         // A ForEach straight inside ScrollView lays out in an implicit stack (issue #555).
         // A head runs to the first `{` or newline, and every `ScrollView` before that stop gets the same
         // answer, so the search resumes at the stop instead of rereading the line from each one (#611).
@@ -8324,10 +8324,11 @@ const rules = [
           const rows = withoutLazyBodies(swiftCode.slice(open, close), lazyBudget);
           spent += lazyBudget.spent;
           if (spent > SCAN_BUDGET) break;
-          if (growingForEach(withoutAsideLoops(rows, stack))) hits.push(h.index);
+          if (growingForEach(rows)) hits.push(h.index);
         }
       }
-      if (stack === "kotlin") {
+      if (stack === "kotlin" && /verticalScroll/.test(code)) {
+        const kotlinCode = withoutAsideLoops(blankLiterals(code, stack), stack);
         for (const m of matches(/\bColumn\s*\(/, code)) {
           if (spent > SCAN_BUDGET) break;
           const headEnd = closeOf(code, m.index + m[0].length - 1);
@@ -8339,13 +8340,14 @@ const rules = [
           const bodyEnd = closeOf(code, bodyOpen);
           spent += bodyEnd - bodyOpen;
           // a loop in an argument list, like onClick = { ... }, draws no rows (issue #721)
-          if (growingKotlinLoop(blankEffectBlocks(blankLiterals(code.slice(bodyOpen, bodyEnd), stack)))) hits.push(m.index);
+          if (growingKotlinLoop(blankEffectBlocks(kotlinCode.slice(bodyOpen, bodyEnd)))) hits.push(m.index);
         }
       }
       if (stack === "dart") {
         // GridView.count and GridView.extent take a children list too; .builder and .custom are lazy (issue #758).
         const scroller = /\bSingleChildScrollView\s*\(|\bListView\s*\(|\bGridView(?:\.(?:count|extent))?\s*\(/g;
         const dartScrollers = new RegExp(`\\bCustomScrollView\\s*\\(|${scroller.source}`, "g");
+        if (code.search(dartScrollers) !== -1) code = withoutAsideLoops(code, stack);
         for (const m of matches(dartScrollers, code)) {
           if (spent > SCAN_BUDGET) break;
           const open = m.index + m[0].length - 1;
@@ -8367,7 +8369,7 @@ const rules = [
             if (eagerCustomScrollSliver(body)) hits.push(m.index);
             continue;
           }
-          if ((/children:/.test(body) && eagerDartChildren(withoutAsideLoops(body, stack))) || shrinkWrapDartBuilder(body)) hits.push(m.index);
+          if ((/children:/.test(body) && eagerDartChildren(body)) || shrinkWrapDartBuilder(body)) hits.push(m.index);
         }
       }
       return hits;
