@@ -3898,10 +3898,14 @@ function hasGradientBindingAt(code, variable, index) {
 // The message of a Swift assert() or precondition() and of a Dart assert() only reaches a debug
 // console, like assertionFailure() and preconditionFailure() in the shared list.
 const STACK_LOG_CALLS = {
+  js: /(?<![\w$.])(?:consola\.\w+|process\.std(?:out|err)\.write)\s*$/,
   swift: /(?<![\p{L}\p{N}\p{M}_$.])(?:os_log|(?:Swift\.)?(?:assert|precondition))\s*$/u,
-  kotlin: /(?<![\w$.])error\s*$/,
-  dart: /(?<![\w$.])(?:(?:developer\.)?log|assert)\s*$/,
+  kotlin: /(?<![\w$.])(?:error|Napier\.\w+|Timber\.tag\([^()]*\)\.\w+)\s*$/,
+  dart: /(?<![\w$.])(?:(?:developer\.)?log|assert|std(?:out|err)\.write\w*)\s*$/,
 };
+const LOG_LEVEL = "(?:log|trace|debug|info|notice|warn|warning|error|critical|fault|fatal|verbose|finest|finer|fine|config|severe|shout|[tdiwefva])";
+const NAMED_LOGGER = new RegExp(`(?<![\\w$])(?:(?:\\w*(?:L|_l)|l)ogger(?:\\([^()]*\\))?(?:\\.\\w+)?|_log)\\.${LOG_LEVEL}\\s*$`);
+const KOTLIN_LOG_LAMBDA = new RegExp(`(?<=(?<![\\w$])(?:(?:\\w{0,40}(?:L|_l)|l)ogger|log|Napier|Timber)\\.${LOG_LEVEL}\\s{0,20}(?:\\([^()]{0,100}\\)\\s{0,20})?)\\{`, "y");
 // #1417: hits on one long line come in order, so the scan picks up where the last hit stopped
 // instead of rereading the line from its start each time. The result is the same as a fresh scan.
 let logCallScan = null;
@@ -3918,6 +3922,12 @@ function cachedLineStart(code, index, prev) {
 function trackKotlinLambda(code, start, i, open) {
   if(code[i] === "}") {
     open.pop();
+    return;
+  }
+
+  KOTLIN_LOG_LAMBDA.lastIndex = i;
+  if(KOTLIN_LOG_LAMBDA.test(code)) {
+    open.push(true);
     return;
   }
 
@@ -3964,7 +3974,7 @@ function insideLogCall(code, index, stack, reach = 20) {
     else if (c === "/" && isRegexStart(code, i)) i = skipRegex(code, i) - 1;
     else if (c === "(") {
       const before = code.slice(Math.max(start, i - 60), i);
-      open.push(calls.test(before) || Boolean(STACK_LOG_CALLS[stack]?.test(before)));
+      open.push(calls.test(before) || NAMED_LOGGER.test(before) || Boolean(STACK_LOG_CALLS[stack]?.test(before)));
     }
     else if (c === ")") open.pop();
 

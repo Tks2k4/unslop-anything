@@ -1589,6 +1589,37 @@ test("emoji-icon ignores native logs while still reporting UI copy (issue #636)"
   ].join("\n"), "Store.swift"), [5]);
 });
 
+test("emoji-icon ignores a logger under its own name and text written to the terminal", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "emoji-icon").map((f) => f.line);
+  assert.deepStrictEqual(lines([
+    'requestLogger.info("🚀 Upload started")',
+    'Logger.network.info("🚀 Upload started")',
+    'Logger(subsystem: "app", category: "net").error("❌ Upload failed")',
+    'Text("🚀 Fast")',
+  ].join("\n"), "Store.swift"), [4]);
+  assert.deepStrictEqual(lines([
+    'logger.info { "🚀 Upload started" }',
+    'logger.error(cause) { "❌ Upload failed" }',
+    'Napier.d("🚀 Upload started")',
+    'Timber.tag("net").d("🚀 Upload started")',
+    'Button(onClick = send) { Text("🚀 Fast") }',
+  ].join("\n"), "Screen.kt"), [5]);
+  assert.deepStrictEqual(lines([
+    "_logger.i('🚀 Upload started');",
+    "_log.info('🚀 Upload started');",
+    "stdout.writeln('🚀 Upload started');",
+    "Text('🚀 Fast');",
+  ].join("\n"), "screen.dart"), [4]);
+  assert.deepStrictEqual(lines([
+    'requestLogger.info("🚀 Upload started");',
+    'process.stdout.write("🚀 Upload started");',
+    'consola.success("🚀 Upload finished");',
+    'toast.success("🚀 Upload started");',
+  ].join("\n"), "server.ts"), [4]);
+  assert.deepStrictEqual(lines('dialog.info("🚀 Fast")\nblogger.info("🚀 Fast")\nactivityLogger.show("🚀 Fast")\n', "Store.swift"), [1, 2, 3]);
+  assert.deepStrictEqual(lines('log.forEach { Text("🚀 Fast") }\n', "Screen.kt"), [1]);
+});
+
 test("emoji-icon and template-punctuation leave the text of a command line program alone", () => {
   const rules = (src, file) => scanSource(src, file, { kind: "web" }).map((f) => f.rule).filter((id) => id === "emoji-icon" || id === "template-punctuation");
   const steps = 'const steps = ["📁 Project files", "Open the docs →"];\n';
