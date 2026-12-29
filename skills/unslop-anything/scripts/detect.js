@@ -2922,14 +2922,13 @@ function blankHoveredChildren(code) {
         continue;
       }
 
-      const close = closeIndex(body, i);
-      const end = close === -1 ? body.length : close;
       if(/[#$]/.test(body[i - 1])) {
-        i = end - 1;
+        i = closeOf(body, i) - 1;
         continue;
       }
 
       if(child(body.slice(from, i).trim())) {
+        const end = closeOf(body, i);
         if(open + from >= done) {
           out += code.slice(done, open + from) + body.slice(from, end).replace(/[^\n]/g, " ");
           done = open + end;
@@ -4822,14 +4821,15 @@ function growsOrLifts(object) {
   // is neutral or cannot be resolved statically.
   const properties = new Map();
   for (const item of expressionItems(object, 1, object.length - 1)) {
-    const prop = /^\s*(?:(["'])(scale[XY]?|y|translateY)\1|(scale[XY]?|y|translateY))\s*:\s*(.*?)\s*$/s.exec(item);
+    const prop = /^\s*(?:(["'])(scale[XY]?|y|translateY?)\1|(scale[XY]?|y|translateY?))\s*:\s*(.*?)\s*$/s.exec(item);
     if (prop) properties.set(prop[2] ?? prop[3], prop[4]);
   }
 
   return [...properties].some(([key, value]) => (value.includes("?") ? value.split(/[?:]/).slice(1) : [value]).some((part) => {
-    const scale = /^\s*(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$/.test(part) && Number(part) >= 1.02;
-    const lift = /^\s*(?:-\s*((?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)|(["'`])\s*-\s*(?!(?:50|100)%)((?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)(?:[a-zA-Z%]+)?\s*\2)\s*$/.exec(part);
-    return key.startsWith("scale") ? scale : lift && Number(lift[1] ?? lift[3]) > 0;
+    const scale = /^\s*(["'`]?)\s*((?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)(%?)\s*\1\s*$/.exec(part);
+    const upward = key === "translate" ? part.replace(/^\s*(["'`])\s*[^\s"'`]+/, "$1") : part;
+    const lift = /^\s*(?:-\s*((?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)|(["'`])\s*-\s*(?!(?:50|100)%)((?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)(?:[a-zA-Z%]+)?\s*\2)\s*$/.exec(upward);
+    return key.startsWith("scale") ? scale && Number(scale[2]) >= (scale[3] ? 102 : 1.02) : lift && Number(lift[1] ?? lift[3]) > 0;
   }));
 }
 
@@ -10804,7 +10804,7 @@ const rules = [
       // `group-hover/card:` is a Tailwind named group (3.2 and later, #287).
       // `-translate-y-0` moves by zero, so only `0.5` and up count as a lift (#322).
       const own = blankHoveredChildren(code);
-      const hits = [...matches(/(?<![\w-])(?:group-hover(?:\/[\w-]+)?|hover):!?(?:tw-(?!-))?(?:-(?:tw-)?translate-y-(?:0\.\d*[1-9]|[1-9]\d*|px|\[[^\]\s"'`]{1,100}\])|translate-y-\[-[^\]\s"'`]{1,100}\]|scale-(?:[xy]-)?1(?:0[2-9]|[1-9]\d)(?![\w%-])|scale-(?:[xy]-)?\[(?:1\.(?:0[2-9]\d*|[1-9]\d*)|(?:[2-9]\d*|1\d+)(?:\.\d+)?|(?!10[01](?:\.\d+)?%)(?:[1-9]\d{2,})(?:\.\d+)?%)\])(?![\w-])|(?:&?:hover(?::[\w-]+(?:\([^()]{0,200}\))?){0,8}(?:\s*,[^{};<]{1,300})?\s*|["']&?:hover["']\s*:\s*)\{[^}]{0,1500}?(?:(?<![\w-])|(?<=(?<![\w-])-(?:webkit|moz|ms|o)-))transform:[^;}]{0,200}?\b(?:scale(?:3d|[XY])?\(\s*(?:1\.(?:0[2-9]\d*|[1-9]\d*)\b|(?:[2-9]\d*|1\d+)(?:\.\d+)?\b|(?!10[01](?:\.\d+)?%)(?:[1-9]\d{2,})(?:\.\d+)?%)|translateY\(\s*-\s*(?!(?:50|100)%)(?:\d*\.)?\d+|translate(?:3d)?\((?:[^,;()]|\([^()]*\))+,\s*-\s*(?!(?:50|100)%)(?:\d*\.)?\d+)|:hover(?::[\w-]+(?:\([^()]{0,200}\))?){0,8}(?:\s*,[^{};<]{1,300})?\s*\{[^}]{0,1500}?(?<![\w-])scale\s*:\s*(?:(?:1\.0[2-9]\d*|1\.[1-9]\d*|(?:[2-9]\d*|1\d+)(?:\.\d+)?)\b(?!%)|(?!10[01](?:\.\d+)?%)(?:[1-9]\d{2,})(?:\.\d+)?%)|:hover(?::[\w-]+(?:\([^()]{0,200}\))?){0,8}(?:\s*,[^{};<]{1,300})?\s*\{[^}]{0,1500}?(?<![\w-])translate\s*:\s*(?:[^\s;}()]|\([^()]*\))+\s+-\s*(?!(?:50|100)%)(?:\d*\.)?\d+|\bwhileHover=\{\s*\{[^}]{0,1000}?(?:(?:(["'])(?:scale|scale[XY])\1|\b(?:scale|scale[XY]))\s*:\s*(?:1\.(?:0[2-9]\d*|[1-9]\d*)|(?:[2-9]\d*|1\d+)(?:\.\d+)?)\b|(?:(["'])(?:translateY|y)\2|\b(?:translateY|y))\s*:\s*(?:-\s*(?:0*[1-9]\d*(?:\.\d+)?|0*\.\d*[1-9]\d*)\b|(["'`])\s*-\s*(?!(?:50|100)%)(?:0*[1-9]\d*(?:\.\d+)?|0*\.\d*[1-9]\d*)(?:[a-zA-Z%]+)?\s*\3))|(?<![\w$])["']?_hover["']?\s*[:=]\s*\{\s*\{?(?:[^{}]|\{\s*(?:\.\.\.[\w$.]+|["']?[\w$.-]+["']?\s*:)[^{}]{0,200}\}){0,300}?\btransform["']?\s*:\s*(?:\{\s*(?:["']?[\w$.-]+["']?\s*:)?\s*)?["'`]?[^;"'`}\n]{0,120}?(?:scale(?:3d|[XY])?\(\s*(?:1\.(?:0[2-9]\d*|[1-9]\d*)\b|(?:[2-9]\d*|1\d+)(?:\.\d+)?\b|(?!10[01](?:\.\d+)?%)(?:[1-9]\d{2,})(?:\.\d+)?%)|translateY\(\s*-\s*(?!(?:50|100)%)(?:0*[1-9]\d*(?:\.\d+)?|0*\.\d*[1-9]\d*)|translate(?:3d)?\((?:[^,;()]|\([^()]*\))+,\s*-\s*(?!(?:50|100)%)(?:0*[1-9]\d*(?:\.\d+)?|0*\.\d*[1-9]\d*))/, own)].filter((m) => !insideLogCall(code, m.index, stack) && !staysCentered(code, m)).map((m) => m.index);
+      const hits = [...matches(/(?<![\w-])(?:group-hover(?:\/[\w-]+)?|hover):!?(?:tw-(?!-))?(?:-(?:tw-)?translate-y-(?:0\.\d*[1-9]|[1-9]\d*|px|\[[^\]\s"'`]{1,100}\])|translate-y-\[-[^\]\s"'`]{1,100}\]|scale-(?:[xy]-)?1(?:0[2-9]|[1-9]\d)(?![\w%-])|scale-(?:[xy]-)?\[(?:1\.(?:0[2-9]\d*|[1-9]\d*)|(?:[2-9]\d*|1\d+)(?:\.\d+)?|(?!10[01](?:\.\d+)?%)(?:[1-9]\d{2,})(?:\.\d+)?%)\])(?![\w-])|(?:&?:hover(?::[\w-]+(?:\([^()]{0,200}\))?){0,8}(?:\s*,[^{};<]{1,300})?\s*|["']&?:hover["']\s*:\s*)\{[^}]{0,1500}?(?:(?<![\w-])|(?<=(?<![\w-])-(?:webkit|moz|ms|o)-))transform:[^;}]{0,200}?\b(?:scale(?:3d|[XY])?\(\s*(?:1\.(?:0[2-9]\d*|[1-9]\d*)\b|(?:[2-9]\d*|1\d+)(?:\.\d+)?\b|(?!10[01](?:\.\d+)?%)(?:[1-9]\d{2,})(?:\.\d+)?%)|translateY\(\s*-\s*(?!(?:50|100)%)(?:\d*\.)?\d+|translate(?:3d)?\((?:[^,;()]|\([^()]*\))+,\s*-\s*(?!(?:50|100)%)(?:\d*\.)?\d+)|:hover(?::[\w-]+(?:\([^()]{0,200}\))?){0,8}(?:\s*,[^{};<]{1,300})?\s*\{[^}]{0,1500}?(?<![\w-])scale\s*:\s*(?:(?:1\.0[2-9]\d*|1\.[1-9]\d*|(?:[2-9]\d*|1\d+)(?:\.\d+)?)\b(?!%)|(?!10[01](?:\.\d+)?%)(?:[1-9]\d{2,})(?:\.\d+)?%)|:hover(?::[\w-]+(?:\([^()]{0,200}\))?){0,8}(?:\s*,[^{};<]{1,300})?\s*\{[^}]{0,1500}?(?<![\w-])translate\s*:\s*(?:[^\s;}()]|\([^()]*\))+\s+-\s*(?!(?:50|100)%)(?:\d*\.)?\d+|\bwhileHover=\{\s*\{[^}]{0,1000}?(?:(?:(["'])(?:scale|scale[XY])\1|\b(?:scale|scale[XY]))\s*:\s*(?:1\.(?:0[2-9]\d*|[1-9]\d*)|(?:[2-9]\d*|1\d+)(?:\.\d+)?)\b|(?:(["'])(?:translateY|y)\2|\b(?:translateY|y))\s*:\s*(?:-\s*(?:0*[1-9]\d*(?:\.\d+)?|0*\.\d*[1-9]\d*)\b|(["'`])\s*-\s*(?!(?:50|100)%)(?:0*[1-9]\d*(?:\.\d+)?|0*\.\d*[1-9]\d*)(?:[a-zA-Z%]+)?\s*\3))|(?<![\w$])["']?_(?:h|groupH)over["']?\s*[:=]\s*\{\s*\{?(?:[^{}]|\{\s*(?:\.\.\.[\w$.]+|["']?[\w$.-]+["']?\s*:)[^{}]{0,200}\}){0,300}?\btransform["']?\s*:\s*(?:\{\s*(?:["']?[\w$.-]+["']?\s*:)?\s*)?["'`]?[^;"'`}\n]{0,120}?(?:scale(?:3d|[XY])?\(\s*(?:1\.(?:0[2-9]\d*|[1-9]\d*)\b|(?:[2-9]\d*|1\d+)(?:\.\d+)?\b|(?!10[01](?:\.\d+)?%)(?:[1-9]\d{2,})(?:\.\d+)?%)|translateY\(\s*-\s*(?!(?:50|100)%)(?:0*[1-9]\d*(?:\.\d+)?|0*\.\d*[1-9]\d*)|translate(?:3d)?\((?:[^,;()]|\([^()]*\))+,\s*-\s*(?!(?:50|100)%)(?:0*[1-9]\d*(?:\.\d+)?|0*\.\d*[1-9]\d*))/, own)].filter((m) => !insideLogCall(code, m.index, stack) && !staysCentered(code, m)).map((m) => m.index);
       // Vue's @vueuse/motion (#751): only a bound hovered object on the same
       // element as v-motion counts. Read its top-level properties, not a
       // nested transition or text inside another attribute.
@@ -10826,6 +10826,15 @@ const rules = [
         const inHandler = /(?:\bon(?:Mouse(?:Enter|Over)|PointerEnter)\s*=|["'@](?:mouse(?:enter|over)|pointerenter)["'\s=,])(?:(?!(?:[Mm]ouse|[Pp]ointer)(?:[Ll]eave|[Oo]ut))[^]){0,300}?\.style\.transform\s*=\s*(["'`])([^"'`\n]{1,120})\1/;
         for(const m of [...matches(inState, code), ...matches(inHandler, code)]) {
           if(grown.test(m[2])) {
+            hits.push(m.index);
+          }
+        }
+
+        const known = new Set(hits);
+        for(const m of matches(/(?<![\w$])(?:["']&?:hover["']\s*:|["']?_(?:h|groupH)over["']?\s*(?::|=\s*\{))\s*\{/, code)) {
+          const window = code.slice(m.index + m[0].length - 1, m.index + 1500);
+          const close = known.has(m.index) || !/scale|translate/.test(window) ? -1 : closeIndex(window, 0);
+          if(close !== -1 && growsOrLifts(window.slice(0, close))) {
             hits.push(m.index);
           }
         }

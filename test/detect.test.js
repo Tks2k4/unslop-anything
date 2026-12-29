@@ -9163,6 +9163,38 @@ test("hover-scale reads complete Vue hovered decimal and exponent literals (issu
   ]) assert.deepStrictEqual(rulesFor(object), [], object);
 });
 
+test("hover-scale reads the scale and translate properties of a hover style object", () => {
+  const lines = (src) => scanSource(src, "Card.tsx", { kind: "web" }).filter((f) => f.rule === "hover-scale").map((f) => f.line);
+  for(const src of [
+    "<Card _hover={{ scale: 1.05 }} />\n",
+    '<Card transition="scale 0.2s" _hover={{ bg: "gray.50", scale: "1.05" }} />\n',
+    '<Card _hover={{ scale: "110%" }} />\n',
+    '<Card translate="auto" _hover={{ translateY: "-1" }} />\n',
+    '<Image _groupHover={{ scale: 1.1 }} />\n',
+    '<Image _groupHover={{ transform: "scale(1.1)" }} />\n',
+    'const card = css({ _hover: { scale: "1.03" } });\n',
+    'const Card = styled("div")({ "&:hover": { scale: 1.05 } });\n',
+    "const card = style({ ':hover': { translate: '0 -4px' } });\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [1], src);
+  }
+
+  for(const src of [
+    '<Card _hover={{ scale: "1.01" }} />\n',
+    '<Card _hover={{ scale: "101%" }} />\n',
+    "<Card _hover={{ scale: 0.98 }} />\n",
+    "<Card _active={{ scale: 1.05 }} />\n",
+    '<Card _hover={{ "& img": { scale: 1.05 } }} />\n',
+    '<Card _hover={{ translateY: "1" }} />\n',
+    'const card = style({ ":hover": { translate: "-4px" } });\n',
+    'const card = style({ ":hover": { translate: "4px 0" } });\n',
+    'const pin = style({ ":hover": { translate: "-50% -50%" } });\n',
+    'const card = style({ ":focus": { scale: 1.05 }, ":hover": { color: "red" } });\n',
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+});
+
 test("hover-scale reads Chakra UI and Panda CSS _hover transforms (issue #782)", () => {
   const lines = (src) =>
     scanSource(src, "PlanCard.tsx", { kind: "web" }).filter((f) => f.rule === "hover-scale").map((f) => f.line);
