@@ -5502,8 +5502,14 @@ function cssCustomProperties(css) {
 // A value with its var(--x) references replaced by the stylesheet's own definitions, three levels deep.
 function resolveCssVars(value, props) {
   let v = value;
+  let room = 4000;
   for (let depth = 0; depth < 3 && v.length < 2000 && v.includes("var("); depth++) {
-    v = v.replace(/var\(\s*--([\w-]+)\s*(?:,\s*([^()]*))?\)/g, (all, name, fallback) => props.get(name) ?? fallback ?? all);
+    v = v.replace(/var\(\s*--([\w-]+)\s*(?:,\s*([^()]*))?\)/g, (all, name, fallback) => {
+      const own = props.get(name) ?? fallback ?? all;
+      room -= own.length;
+
+      return room < 0 ? all : own;
+    });
   }
   return v;
 }
@@ -6517,6 +6523,7 @@ const rules = [
     fix: "Shadows carry depth, not color: use the platform elevation or a soft neutral shadow, or remove it.",
     find({ code, stack }) {
       const hits = [];
+      const props = code.includes("var(") ? cssCustomProperties(stylesheets(code, stack).map((sheet) => sheet.text).join("\n")) : new Map();
       // text-shadow is layered like box-shadow (#200); textShadowColor is React
       // Native's text glow (#201); a filter drop-shadow() is one shadow (#199).
       // SwiftUI's shadow style reads the same: .shadow(.drop(color: ...)) (issue #1134).
@@ -6529,7 +6536,7 @@ const rules = [
         }
 
         if (m[6]) { hits.push(m.index); continue; }
-        const raw = m.slice(1).find(Boolean) || "";
+        const raw = resolveCssVars(m.slice(1).find(Boolean) || "", props);
         const layers = m[5] || m[7] || m[8] || m[9] || m[10] || m[11] ? glowLayers(raw.replace(/_/g, " "), stack) : raw ? [raw] : [];
         if (layers.some((value) => isGlowValue(value, stack))) hits.push(m.index);
       }

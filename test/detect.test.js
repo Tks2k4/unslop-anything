@@ -11262,6 +11262,21 @@ test("glow-shadow checks each box-shadow layer independently so a neutral layer 
   for (const [src, file] of quiet) assert.deepStrictEqual(rulesFor(src, file), [], src);
 });
 
+test("glow-shadow follows a custom property to the shadow or the color it holds", () => {
+  const lines = (src, file = "a.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "glow-shadow").map((f) => f.line);
+  const root = ":root { --primary: 262 83% 58%; --brand-rgb: 99, 102, 241; --shadow-glow: 0 0 40px hsl(var(--primary) / 0.4); --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.1); --accent: hsl(240 5% 96%); }\n";
+  assert.deepStrictEqual(lines(root + ".btn { box-shadow: var(--shadow-glow); }\n"), [2]);
+  assert.deepStrictEqual(lines(root + ".btn { box-shadow: var(--shadow-card), var(--shadow-glow); }\n"), [2]);
+  assert.deepStrictEqual(lines(root + ".btn { box-shadow: 0 0 20px hsl(var(--primary)); }\n"), [2]);
+  assert.deepStrictEqual(lines(root + ".btn { box-shadow: 0 0 20px rgba(var(--brand-rgb), 0.5); }\n"), [2]);
+  assert.deepStrictEqual(lines(`<style>\n${root}</style>\n<div style="box-shadow: var(--shadow-glow)"></div>\n`, "a.html"), [4]);
+  assert.deepStrictEqual(lines(root), []);
+  assert.deepStrictEqual(lines(root + ".card { box-shadow: var(--shadow-card); }\n"), []);
+  assert.deepStrictEqual(lines(root + ".btn:focus { box-shadow: 0 0 0 3px hsl(var(--primary) / 0.4); }\n"), []);
+  assert.deepStrictEqual(lines(root + ".card { box-shadow: 0 0 12px var(--accent); }\n"), []);
+  assert.deepStrictEqual(lines(".card { box-shadow: var(--shadow-glow); }\n"), []);
+});
+
 test("glow-shadow ends a shadow at its closing brace or quote", () => {
   const lines = (src, file = "a.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "glow-shadow").map((f) => f.line);
   assert.deepStrictEqual(lines(".card{box-shadow:0 1px 3px #e5e7eb}.btn{background:#7c3aed}\n"), []);
