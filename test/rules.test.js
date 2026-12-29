@@ -2934,6 +2934,21 @@ struct V: View {
   assert.deepStrictEqual(linesFor("fixed-text-size", fixed, "V.swift"), [5]);
 });
 
+test("fixed-text-size leaves a SwiftUI size that UIFontMetrics or a share of @ScaledMetric scales alone", () => {
+  const lines = (src) => linesFor("fixed-text-size", src, "Badge.swift");
+  for (const size of ["UIFontMetrics.default.scaledValue(for: 13)", "UIFontMetrics.default.scaledValue(for: CGFloat(points))", "UIFontMetrics(forTextStyle: .body).scaledValue(for: 13)"]) {
+    assert.deepStrictEqual(lines(`Text(name).font(.system(size: ${size}, weight: .semibold))\n`), [], size);
+  }
+  assert.deepStrictEqual(lines("let scaledSize = UIFontMetrics.default.scaledValue(for: size)\nreturn content.font(.system(size: scaledSize, weight: weight))\n"), []);
+  for (const size of ["iconSize * 0.6", "iconSize / 2", "min(iconSize, 40)"]) {
+    assert.deepStrictEqual(lines(`@ScaledMetric private var iconSize = 24.0\nText(name).font(.system(size: ${size}))\n`), [], size);
+  }
+  for (const size of ["13", "side * 0.6", "min(side, 40)"]) {
+    assert.deepStrictEqual(lines(`@ScaledMetric private var iconSize = 24.0\nText(name).font(.system(size: ${size}))\n`), [2], size);
+  }
+  assert.deepStrictEqual(lines("Text(name).font(.system(size: 13)).frame(height: UIFontMetrics.default.scaledValue(for: 20))\n"), [1]);
+});
+
 test("img-no-alt ignores role=presentation inside another attribute value", () => {
   assert.deepStrictEqual(
     linesFor("img-no-alt", '<img src="/x.png" data-note="example role=\'presentation\'" />', "App.tsx"),

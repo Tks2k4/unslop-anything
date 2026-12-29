@@ -9181,14 +9181,14 @@ const rules = [
         // `.custom(AppFont.semibold, size: 17)` is a fixed size too (issue #719).
         // The size may be a constant too, `size: Theme.titleSize` (issue #1089), unless the
         // property is an @ScaledMetric, which grows with Dynamic Type.
-        const scaled = new Set([...matches(/@ScaledMetric(?:\([^)]*\))?\s+(?:(?:private|fileprivate|internal|public)\s+)?(?:var|let)\s+(\w+)/g, code)].map((m) => m[1]));
+        const scaled = new Set([...matches(/@ScaledMetric(?:\([^)]*\))?\s+(?:(?:private|fileprivate|internal|public)\s+)?(?:var|let)\s+(\w+)/g, code), ...matches(/\b(?:let|var)\s+(\w+)(?:\s*:\s*\w+)?\s*=[^=\n][^\n]{0,160}?\.scaledValue\(\s*for:/, code)].map((m) => m[1]));
         const hits = [...matches(/\.system\(\s*size:|\.custom\(\s*(?:"[^"]*"|[\w.]+)\s*,\s*(?:size:\s*(?:\d[\d.]*|[A-Za-z_][\w.]*)\s*\)|fixedSize:)/, code)]
           .filter((m) => {
             const size = m[0].startsWith(".system(")
-              ? /^\.system\(\s*size:\s*([A-Za-z_][\w.]*)\s*[,)]/.exec(code.slice(m.index, m.index + 120))
+              ? /^\.system\(\s*size:((?:[^(),]|\((?:[^()]|\([^()]*\))*\))*)/.exec(code.slice(m.index, m.index + 200))
               : /size:\s*([A-Za-z_][\w.]*)\s*\)$/.exec(m[0]);
 
-            return !size || !scaled.has(size[1].split(".").pop());
+            return !size || !(size[1].match(/\w+/g) ?? []).some((name) => name === "scaledValue" || scaled.has(name));
           })
           .map((m) => m.index);
         // adjustsFontForContentSizeCategory = false turns Dynamic Type off, so the file
