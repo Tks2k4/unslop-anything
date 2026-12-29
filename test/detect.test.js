@@ -7121,6 +7121,33 @@ test("nested-cards flags Shoelace sl-card nesting, not other sl- tags inside one
   assert.deepStrictEqual(cardLines("<mat-card>\n  <mat-card>Pro plan</mat-card>\n</mat-card>\n"), [[1, "noticeable"]]);
 });
 
+test("nested-cards knows the card tags of CoreUI, MDB, Nebular, Ignite UI, Vuestic, and web component kits", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "nested-cards").map((f) => f.line);
+  for(const [name, file, parts] of [
+    ["CCard", "Page.tsx", ["CCardBody", "CCardHeader"]], ["c-card", "page.component.html", ["c-card-body", "c-card-header"]],
+    ["MDBCard", "Page.tsx", ["MDBCardBody", "MDBCardTitle"]], ["nb-card", "page.component.html", ["nb-card-body", "nb-card-header"]],
+    ["igx-card", "page.component.html", ["igx-card-content", "igx-card-header"]], ["VaCard", "Page.vue", ["VaCardContent", "VaCardTitle"]],
+    ["va-card", "Page.vue", ["va-card-content", "va-card-title"]], ["wa-card", "page.html", ["wa-callout", "wa-details"]],
+    ["WaCard", "Page.tsx", ["WaCallout", "WaDetails"]], ["SlCard", "Page.tsx", ["SlAlert", "SlDetails"]],
+    ["fluent-card", "page.html", ["fluent-divider", "fluent-badge"]], ["ui5-card", "page.html", ["ui5-card-header", "ui5-list"]],
+    ["calcite-card", "page.html", ["calcite-chip", "calcite-list"]], ["ix-card", "page.html", ["ix-card-content", "ix-card-title"]],
+    ["IxCard", "Page.tsx", ["IxCardContent", "IxCardTitle"]], ["md-elevated-card", "page.html", ["md-divider", "md-list"]],
+    ["md-filled-card", "page.html", ["md-divider", "md-list"]], ["md-outlined-card", "page.html", ["md-divider", "md-list"]],
+  ]) {
+    const [body, head] = parts;
+    assert.deepStrictEqual(lines(`<${name}>\n  <${body}>\n    <${name}>x</${name}>\n  </${body}>\n</${name}>\n`, file), [1], name);
+    assert.deepStrictEqual(lines(`<${name}>\n  <${head}>x</${head}>\n  <${body}>x</${body}>\n</${name}>\n<${name}>x</${name}>\n`, file), [], name);
+  }
+  assert.deepStrictEqual(lines('<wa-card>\n  <wa-card appearance="plain">x</wa-card>\n</wa-card>\n', "page.html"), []);
+  assert.deepStrictEqual(lines('<wa-card>\n  <wa-card appearance="filled">x</wa-card>\n</wa-card>\n', "page.html"), [1]);
+
+  assert.deepStrictEqual(lines('<div class="card">\n  <igx-card elevated>x</igx-card>\n</div>\n', "tiles.component.html"), []);
+  assert.deepStrictEqual(lines('<div class="card card-wide">\n  <VaCard>x</VaCard>\n</div>\n', "Tiles.vue"), []);
+  assert.deepStrictEqual(lines('<div class="card">\n  <h2>Orders</h2>\n  <igx-card>x</igx-card>\n</div>\n', "tiles.component.html"), [1]);
+  assert.deepStrictEqual(lines('<div class="card border shadow-sm">\n  <igx-card>x</igx-card>\n</div>\n', "tiles.component.html"), [1]);
+  assert.deepStrictEqual(lines('<div className="card">\n  <CCard>x</CCard>\n</div>\n', "Tiles.tsx"), [1]);
+});
+
 test("nested-cards reads opening tags with tagEnd so arrows or > in props do not misread sibling cards", () => {
   const rulesFor = (src, file = "a.tsx") => scanSource(src, file).filter((f) => f.rule === "nested-cards").map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<Card onClick={() => open()} />\n<Card><p>Second</p></Card>\n"), []);

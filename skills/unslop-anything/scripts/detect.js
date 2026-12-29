@@ -1507,6 +1507,7 @@ function isFlatCard(name, attributes) {
   const utils = ownUtilities(attributes);
 
   return (/^(?:v-card|VCard|q-card|QCard)$/.test(name) && /(?:^|\s)flat(?=[\s/]|$)/.test(attributes))
+    || (/^(?:wa-card|WaCard)$/.test(name) && /\sappearance=["']plain["']/.test(attributes))
     || /(?:^|\s):?elevation=(?:\{\s*0\s*\}|["']0["'])/.test(attributes)
     || (utils.some((c) => c === "border-0" || c === "border-none") && utils.includes("shadow-none"));
 }
@@ -8249,7 +8250,7 @@ const rules = [
         // A card is a card however it is written, so a component card holding a class card, and a
         // class card holding a component card, nest like one tag inside itself.
         // Nuxt UI's UCard / u-card and BootstrapVue's b-card / BCard nest the same way (#1081).
-        const cardTags = "(Card\\.Root|Card|IonCard|ion-card|VCard|v-card|mat-card|QCard|q-card|ElCard|el-card|NCard|n-card|ACard|a-card|p-card|nz-card|sl-card|fast-card|FastCard|TCard|t-card|UCard|u-card|BCard|b-card)";
+        const cardTags = "(Card\\.Root|Card|IonCard|ion-card|VCard|v-card|mat-card|QCard|q-card|ElCard|el-card|NCard|n-card|ACard|a-card|p-card|nz-card|sl-card|fast-card|FastCard|TCard|t-card|UCard|u-card|BCard|b-card|CCard|c-card|MDBCard|nb-card|igx-card|VaCard|va-card|WaCard|wa-card|SlCard|fluent-card|ui5-card|calcite-card|IxCard|ix-card|md-(?:elevated|filled|outlined)-card)";
         const cardName = new RegExp(`^${cardTags}$`);
         const isCard = (name, attributes) => (cardName.test(name) && !isFlatCard(name, attributes)) || (isClassCard(name, attributes) && !isLayerOrChip(name, attributes));
         // useState<Card>() is a type argument, not a card: a name sits right before its "<".
@@ -8269,6 +8270,11 @@ const rules = [
           if (end === -1) continue;
           const attributes = code.slice(m.index + m[0].length, end);
           if (/\/\s*$/.test(attributes) || !isClassCard(m[1], attributes)) continue;
+          const child = /^\s*<([\w.-]+)/.exec(code.slice(end + 1, end + 300))?.[1];
+          if(child && cardName.test(child) && !/^(?:Card|(?:[BC]|MDB)Card|[bc]-card)$/.test(child) && !ownUtilities(attributes).some((c) => /^(?:border|rounded|shadow|bg-)/.test(c))) {
+            continue;
+          }
+
           if (containsNestedTag(code, end + 1, m[1], isCard, budget)) hits.push(m.index);
         }
       } else if (stack === "xml") {
