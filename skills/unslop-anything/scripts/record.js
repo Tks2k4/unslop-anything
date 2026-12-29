@@ -1413,6 +1413,12 @@ function extract(text, file) {
         return;
       }
 
+      const isBlock = code[at] === "{" && !/[:=]/.test(m[0]) && /(?:\b(?:switch|let|var)\s+|\.)$/.test(code.slice(Math.max(0, m.index - 40), m.index));
+      const notAction = { dart: /^(?:const\s+)?[A-Z]\w*\(/, swift: /^[A-Z]\w*[?!]?\s*(?:[,)=\n]|$)/ }[stack];
+      if(m[1] === "action" && ((stack === "swift" && isBlock) || notAction?.test(code.slice(at, at + 100)))) {
+        return;
+      }
+
       // a method declaration after its return type or keyword, void onDismissed(int d) { ... } or
       // fun onClick(v: View) { ... }, is not a callback passed to a widget
       if (code[at] === "(" && !/[:=]/.test(m[0]) && /[\w$>?\]]\s+$/.test(code.slice(Math.max(0, m.index - 40), m.index))) return;

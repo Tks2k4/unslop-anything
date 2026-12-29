@@ -2206,6 +2206,24 @@ view.onTapGesture { input in }`, "Board.swift"), [
   ]);
 });
 
+test("record does not take a value called action for a handler", () => {
+  assert.deepStrictEqual(values(`func apply(_ action: Action) {
+  switch action {
+  case .save: save()
+  case .close: close()
+  }
+}
+if let action {
+  run(action)
+}
+Button { submit() } label: { Text("Send") }
+Row(title: "Help", action: openHelp)`, "Menu.swift"), ["handler action openHelp", "handler action submit"]);
+  assert.deepStrictEqual(values(`SnackBar(
+  content: const Text('Deleted'),
+  action: SnackBarAction(label: 'Undo', onPressed: _undo),
+)`, "cart.dart"), ["handler onPressed _undo"]);
+});
+
 test("record does not rescan unclosed SwiftUI Button actions (issue #1560)", () => {
   for (const [prefix, count] of [["Button {", 100000], ['Button("a") { ', 50000]]) {
     const src = prefix.repeat(count) + "\nButton { viewModel.save { done() } }";
