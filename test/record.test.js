@@ -771,6 +771,28 @@ test("record names the call inside a loop", () => {
   assert.deepStrictEqual(values("Button(onPressed: () { for (final item in items) { cart.remove(item); } });", "page.dart"), ["handler onPressed cart.remove"]);
 });
 
+test("record reads the fields a Django, Flask or Symfony form draws", () => {
+  assert.deepStrictEqual(values(`{% extends "base.html" %}
+<form method="post">{% csrf_token %}{{ form.non_field_errors }}
+  <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label> {{ form.email }}
+  {% if form.email.errors %}{{ form.email.errors }}{% endif %}
+  {{ form.subject.as_field_group }}
+  {{ login_form.password|add_class:"wide" }}
+  {{ form.city(class="wide") }}
+  {{ render_field(form.street) }}{{ render_errors(form.street) }}
+  {% render_field form.zip class="wide" %}
+  {% include "forms/field.html" with field=form.phone %}{% include "forms/field_errors.html" with field=form.phone %}
+  <input name="note" value="{{ form.note }}">
+  <p>{{ platform.name }} {{ request.form.name }}</p>
+</form>`, "signup.html"), [
+    "field city", "field email", "field note", "field password", "field phone", "field street", "field subject", "field zip",
+  ]);
+  assert.deepStrictEqual(values(`{{ form_start(form) }}
+{{ form_label(form.email) }}{{ form_widget(form.email, {attr: {class: 'wide'}}) }}{{ form_errors(form.email) }}
+{{ form_row(form.city) }}{{ form_rest(form) }}{{ form_end(form) }}`, "signup.html.twig"), ["field city", "field email"]);
+  assert.deepStrictEqual(values("<p>{{ form.email }}</p>", "profile.component.html"), []);
+});
+
 test("record reads the links of a Django or Flask template", () => {
   assert.deepStrictEqual(values(`<a href="{% url 'orders:list' %}">Orders</a>
 <a href="{% url "orders:detail" pk=order.pk %}#items">Order</a>

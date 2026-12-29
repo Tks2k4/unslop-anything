@@ -936,7 +936,6 @@ function railsTarget(method, args, hasBlock) {
   return /^(["'])((?:\/|#(?![{@$])|[a-z][a-z+.-]*:)(?:(?!\1|#[{@$])[^\\\s])*)\1$/.exec(target)?.[2] ?? null;
 }
 
-// the address in Uri.parse('https://...'), Uri.https('host', '/path') and Uri(scheme: 'mailto', path: '...')
 function dartAddress(code, from) {
   const text = code.slice(from, from + 600);
   const whole = /^(?:Uri\s*\.\s*parse\s*\(\s*)?(["'])((?:https?|mailto|tel|sms):[^"'\s$\\]+)\1(?=\s*[,);](?!\s*\.))/.exec(text);
@@ -956,8 +955,6 @@ function dartAddress(code, from) {
 const OPENED_NAME = new RegExp(String.raw`^(?:${CONSTANT}|(?:URL)?\.[a-z]\w*|k[A-Z]\w*)$`);
 const KEPT_ADDRESS = /^(?:(?:URL|(?:android\.net\.)?Uri\s*\.\s*parse)\s*\(\s*(?:string\s*:\s*)?)?(?:(["'`])([a-zA-Z][a-zA-Z\d+.-]*:(?:(?!\1)[^\s\\$])+)\1|([A-Z]\w*(?:\.\w+)+))(?:\s*\.\s*toUri\s*\(\s*\))?[ \t]*(?:[,;\n]|$|as\b|\)[ \t]*[!?]?(?!\s*[.(]))/;
 
-// openURL(Links.terms), launchUrl(_url) and Linking.openURL(TERMS_URL) open the address the file keeps under that name,
-// or a constant from another file
 function openedByName(each, code, call, add, options = {}) {
   const kept = options.kept ?? /(?<![\w$.])([A-Za-z_$][\w$]*)\s*(?::\s*\w+\s*[?!]?\s*)?=\s*(?=["'`A-Za])/;
   const constant = options.constant ?? OPENED_NAME;
@@ -1288,7 +1285,6 @@ function extract(text, file) {
   // Mantine's named PasswordInput, NumberInput and MultiSelect are fields too (issue #1798).
   let fieldUnclosed = false;
   let fieldEnd = -1;
-  // any other component whose name ends in a field word is one: FormInput, InputText, NumberInput.Root, sl-input
   const word = String.raw`(?:Input(?:Text(?:[aA]rea)?|Number|Mask|O[tT][pP]|Phone)?|Select|Text[aA]rea|Checkbox|Radio|Switch|Combo[bB]ox|Listbox|Auto[cC]omplete|Slider|Rating|Picker|Upload|Password|Field|FormKit)(?:Field|Group)?`;
   const kebab = String.raw`(?:input|select|text-?area|checkbox|radio|switch|toggle|combobox|autocomplete|slider|range|rating|picker|upload|password|(?:text-?)?field)(?:-field|-group)?`;
   each(new RegExp(String.raw`<(?:(?:input|select|textarea|button|Button|Input|Select|Textarea|TextField|TextInput|Checkbox|CheckboxGroup|Radio|RadioGroup|Switch)\b|(?:[a-z]\w*\.(?:App)?Field|Form\.Item|Form\.Control|Form\.Select|Form\.Check|Controller|a-form-item)\b(?![.-])|(?:[A-Z]\w*)?${word}(?:\.(?:Root|Group|Field))?(?![\w-]|\s*\.)|(?!x-)[a-z]\w*(?:-\w+)*-${kebab}(?![\w-]))`), (m) => {
@@ -1306,7 +1302,6 @@ function extract(text, file) {
     }
 
     const f = /(?:^|\s)(?:(?:v-bind:|:)?name|\[(?:attr\.)?name\])\s*=\s*(?:\{?\s*["'`]([^"'`]+)["'`]|"\s*'([^']+)'\s*"|'\s*"([^"]+)"\s*')/.exec(tag.top);
-    // a button is one only when it sends its own value: <button name="intent" value="delete">
     if(f && (!/^<button$/i.test(m[0]) || /(?:^|\s)(?:v-bind:|:)?value\s*=/.test(tag.top))) {
       add("field", f[1] ?? f[2] ?? f[3], m.index);
     }
@@ -1356,7 +1351,16 @@ function extract(text, file) {
   // and Formik's object form names it too: getFieldProps({ name: "terms", type: "checkbox" }). The string must be the
   // whole name, so a computed path ("users." + i) records nothing.
   each(/\b(?:getInputProps\s*\(|getFieldProps\s*\(\s*(?:\{\s*name\s*:\s*)?)\s*["'`]([^"'`]+)["'`](?=\s*[,)}])/, (m) => add("field", m[1], m.index));
-  // Conform spreads {...getInputProps(fields.email, { type: "email" })}, SvelteKit's remote form {...createPost.fields.title.as("text")}
+  if(/\.twig$/i.test(file) || (/\.html?$/i.test(file) && /\{%-?\s*\w/.test(code))) {
+    const drawn = String.raw`(?!(?:request|site|page)\.)(?:\w+\.)*?(?:(?:\w*_)?form|\w+Form)\.(?!(?:as_\w+|errors|media|\w+_errors|hidden_tag|csrf_token|\w+_fields|management_form)\b)(\w+)`;
+    const draws = String.raw`(?!field_|[\w.]*(?:label|error|help))[\w.]*(?:row|widget|field|input|render)\w*\s*\(\s*`;
+    each(new RegExp(String.raw`\{\{-?\s*(?:${draws})?${drawn}(?:\.as_(?:field_group|widget))?\s*(?=[|,()]|-?\}\})`), (m) => {
+      if(!/<[^<>]*$/.test(code.slice(Math.max(0, m.index - 400), m.index))) {
+        add("field", m[1], m.index);
+      }
+    });
+    each(new RegExp(String.raw`\{%-?\s*(?:\w*field\w*\s+(?:field\s*=\s*)?|include\s+(?!["'][^"'\n]*error)[^%\n]{0,200}?\bfield\s*=\s*)${drawn}(?=\s|-?%\})`), (m) => add("field", m[1], m.index));
+  }
   each(/\b(?:get(?:Input|Textarea|Select|Fieldset|Collection)Props\s*\(\s*(?:\w+\.)*?fields\.([A-Za-z_$][\w$.]*)(?=\s*[,)])|name\s*=\s*\{\s*(?:\w+\.)*?fields\.([A-Za-z_$][\w$.]*)\.name\s*\})/, (m) => add("field", m[1] ?? m[2], m.index));
   each(/\{\s*\.\.\.\s*(?:\w+\.)+?fields\.([A-Za-z_$][\w$.]*)\.as\s*\(/, (m) => add("field", m[1], m.index));
   // Laravel wraps its fields in components: <x-text-input name="email" />, <x-forms.select name="size">
@@ -1549,7 +1553,6 @@ function extract(text, file) {
       };
       each(new RegExp(String.raw`${open}${start}([A-Z]\w*)\s*[({]`), (m) => addScreen(m[1], m.index));
       each(new RegExp(String.raw`${open}([A-Z]\w*)\.init\b`), (m) => addScreen(m[1], m.index));
-      // { route in switch route { case .cart: CartView() } } and { if let user { UserView(user) } else { LoginView() } }
       each(new RegExp(String.raw`${open}(?=\{\s*(?:\w+\s+in\s+)?(?:(?:Group|[VHZ]Stack|Navigation(?:Stack|View))\s*(?:\([^(){}]*\)\s*)?\{\s*)?(?:switch|if)\b)`), (m) => {
         const at = m.index + m[0].length;
         const body = valueAfter(code, at) ?? "";
@@ -1577,7 +1580,6 @@ function extract(text, file) {
         each(/(?<!\w)\w*[pP]ath\s*\.\s*append\s*\(\s*((?:[A-Z]\w*)?\.[a-z]\w*)\s*(?=[(,)])/, (m) => add("link", m[1], m.index));
       }
 
-      // pushViewController(CartViewController(), animated: true), present(cart, animated: true) and performSegue(withIdentifier: "showCart", sender: self)
       const controller = (at) => {
         const found = /^(?:UI(?:Navigation|Hosting)Controller\s*\(\s*root(?:ViewController|View)\s*:\s*)?(?!(?:AV|CN|EK|GK|MF|MP|PH|PK|QL|SF|SK|UI|VN)[A-Z])([A-Z]\w*)\s*\(/.exec(code.slice(at, at + 300));
         return found?.[1];
