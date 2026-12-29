@@ -3365,8 +3365,8 @@ function tagOpenAt(code, start, index) {
       continue;
     }
 
-    const end = tagEnd(code, m.index + 1);
-    if(end === -1 || end >= index) {
+    const end = walkTag(code.slice(0, index), m.index + 1);
+    if(end === -1) {
       return true;
     }
 

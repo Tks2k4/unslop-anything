@@ -356,6 +356,8 @@ const hostile = [
   ["reduced-motion", "css", repeat("a ", 300000)],
   ["decorative-blob", "css", repeat("a ", 300000)],
   ["decorative-pulse", "css", repeat("a ", 100000)],
+  ["decorative-pulse", "js", repeat("{loading && <b \"animate-pulse\" ", 300000)],
+  ["decorative-pulse", "web", repeat("<b v-if=\"loading\" \"animate-pulse\" ", 300000), "a.vue"],
   ["placeholder-label", "web", repeat("<mat-form-field>", 200000)],
   ["placeholder-label", "js", repeat("<FormItem>", 200000)],
   ["fixed-text-size", "swift", repeat(".dynamicTypeSize((", 200000)],
