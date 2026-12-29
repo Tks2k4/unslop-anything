@@ -7007,6 +7007,36 @@ function renderedConditionally(code, open, ownTag) {
   return lastOpen > lastClose;
 }
 
+const BRANCH_HEAD = /(?:\bif\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|\belse|\bcase\b[^:;]*:|\bdefault\s*:)\s*$/;
+
+function turnedOffByState(code, open, ownTag) {
+  const before = code.slice(Math.max(0, open - 1000), open);
+  if(/\s\*ngSwitch(?:Case|Default)(?=[\s=/>])/.test(ownTag) || /(?:<(?:Show|Match)\s[^<]{0,300}>|@(?:case\s*\([^()\n]{0,100}\)|default)\s*\{?)\s*$/.test(before)) {
+    return true;
+  }
+
+  const statement = /(?:\breturn|(?<![=!<>])=|\.push\()\s*\(?\s*$/.exec(before);
+  if(!statement) {
+    return false;
+  }
+
+  let block = "";
+  let depth = 0;
+  let at = statement.index - 1;
+  for(; at >= 0 && (depth || before[at] !== "{"); at--) {
+    if(before[at] === "}") {
+      depth++;
+    } else if(before[at] === "{") {
+      depth--;
+    } else if(!depth) {
+      block = before[at] + block;
+    }
+  }
+
+  return BRANCH_HEAD.test(before.slice(0, Math.max(0, at))) || BRANCH_HEAD.test(block.replace(/[\w$.]+\s*$/, "")) ||
+    (statement[0].startsWith("return") && /\bif\s*\(|\bcase\b[^:;]*:|\bdefault\s*:/.test(block));
+}
+
 // A quote in a JSX text node cannot open a string in the following markup.
 // Preserve offsets and leave quotes in attributes and JS expressions alone.
 function maskReviewStrings(code) {
@@ -14646,7 +14676,7 @@ const rules = [
           }
         }
         const isBadge = badgeName.test(name) || (/^(?:span|div|small|sup|p|mark)$/.test(name) && pillClass.test(classText));
-        if (!isBadge || renderedConditionally(code, open, ownTag)) continue;
+        if (!isBadge || renderedConditionally(code, open, ownTag) || turnedOffByState(code, open, ownTag)) continue;
         hits.push(open);
       }
       // MUI writes the same badge text in a prop: <Chip label="New" /> is self-closing and
@@ -14660,7 +14690,7 @@ const rules = [
         const end = budgetedTagEnd(code, m.index + m[0].length, propBudget);
         if (end === -1) break;
         const ownTag = code.slice(m.index, end + 1);
-        if (!propBadge.test(ownTag) || renderedConditionally(code, m.index, ownTag)) continue;
+        if (!propBadge.test(ownTag) || renderedConditionally(code, m.index, ownTag) || turnedOffByState(code, m.index, ownTag)) continue;
         if (!hits.includes(m.index)) hits.push(m.index);
       }
       return hits;

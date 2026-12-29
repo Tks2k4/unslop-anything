@@ -1317,6 +1317,27 @@ test("static-badge flags a New, Beta or Hot badge that renders whatever the stat
   ]) assert.ok(!flags("static-badge", src, file), src);
 });
 
+test("static-badge leaves a badge alone that an if, a switch case or a <Show> turns off", () => {
+  for (const [src, file] of [
+    ['function StatusBadge({ status }) {\n  switch(status) {\n    case "new":\n      return <Badge>New</Badge>;\n    default:\n      return <Badge>Paid</Badge>;\n  }\n}\n', "StatusBadge.tsx"],
+    ['function StatusBadge({ status }) {\n  if (status === "new") return <Badge>New</Badge>;\n  return <Badge>Paid</Badge>;\n}\n', "StatusBadge.tsx"],
+    ['function StatusBadge({ order }) {\n  if (isFresh(order.date)) {\n    return (\n      <Badge>New</Badge>\n    );\n  }\n\n  return null;\n}\n', "StatusBadge.tsx"],
+    ["function NewBadge({ product }) {\n  if (!product.isNew) {\n    return null;\n  }\n\n  return <Badge>New</Badge>;\n}\n", "NewBadge.tsx"],
+    ["let badge = null;\nif (plan.popular) {\n  badge = <Chip label=\"Popular\" />;\n}\n", "Plan.tsx"],
+    ["if (item.isNew) badges.push(<Badge key=\"new\">New</Badge>);\n", "badges.tsx"],
+    ["<Show when={count() > 0}>\n  <Badge>New</Badge>\n</Show>\n", "Inbox.tsx"],
+    ['@switch (order.status) {\n  @case ("new") {\n    <span class="badge">New</span>\n  }\n}\n', "order.component.html"],
+    ['<div [ngSwitch]="status">\n  <span class="badge" *ngSwitchCase="\'new\'">New</span>\n</div>\n', "order.component.html"],
+  ]) assert.ok(!flags("static-badge", src, file), src);
+
+  for (const [src, line] of [
+    ["function Nav() {\n  return <Badge>New</Badge>;\n}\n", 2],
+    ["function Orders({ order }) {\n  if (!order) {\n    return null;\n  }\n\n  return (\n    <div>\n      <h3>Orders</h3>\n      <Badge>New</Badge>\n    </div>\n  );\n}\n", 9],
+    ["function Nav() {\n  const open = () => {\n    if (ready) show();\n  };\n\n  return <Badge onHover={open}>New</Badge>;\n}\n", 6],
+    ["<Show when={ready()}>\n  <p>Ready</p>\n</Show>\n<Badge>New</Badge>\n", 4],
+  ]) assert.deepStrictEqual(linesFor("static-badge", src, "Nav.tsx"), [line], src);
+});
+
 test("decorative-numbering flags 01 and 02 labels on feature cards, not real steps", () => {
   assert.deepStrictEqual(linesFor("decorative-numbering", '<div><span className="font-mono">01</span><h3>Fast</h3></div>\n<div><span className="font-mono">02.</span><h3>Private</h3></div>\n', "Features.tsx"), [1, 2]);
   // a single slash or parentheses around the number, /01 and (01)
