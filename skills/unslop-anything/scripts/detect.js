@@ -8092,6 +8092,10 @@ const rules = [
           }
         }
 
+        if(m[0] === "backdropFilter" && (stack === "css" || !/^(?:["'`]?\]?\s*(?::|=(?!=))|\s*[,}])/.test(code.slice(m.index + m[0].length, m.index + m[0].length + 20)))) {
+          return false;
+        }
+
         if (code.slice(m.index - 8, m.index) === "-webkit-") {
           return !/(?<!-webkit-)backdrop-filter\s*:(?!\s*none\b)[^{}<]*$/.test(code.slice(0, m.index - 8));
         }

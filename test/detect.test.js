@@ -9829,6 +9829,25 @@ test("glass-everywhere does not count backdrop-filter named in transition or wil
   assert.deepStrictEqual(lines('<nav style={{ "backdrop-filter": "blur(8px)" }} />\n<div className="[backdrop-filter:blur(4px)]" />\n<div className="backdrop-blur" />\n', "Nav.tsx"), [1]);
 });
 
+test("glass-everywhere does not count an animation or a transition named backdropFilter", () => {
+  const lines = (src, file = "a.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "glass-everywhere").map((f) => f.line);
+  assert.deepStrictEqual(lines(".nav { backdrop-filter: blur(8px); }\n.sheet { backdrop-filter: blur(4px); animation: backdropFilter var(--speed) forwards; }\n"), []);
+  assert.deepStrictEqual(lines(".nav { backdrop-filter: blur(8px); }\n.sheet { animation-name: fade, backdropFilter, rise; }\n@keyframes backdropFilter { to { backdrop-filter: blur(4px); } }\n"), []);
+  assert.deepStrictEqual(lines('<nav style={{ backdropFilter: "blur(8px)", transition: "backdropFilter 0.2s" }} />\n<div style={{ backdropFilter: "blur(4px)" }} />\n', "Nav.tsx"), []);
+
+  assert.deepStrictEqual(lines(".nav { backdrop-filter: blur(8px); }\n.sheet { backdrop-filter: blur(4px); animation: backdropFilter 1s; }\n.card { backdrop-filter: blur(4px); }\n"), [1]);
+  for(const [src, file] of [
+    ['<Box backdropFilter="blur(8px)" />\n', "Nav.tsx"],
+    ['<nav style={{ backdropFilter, color }} />\n', "Nav.tsx"],
+    ['<nav style={{ color, backdropFilter }} />\n', "Nav.tsx"],
+    ['nav.style.backdropFilter = "blur(8px)";\n', "nav.js"],
+    ['nav.style["backdropFilter"] = "blur(8px)";\n', "nav.js"],
+    ["<nav [style.backdropFilter]=\"'blur(8px)'\"></nav>\n", "nav.component.html"],
+  ]) {
+    assert.deepStrictEqual(lines(src.repeat(3), file), [1], src);
+  }
+});
+
 test("glass-everywhere does not count CSS backdrop-filter: none", () => {
   // The repro from issue #321: the stylesheet turns the blur off for print.
   const quiet = [
