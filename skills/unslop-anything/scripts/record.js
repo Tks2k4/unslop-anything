@@ -935,6 +935,53 @@ function railsTarget(method, args, hasBlock) {
   return /^(["'])((?:\/|#(?![{@$])|[a-z][a-z+.-]*:)(?:(?!\1|#[{@$])[^\\\s])*)\1$/.exec(target)?.[2] ?? null;
 }
 
+// the address in Uri.parse('https://...'), Uri.https('host', '/path') and Uri(scheme: 'mailto', path: '...')
+function dartAddress(code, from) {
+  const text = code.slice(from, from + 600);
+  const whole = /^(?:Uri\s*\.\s*parse\s*\(\s*)?(["'])((?:https?|mailto|tel|sms):[^"'\s$\\]+)\1(?=\s*[,);](?!\s*\.))/.exec(text);
+  if(whole) {
+    return whole[2];
+  }
+
+  const page = /^Uri\s*\.\s*(https?)\s*\(\s*(["'])([^"'\s$\\]+)\2\s*,\s*(["'])\/?([^"'\s$\\]*)\4\s*[,)]/.exec(text);
+  if(page) {
+    return `${page[1]}://${page[3]}/${page[5]}`;
+  }
+
+  const made = /^Uri\s*\(\s*scheme\s*:\s*(["'])(\w+)\1\s*,\s*(?:host\s*:\s*(["'])([^"'\s$\\]+)\3\s*,\s*)?path\s*:\s*(["'])\/?([^"'\s$\\]+)\5\s*[,)]/.exec(text);
+  return made ? `${made[2]}:${made[4] ? `//${made[4]}/` : ""}${made[6]}` : null;
+}
+
+// launchUrl(_url) opens what the file keeps in _url, and _launchURL('https://...') is an app's own helper
+function launchedPages(code, each, add) {
+  const kept = new Map();
+  each(/(?<![\w$.])([A-Za-z_]\w*)\s*=>?\s*(?=["']|Uri\b)/, (m) => {
+    const address = dartAddress(code, m.index + m[0].length);
+    if(address) {
+      kept.set(m[1], kept.get(m[1]) ?? []);
+      kept.get(m[1]).push({ at: m.index, address });
+    }
+  });
+  each(/(?<![\w$])(?:Link\s*\(\s*uri\s*:|(?!can[LO])(?=_?(?:launch|open|[a-z]\w*(?:Launch|Open)))(\w+)\s*\()\s*(?:context\s*,\s*)?(?=["'A-Za-z_])/, (m) => {
+    const at = m.index + m[0].length;
+    const isKnown = /^launchUrl(?:String)?$/.test(m[1]) && /^(?:Uri\s*\.\s*parse\s*\(\s*)?["']/.test(code.slice(at, at + 100));
+    const address = !isKnown && dartAddress(code, at);
+    if(address) {
+      return add("link", address, m.index);
+    }
+
+    const name = !/U[rR][lLiI]|Link|Browser|^launch\s*\(/.test(m[0]) ? null : /^(?:Uri\s*\.\s*parse\s*\(\s*)?([A-Za-z_]\w*(?:\.\w+)?)\s*[,)](?!\s*\.)/.exec(code.slice(at, at + 200));
+    const values = name && kept.get(name[1]);
+    while(values?.length > 1 && values[1].at < m.index) {
+      values.shift();
+    }
+
+    if(values || (name && /^(?:k[A-Z]\w*|[A-Z]\w*\.\w+)$/.test(name[1]))) {
+      add("link", values?.[0].address ?? name[1], m.index);
+    }
+  });
+}
+
 // the parameters of a Kotlin lambda: { checked -> vm.set(checked) }, { view, on: Boolean -> ... }
 const KOTLIN_PARAMS = /^\s*(?:[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?(?:,\s*[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?)*)?->/;
 const SWIFT_PARAMS = /^\s*(?:(?:@[A-Z]\w*|\[[^\]]*\])\s*)*(?:\([^()]*\)|[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)?\s*(?:->\s*[\w.?]+\s*)?\bin\s+/;
@@ -1196,6 +1243,9 @@ function extract(text, file) {
     each(/(?<![\w$.])([A-Z]\w*Route)\s*\((?:[^()]|\([^()]*\)){0,200}\)\s*\.\s*(?:go|push|replace|pushReplacement)\s*(?:<[^()]{0,80}>\s*)?\(\s*context\s*,?\s*\)/, (m) => add("link", m[1], m.index));
     // url_launcher opens a page with launchUrl(Uri.parse('https://...')) or launchUrlString('https://...')
     each(/(?<![\w$])(?:launchUrl\s*\(\s*Uri\s*\.\s*parse|launchUrlString)\s*\(\s*(?:"([^"\s$\\]+)"|'([^'\s$\\]+)')(?=\s*[,)](?!\s*\.))/, (m) => add("link", m[1] ?? m[2], m.index));
+    if(/launch|open|\bLink\s*\(/i.test(code)) {
+      launchedPages(code, each, add);
+    }
     // showDialog(builder: (_) => const DeleteDialog()); Flutter's own widgets name no screen
     each(/\bshow(?:Adaptive|Cupertino|General)?(?:Dialog|ModalBottomSheet|ModalPopup|BottomSheet)\s*(?:<[^()]{0,80}>\s*)?\((?:[^(){}]|\([^()]*\)){0,300}?\b(?:builder|pageBuilder)\s*:\s*\([^()]*\)\s*(?:=>|\{\s*return\b)\s*(?:const\s+)?([A-Z]\w*)\s*\(/, (m) => {
       if(!/^(?:(?:Alert|Simple|CupertinoAlert)?Dialog|CupertinoActionSheet|Scaffold|SafeArea|Material|Theme|\w*Builder|(?:Will)?PopScope|\w*Provider|ProviderScope|Consumer|Column|Row|Stack|Center|Align|Padding|Container|SizedBox|Wrap|ListView|DraggableScrollableSheet|FractionallySizedBox|SingleChildScrollView|GestureDetector|InkWell|Card|ClipRRect|BackdropFilter|AnimatedPadding|AnimatedContainer|DecoratedBox|ConstrainedBox|Intrinsic\w+|Form|Text)$/.test(m[1])) {
@@ -1924,7 +1974,8 @@ function extract(text, file) {
   };
   const inPathExpression = linkExpressionReader();
   each(/(?<![\w$-])path\s*:\s*["'`]([^"'`]*)["'`](?!\s*[+.])/, (m) => {
-    if (!inPathExpression(m.index) && !inJsOpaque(m.index)) add("route", m[1], m.index);
+    const isUri = stack === "dart" && /\bUri\s*\([^()]{0,200}$/.test(markup.slice(Math.max(0, m.index - 220), m.index));
+    if (!isUri && !inPathExpression(m.index) && !inJsOpaque(m.index)) add("route", m[1], m.index);
   }, markup);
   if(stack === "js" || stack === "web") {
     each(new RegExp(String.raw`(?<![\w$.-])path\s*:\s*(${CONSTANT})(?=\s*,\s*(?:children|[cC]omponent|element|lazy|load\w*|name|redirect\w*|title)\s*[:,}])`), (m) => {

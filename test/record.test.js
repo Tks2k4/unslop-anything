@@ -2729,6 +2729,38 @@ final feed = Uri.parse('https://a.com/feed');
   assert.deepStrictEqual(values(src, "links.dart"), ["link https://a.com/docs", "link https://a.com/help"]);
 });
 
+test("record reads the web pages a Flutter app launches by a variable, a constant or its own helper", () => {
+  assert.deepStrictEqual(values(`final Uri _home = Uri.parse('https://a.com/home');
+const helpUrl = "https://a.com/help";
+final mail = Uri(
+  scheme: 'mailto',
+  path: 'help@a.com',
+  query: subject,
+);
+final unopened = Uri.parse('https://a.com/feed');
+Future<void> _launchUrl(String url) async { await launchUrl(Uri.parse(url)); }
+void open() async {
+  if (!await canLaunchUrl(_home) || !await launchUrl(_home)) return;
+  await launchUrl(Uri.parse(helpUrl), mode: LaunchMode.externalApplication);
+  launchUrl(mail);
+  launchUrl(Uri.https('a.com', '/shop', {'q': 'tea'}));
+  launchUrl(Uri(scheme: 'tel', path: '+15550100'));
+  launchUrl(Uri.parse(kTermsUrl));
+  launchUrlString(Links.privacy);
+  _launchUrl('https://a.com/blog');
+  _launchUrl('https://a.com/u/$id');
+  _launchUrl(widget.url);
+  openDatabase('orders.db');
+  OpenGraphImage('https://a.com/share');
+}`, "links.dart"), [
+    "link Links.privacy", "link https://a.com/blog", "link https://a.com/help", "link https://a.com/home", "link https://a.com/shop",
+    "link kTermsUrl", "link mailto:help@a.com", "link tel:+15550100",
+  ]);
+  assert.deepStrictEqual(values(`void a() { final url = Uri.parse('https://a.com/one'); launchUrl(url); }
+void b() { final url = Uri.parse('https://a.com/two'); launchUrl(url); }
+GoRoute(path: '/cart', builder: cart);`, "two.dart"), ["link https://a.com/one", "link https://a.com/two", "route /cart"]);
+});
+
 test("record --check reports invalid JSON without replacing it (issue #1278)", () => {
   const file = ".unslop-anything/wiring.json";
   const invalid = '{"version": 1, "items": [';
