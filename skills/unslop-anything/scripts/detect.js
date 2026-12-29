@@ -1171,6 +1171,13 @@ const JSX_SPACE = String.raw`\{\s*(?:" "|' ')\s*\}`;
 // Vuetify, Element Plus, Ionic, Quasar and Nuxt UI buttons render a button or a link (issue #1435).
 const ARROW_LABEL_TAGS = ["a", "Link", "NuxtLink", "RouterLink", "router-link", "button", "Button", "v-btn", "VBtn", "el-button", "ElButton", "ion-button", "IonButton", "q-btn", "QBtn", "UButton"];
 
+const ICON_SET = "(?:fa|bi|ti|ri|mdi|pi|ph|la|bx|lucide|heroicons|tabler|ion|icon|feather)";
+const ARROW_ICON_NAME = new RegExp([
+  `(?<![\\w-])(?:(?:i-)?${ICON_SET}[-:]|[\\w-]+:)?(?:(?:long-)?arrow|move)-(?:(?:alt|narrow|small|long)-)?(?:right|forward)(?:-(?:long|short|thin|bold|thick|line|fill|outline|sharp|\\d\\d-solid))*(?![\\w-])`,
+  "(?<![\\w-])arrow_(?:forward|right_alt)(?![\\w-])",
+  "\\b[a-z]+(?:Solid|Outline|Long)?Arrow(?:Alt|Narrow|Small|Long)?(?:Right|Forward)(?:Long|Short|Thin|Bold|Line|Outline|Sharp|Mini|Solid)*\\b",
+].join("|"));
+
 const PAGER_LABEL = /^(?:next|older|newer)(?:\s+(?:page|posts?|entry|entries|articles?|results?|day|week|month|year|slide|step|chapter|lesson|question))?$/i;
 
 function oneLineText(code, index) {
@@ -12903,10 +12910,10 @@ const rules = [
 
         return !!cls && /(?<![\w:-])(?:(?:tw-)?sr-only|visually-hidden)(?![\w-])/.test(cls[1]) && !/not-sr-only/.test(cls[1]);
       };
-      const iconAfterLabel = new RegExp(`>\\s*([^<>{}\\s](?:[^<>{}]*[^<>{}\\s])?)\\s*(?:</span\\s*>\\s*)?(?:${JSX_SPACE}\\s*)?<(?:\\w+\\.)?${arrowIcon}(?=[\\s/>])`, "u");
+      const iconAfterLabel = new RegExp(`>\\s*([^<>{}\\s](?:[^<>{}]*[^<>{}\\s])?)\\s*(?:</span\\s*>\\s*)?(?:${JSX_SPACE}\\s*)?<(?:(?:\\w+\\.)?${arrowIcon}|(i|em|span|svg|lucide-angular|(?:[a-z]+-)*icon|[A-Za-z]*Icon))(?=[\\s/>])`, "u");
       const closeLabelTag = new RegExp(`^\\s*</(?:${ARROW_LABEL_TAGS.join("|")})\\s*>`);
       const iconBudget = { spent: 0 };
-      for (const m of new RegExp(arrowIcon).test(code) ? matches(iconAfterLabel, code) : []) {
+      for (const m of new RegExp(arrowIcon).test(code) || ARROW_ICON_NAME.test(code) ? matches(iconAfterLabel, code) : []) {
         if (iconBudget.spent > SCAN_BUDGET) break;
         const label = m[1];
         if (!/\p{L}/u.test(label) || /^(?:next|continue|forward|go|older|newer|more|see all|view all)$/i.test(label) || PAGER_LABEL.test(label)) continue;
@@ -12916,7 +12923,13 @@ const rules = [
         }
 
         const end = budgetedTagEnd(code, m.index + m[0].length, iconBudget);
-        if (end === -1 || code[end - 1] !== "/" || !closeLabelTag.test(code.slice(end + 1, end + 60))) continue;
+        const rest = end === -1 ? "" : code.slice(end + 1, end + 120);
+        const inner = code[end - 1] === "/" ? [""] : /^\s*[\w-]*\s*<\/[A-Za-z][\w.-]*\s*>/.exec(rest);
+        if (!inner || !closeLabelTag.test(rest.slice(inner[0].length))) continue;
+        if(m[2] && !ARROW_ICON_NAME.test(code.slice(m.index + m[0].length, end + 1) + inner[0])) {
+          continue;
+        }
+
         hits.push(m.index + m[0].indexOf(label) + label.search(/\p{L}/u));
       }
       for (const m of matches(new RegExp(`["'\`](\\p{L}[^"'\`\\n<>]{0,40})\\s(?:\\u2192|\\u00bb)["'\`]`, "u"), code)) {

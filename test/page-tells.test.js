@@ -306,6 +306,37 @@ test("template-punctuation reads an arrow glued to a Vuetify, Element Plus or Io
   assert.deepStrictEqual(lines('<template>\n  <v-btn>Read the docs <ArrowRight /></v-btn>\n  <el-button>Next <ArrowRight /></el-button>\n</template>\n'), [2]);
 });
 
+test("template-punctuation reads an arrow that an icon font or an icon element draws after a label", () => {
+  for(const [src, file] of [
+    ['<a class="btn" href="/docs">Read the docs <i class="fa-solid fa-arrow-right"></i></a>\n', "index.html"],
+    ['<a class="btn" href="/docs">Read the docs <i class="fas fa-long-arrow-alt-right"></i></a>\n', "index.html"],
+    ['<a href="/docs">Read the docs <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>\n', "index.html"],
+    ['<a href="/docs">Read the docs <span class="material-symbols-outlined">arrow_forward</span></a>\n', "index.html"],
+    ['<a mat-button href="/docs">Read the docs <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>\n', "hero.component.html"],
+    ['<a href="/docs">Read the docs <ng-icon name="heroArrowRight" /></a>\n', "hero.component.html"],
+    ['<a href="/docs">Read the docs <svg lucideArrowRight></svg></a>\n', "hero.component.html"],
+    ['<ion-button>Read the docs <ion-icon slot="end" name="arrow-forward"></ion-icon></ion-button>\n', "hero.page.html"],
+    ['<NuxtLink to="/docs">Read the docs <Icon name="lucide:arrow-right" /></NuxtLink>\n', "Hero.vue"],
+    ['<UButton to="/docs">Read the docs <UIcon name="i-heroicons-arrow-right-20-solid" /></UButton>\n', "Hero.vue"],
+    ['<a href="/docs"><span>Read the docs</span> <FontAwesomeIcon icon={faArrowRight} /></a>\n', "Hero.tsx"],
+    ["<Link href=\"/docs\">Read the docs <ArrowRight></ArrowRight></Link>\n", "Hero.tsx"],
+  ]) {
+    assert.deepStrictEqual(linesFor("template-punctuation", src, file), [1], src);
+  }
+
+  for(const src of [
+    '<a href="/blog/2">Next <i class="bi bi-arrow-right"></i></a>\n',
+    '<a href="/logout">Log out <i class="bi bi-box-arrow-right"></i></a>\n',
+    '<a href="/logout">Log out <i class="fa-solid fa-arrow-right-from-bracket"></i></a>\n',
+    '<a href="/account">Account <i class="bi bi-chevron-right"></i></a>\n',
+    '<a href="/trip">Oslo <i class="bi bi-arrow-right"></i> Bergen</a>\n',
+    '<a href="/docs" aria-label="Read the docs"><i class="bi bi-arrow-right"></i></a>\n',
+    '<a href="/docs">Read the docs <mat-icon>menu_book</mat-icon></a>\n',
+  ]) {
+    assert.deepStrictEqual(linesFor("template-punctuation", src, "index.html"), [], src);
+  }
+});
+
 test("template-punctuation reads meta pieces written as expressions (issue #1101)", () => {
   for (const [src, file, line] of [
     ["<p>{post.date} · {post.readTime} · {post.author}</p>\n", "PostCard.tsx", 1],
