@@ -5500,6 +5500,16 @@ function visionOnlyMask(code) {
   return mask;
 }
 
+function masksText(code, from, budget) {
+  const end = budget.spent > SCAN_BUDGET ? -1 : budgetedTagEnd(code, from, budget);
+  const mask = end === -1 ? null : /\bmaskElement\s*=\s*\{/.exec(code.slice(from, end));
+  if (!mask) return false;
+  const open = from + mask.index + mask[0].length - 1;
+  const element = code.slice(open, closeIndex(code, open, true));
+  if (/<[A-Za-z]/.test(element)) return /<(?:[\w.]*(?:Text|Title|Heading|Typography|Label)|H[1-6])\b/.test(element);
+  return /<\w*Gradient\b/.test(code.slice(end, end + 4000).split("</MaskedView")[0]);
+}
+
 function matchOpenBackward(code, closeIdx, openCh, closeCh) {
   let depth = 0;
   for (let i = closeIdx; i >= 0; i--) {
@@ -7354,12 +7364,14 @@ const rules = [
       // A color's .gradient property fills text too: .foregroundStyle(.blue.gradient) (#788).
       const re = /<MaskedView|\bShaderMask\s*\(|\.foregroundStyle\(\s*(?:LinearGradient|\.linearGradient)|\.foregroundStyle\([^)]*Gradient|\.foregroundStyle\((?:[^()]|\([^()]*\))*?\.gradient\b|background-clip:\s*text|-webkit-background-clip:\s*text|(?<![\w$-])["']?(?:WebkitBackgroundClip|backgroundClip|-webkit-background-clip)["']?\s*:\s*["'`]text["'`]|(?<![\w-])(?:tw-)?bg-clip-text(?![\w%-])|\bforeground\s*:\s*\(?\s*Paint\(\s*\)(?:\s*\.\.(?!shader\b)\w+\s*=(?:[ \t]*\r?\n\s*(?=\S))?(?:[^;\n(),.\s]|[ \t]+(?!\s|\.\.)|\.(?!\.))*?(?:\((?:[^()]|\([^()]*\))*\)(?:[^;\n(),.\s]|[ \t]+(?!\s|\.\.)|\.(?!\.))*?)*?)*?\s*\.\.shader\s*=\s*\(?\s*(?:const\s+)?(?:\w+\.)?(?:(?:Linear|Radial|Sweep)Gradient\b|Gradient\.(?:linear|radial|sweep)\b)/;
       const clips = [];
+      const tagBudget = { spent: 0 };
       let swiftCode = null;
       for (const m of matches(re, code)) {
         if (stack === "swift" && m[0].startsWith(".foregroundStyle")) {
           swiftCode ??= blankLiterals(code, stack);
           if (/^(?:Image|Circle|Ellipse|Capsule|(?:Uneven)?(?:Rounded)?Rectangle|ContainerRelativeShape|Path|\w*(?:[mM]arks?|Plot))\b/.test(chainBefore(swiftCode.slice(Math.max(0, m.index - 2000), m.index), Math.min(m.index, 2000)))) continue;
         }
+        if (m[0] === "<MaskedView" && !masksText(code, m.index + m[0].length, tagBudget)) continue;
         // background-clip: text inside an @supports condition is a feature test, not a declaration:
         // the gradient inside the block reports on its own line (issue #1136), as glass-everywhere does.
         if (/background-clip/.test(m[0]) && insideSupportsCondition(code, m.index)) continue;

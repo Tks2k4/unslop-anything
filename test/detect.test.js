@@ -3880,6 +3880,19 @@ test("gradient-text reads a Flutter ShaderMask only when its child is text (issu
   assert.deepStrictEqual(lines("ShaderMask(shaderCallback: (r) => g.createShader(r), child: Text('Hi'))\n"), [1]);
 });
 
+test("gradient-text reads a React Native MaskedView only when text is the mask", () => {
+  const lines = (src) => scanSource(src, "Hero.tsx", { kind: "mobile" }).filter((f) => f.rule === "gradient-text").map((f) => f.line);
+  const over = (mask, child = '<LinearGradient colors={["#14b8a6", "#facc15"]} style={styles.fill} />') => lines(`<MaskedView style={styles.mask} maskElement={${mask}}>\n  ${child}\n</MaskedView>\n`);
+  for (const mask of ["<Text style={styles.title}>Go Pro</Text>", "<View><Animated.Text>Go Pro</Animated.Text></View>", "<ThemedText {...props} />", "<H1>Go Pro</H1>", "title"]) {
+    assert.deepStrictEqual(over(mask), [1], mask);
+  }
+  for (const mask of ['<LinearGradient colors={["transparent", "black"]} style={styles.fill} />', '<Ionicons name="home" size={28} />', "<Image source={logo} />", "<View style={styles.window} />"]) {
+    assert.deepStrictEqual(over(mask), [], mask);
+  }
+  assert.deepStrictEqual(over("fade", "<BlurView intensity={40} style={styles.fill} />"), []);
+  assert.deepStrictEqual(lines("const mask = useRef<MaskedView>(null);\n"), []);
+});
+
 test("gradient-text flags Flutter text painted with a gradient shader (issue #147)", () => {
   const lines = (src) => scanSource(src, "title.dart").filter((f) => f.rule === "gradient-text").map((f) => f.line);
   const title = "Text('Welcome', style: TextStyle(foreground: Paint()..shader = const LinearGradient(colors: [Color(0xFF0EA5E9), Color(0xFF22C55E)]).createShader(bounds)))\n";
