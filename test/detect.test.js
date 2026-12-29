@@ -9028,6 +9028,33 @@ test("hover-scale reads a whileHover given as a variant, a condition, a constant
   assert.deepStrictEqual(lines("<motion.div whileHover={{ scale: open ? 1 : 0.98 }}>Plan</motion.div>\n"), []);
 });
 
+test("hover-scale reads a hover kept in state or set by a mouseenter handler", () => {
+  const lines = (src, file = "Card.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "hover-scale").map((f) => f.line);
+  for(const src of [
+    '<div style={{ transform: hovered ? "scale(1.05)" : "scale(1)" }}>Plan</div>\n',
+    '<div style={{ transform: isHovered && !calm ? "translateY(-4px)" : "none" }}>Plan</div>\n',
+    "<div style={{ transform: hoveredId === plan.id ? 'translate3d(0, -6px, 0)' : undefined }}>Plan</div>\n",
+    '<div onMouseEnter={(e) => (e.currentTarget.style.transform = "translateY(-4px)")}>Plan</div>\n',
+    'card.addEventListener("mouseenter", () => { card.style.transform = "scale(1.03)"; });\n',
+  ]) {
+    assert.deepStrictEqual(lines(src), [1], src);
+  }
+
+  assert.deepStrictEqual(lines("<template>\n  <div :style=\"{ transform: hovered ? 'scale(1.05)' : 'none' }\">Plan</div>\n</template>\n", "Card.vue"), [2]);
+
+  for(const src of [
+    '<div style={{ transform: open ? "translateY(-4px)" : "none" }}>Plan</div>\n',
+    '<div style={{ transform: hovered ? "translateX(4px)" : "none" }}>Plan</div>\n',
+    '<div style={{ transform: hovered ? "translateY(-50%) rotate(90deg)" : "translateY(-50%)" }}>Plan</div>\n',
+    '<div style={{ transform: hovered ? "scale(1.01)" : "none" }}>Plan</div>\n',
+    '<div onMouseEnter={(e) => (e.currentTarget.style.transform = "rotate(3deg)")}>Plan</div>\n',
+    '<div onMouseEnter={() => setHovered(true)} onMouseLeave={(e) => (e.currentTarget.style.transform = "translateY(-2px)")}>Plan</div>\n',
+    'const note = "transform: hovered or not";\n',
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+});
+
 test("hover-scale reads Motion for Vue's bound :whileHover (issue #1145)", () => {
   const lines = (src, file = "PlanCard.vue") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "hover-scale").map((f) => f.line);
   const card = (attr, tag = "motion.div") => `<template>\n  <${tag} ${attr} class="card">Pro plan</${tag}>\n</template>\n`;

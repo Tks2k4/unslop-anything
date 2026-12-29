@@ -10820,6 +10820,17 @@ const rules = [
         }
       }
 
+      if(stack !== "css") {
+        const grown = /\bscale(?:3d|[XY])?\(\s*(?:1\.(?:0[2-9]|[1-9])|[2-9])|\btranslate(?:Y\(|(?:3d)?\([^,()]{1,40},)\s*-\s*(?!(?:50|100)%)(?:0*[1-9]|0*\.\d{0,3}[1-9])/;
+        const inState = /\btransform["']?\s*:\s*\(?\s*\w{0,40}[hH]over\w{0,40}\s*(?:={2,3}\s*[\w$.]{1,60}\s*)?(?:&&[^?\n]{1,60})?\?\s*(["'`])([^"'`\n]{1,120})\1/;
+        const inHandler = /(?:\bon(?:Mouse(?:Enter|Over)|PointerEnter)\s*=|["'@](?:mouse(?:enter|over)|pointerenter)["'\s=,])(?:(?!(?:[Mm]ouse|[Pp]ointer)(?:[Ll]eave|[Oo]ut))[^]){0,300}?\.style\.transform\s*=\s*(["'`])([^"'`\n]{1,120})\1/;
+        for(const m of [...matches(inState, code), ...matches(inHandler, code)]) {
+          if(grown.test(m[2])) {
+            hits.push(m.index);
+          }
+        }
+      }
+
       if(stack !== "css" && code.includes("whileHover")) {
         const objectOf = objectReader(code);
         const known = new Set(hits);
