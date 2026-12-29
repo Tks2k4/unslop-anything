@@ -7118,6 +7118,34 @@ test("unverified-claim reads download and install counts (issue #1189)", () => {
   assert.deepStrictEqual(rules("<p>Up to 10K downloads per month</p>\n"), []);
 });
 
+test("unverified-claim reads a count whatever the audience is called", () => {
+  const lines = (src) => scanSource(src, "Hero.tsx", { kind: "web" }).filter((f) => f.rule === "unverified-claim").map((f) => f.line);
+  for(const src of [
+    "<p>Trusted by 10,000+ patients</p>\n",
+    "<p>Trusted by over 2,000+ law firms</p>\n",
+    "<p>Loved by 12k athletes</p>\n",
+    "<p>Trusted by 5M+</p>\n",
+    "<p>Join 10,000+ language learners</p>\n",
+    "<p>Join 2k professionals</p>\n",
+    "<p>Join over 5,000 freelancers</p>\n",
+    "<p>50,000+ creators</p>\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [1], src);
+  }
+
+  for(const src of [
+    "<p>Trusted by 2 certificates</p>\n",
+    "<p>Used by 3 components</p>\n",
+    "<p>Join 100+ live classes</p>\n",
+    "<p>Join the 10K run</p>\n",
+    "<p>Join 10K run</p>\n",
+    "<p>500+ integrations</p>\n",
+    "<p>Up to 10k creators</p>\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+});
+
 test("unverified-claim reads a count with a plus, k, K or M and no lead-in (issue #716)", () => {
   const rulesFor = (src) => scanSource(src, "Hero.tsx").map((f) => f.rule);
   // Issue #716 repro: the count stands alone under a logo wall or in a stat strip.
