@@ -12496,10 +12496,13 @@ const rules = [
 
         return /(?:^|[\s;"'`])(?:default|img|media|connect|script|style|font|frame|child|worker)-src\s[^;<>\n]*$/i.test(before) || /(?<![\w$])hostname\s*:\s*["'`][^"'`\n]*$/.test(before) || /(?<![\w$])domains\s*:\s*\[[^\]{}]*$/.test(tail);
       };
+      const missingPicture = (m) => /^(?:avatar\.vercel\.sh|dicebear\.com|ui-avatars\.com|robohash\.org|boringavatars\.com|multiavatar\.com)$/.test(m[0]) &&
+        /(?:\|\||\?\?|\?[^?:;\n]{1,120}:)\s*["'`][^"'`\s]*$/.test(code.slice(Math.max(0, m.index - 300), m.index)) &&
+        /^[^"'`\s]*(?:\$\{|["']\s*[.+])/.test(code.slice(m.index, m.index + 300));
       for (const re of sources) {
         for (const m of matches(re, code)) {
           const filler = stack === "localized" && /^lorem/i.test(m[0]);
-          if((!filler && inPlaceholder(m.index)) || (re === sources[0] && allowedHost(m.index))) {
+          if((!filler && inPlaceholder(m.index)) || (re === sources[0] && (allowedHost(m.index) || missingPicture(m)))) {
             continue;
           }
 

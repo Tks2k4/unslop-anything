@@ -563,6 +563,25 @@ test("placeholder-content reads the random avatar services", () => {
   assert.deepStrictEqual(rulesFor('<img src="/team/ada.jpg" alt="Ada" />\n'), []);
 });
 
+test("placeholder-content leaves a generated avatar behind a missing picture alone", () => {
+  for(const [src, file] of [
+    ["<img src={team.logo || `https://avatar.vercel.sh/${team.id}`} alt=\"\" />\n", "Team.tsx"],
+    ["const url = user.image ?? `https://api.dicebear.com/9.x/initials/svg?seed=${user.name}`;\n", "avatar.ts"],
+    ["const url = user.image ? user.image : 'https://ui-avatars.com/api/?name=' + user.name;\n", "avatar.js"],
+    ["<img src=\"{{ $user->photo ?? 'https://ui-avatars.com/api/?name=' . urlencode($user->name) }}\" alt=\"\">\n", "team.blade.php"],
+  ]) {
+    assert.deepStrictEqual(linesFor("placeholder-content", src, file), [], src);
+  }
+
+  for(const src of [
+    '<img src={user.image || "https://avatar.vercel.sh/jane"} alt="" />\n',
+    "<img src={user.image || `https://i.pravatar.cc/150?u=${user.id}`} alt=\"\" />\n",
+    "const user = { image: `https://robohash.org/${id}` };\n",
+  ]) {
+    assert.deepStrictEqual(linesFor("placeholder-content", src, "Team.tsx"), [1], src);
+  }
+});
+
 test("placeholder-content leaves a service host in a CSP or image host allowlist alone", () => {
   const lines = (src, file = "csp.ts") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "placeholder-content").map((f) => f.line);
   assert.deepStrictEqual(lines("const csp = `\n  img-src 'self' https://eu.ui-avatars.com/api/ data:;\n`;\n"), []);
