@@ -192,6 +192,26 @@ dialog(R.string.title)`, "Nav.kt"), [
   ]);
 });
 
+test("record reads the screens Navigation 3, Voyager and Circuit open", () => {
+  assert.deepStrictEqual(values(`NavDisplay(backStack = backStack, entryProvider = entryProvider {
+  entry<Home> { HomeScreen(openCart = { backStack.add(Cart("12")) }, openHelp = { topLevelBackStack.add(Help) }) }
+  entry<Route.Cart>(metadata = DialogSceneStrategy.dialog()) { key -> CartScreen(key.id) }
+})
+fun open(post: Post) {
+  navigator.push(PostScreen(post.id))
+  navigator?.replace(LoginScreen)
+  cameraNavigator.goTo(TakePhotoScreen)
+  navigator.navigate(ProfileDestination(id = 7))
+  navigator.push(screen)
+  backStack.add(key)
+  backStack.removeLastOrNull()
+  items.add(Item(1))
+}`, "Nav.kt"), [
+    "link Cart", "link Help", "link LoginScreen", "link PostScreen", "link ProfileDestination", "link TakePhotoScreen", "route Home", "route Route.Cart",
+  ]);
+  assert.deepStrictEqual(values("val row = cache.entry<Order>(key)", "Cache.kt"), []);
+});
+
 test("record reads the field a Flutter text field fills", () => {
   assert.deepStrictEqual(values(`Column(children: [
   TextField(decoration: InputDecoration(icon: ScrollView(controller: scroll)), controller: _email),
