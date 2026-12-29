@@ -2547,6 +2547,15 @@ test("vague-button does not count the links of an app's strings file as one scre
   assert.deepStrictEqual(lines(xml(['<string name="help"><![CDATA[To read it, <a href="%1$s">click here</a>]]></string>']), "app/src/main/res/values/strings.xml"), [2]);
 });
 
+test("vague-button reads the aria-label of a link around a button", () => {
+  const lines = (src) => scanSource(src, "Plans.tsx").filter((f) => f.rule === "vague-button").map((f) => f.line);
+  const row = (label) => `<Link href="/sync"${label}>\n  <Button variant="link">Learn more</Button>\n</Link>\n`;
+  assert.deepStrictEqual(lines(row(' aria-label="Learn about sync"') + row(' aria-label="Learn about sharing"')), []);
+  assert.deepStrictEqual(lines(row("") + row("")), [2, 5]);
+  // the label of a link that is closed says nothing about the next button
+  assert.deepStrictEqual(lines('<a href="/" aria-label="Home"><Logo /></a>\n<Button>Learn more</Button>\n<Button>Learn more</Button>\n'), [2, 3]);
+});
+
 test("vague-button does not read a self-closing render prop link as the label's link", () => {
   const lines = (src) => scanSource(src, "NavFavorites.tsx").filter((f) => f.rule === "vague-button").map((f) => f.line);
   const nav = [

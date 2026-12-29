@@ -12509,21 +12509,25 @@ const rules = [
         // when the label sits in a nested element.
         // Each tag is read once, however many labels it holds. A self-closing link, like a render
         // prop's <a href={url} />, holds no label, so the link or button around it stays the owner.
+        const closed = (at) => {
+          for (; nextClose < closeTags.length && closeTags[nextClose].index + closeTags[nextClose][0].length <= at; nextClose++) {
+            lastClose = closeTags[nextClose];
+          }
+
+          return enclosingEnd !== -1 && lastClose && lastClose.index >= enclosingEnd;
+        };
         for (; nextLink < linkTags.length && linkTags[nextLink].index + linkTags[nextLink][0].length <= m.index; nextLink++) {
           const link = readLinkTag(code, linkTags[nextLink], linkBudget);
           if(!link.selfClosing) {
+            enclosingLabelled = link.labelled || (enclosingLabelled && !closed(linkTags[nextLink].index));
             enclosing = linkTags[nextLink];
             enclosingEnd = link.end;
-            enclosingLabelled = link.labelled;
           }
         }
         if (!enclosing) continue;
         // A </a> or </button> between the tag and the label means it is
         // not the enclosing element after all.
-        for (; nextClose < closeTags.length && closeTags[nextClose].index + closeTags[nextClose][0].length <= m.index; nextClose++) {
-          lastClose = closeTags[nextClose];
-        }
-        if (enclosingEnd !== -1 && lastClose && lastClose.index >= enclosingEnd) continue;
+        if (closed(m.index)) continue;
         if (enclosingLabelled) continue;
         // Visually hidden text after the label gives the link its purpose.
         // Read up to the enclosing link/button's close tag, so hidden text in a
