@@ -16296,6 +16296,29 @@ test("decorative-pulse and reduced-motion leave a pulse that a loading block or 
   assert.deepStrictEqual(rules('{loading && (\n  <span className="animate-bounce bg-green-500" />\n)}\n'), dot);
 });
 
+test("decorative-pulse and reduced-motion read the common names of a loading flag", () => {
+  const rules = (src, file = "a.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule).filter((r) => r === "decorative-pulse" || r === "reduced-motion");
+  const when = (cond) => rules(`<div>{${cond} && <div className="h-4 animate-pulse rounded bg-blue-100" />}</div>\n`);
+  for(const cond of ["isPending", "query.isPending", "pending", "isSearchPending", "formState.isSubmitting", "isStreaming", "isGenerating", "isSaving", "isValidating", "isLoadingNotes", "notificationsLoading", 'status === "loading"', 'fetcher.state === "submitting"']) {
+    assert.deepStrictEqual(when(cond), [], cond);
+  }
+
+  assert.deepStrictEqual(rules('<div className={cn("h-4 bg-blue-100", isPending && "animate-pulse")} />\n'), []);
+  assert.deepStrictEqual(rules('<div className={cn("h-4 bg-blue-100", status === "loading" && "animate-pulse")} />\n'), []);
+  assert.deepStrictEqual(rules('<div className={clsx("h-4 bg-blue-100", { "animate-pulse": isSubmitting })} />\n'), []);
+  assert.deepStrictEqual(rules('<div [class.animate-pulse]="isLoading()" class="h-4 bg-blue-100"></div>\n', "a.component.html"), []);
+  assert.deepStrictEqual(rules('@if (status() === "loading") {\n  <div class="h-4 animate-pulse bg-blue-100"></div>\n}\n', "a.component.html"), []);
+  assert.deepStrictEqual(rules('<template>\n  <div v-if="status === \'loading\'" class="h-4 animate-pulse bg-blue-100"></div>\n</template>\n', "A.vue"), []);
+
+  const dot = ["decorative-pulse", "reduced-motion"];
+  for(const cond of ["pendingOrders", "hasPending", "notLoading", "isNotLoading", "is_not_loading", "isRecording", 'status !== "loading"', 'status === "live"', 'order.status === "pending"']) {
+    assert.deepStrictEqual(when(cond), dot, cond);
+  }
+
+  assert.deepStrictEqual(rules('<span className={status === "live" ? "animate-pulse bg-green-500" : ""} />\n'), dot);
+  assert.deepStrictEqual(rules('<div [class.animate-pulse]="isLive()" class="size-2 bg-green-500"></div>\n', "a.component.html"), dot);
+});
+
 test("decorative-pulse and reduced-motion leave a pulse in what a component returns while loading alone", () => {
   const rules = (src) => scanSource(src, "a.tsx", { kind: "web" }).map((f) => f.rule).filter((r) => r === "decorative-pulse" || r === "reduced-motion");
   const bar = '<div className="h-40 animate-pulse rounded-xl bg-blue-100" />';

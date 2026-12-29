@@ -3263,6 +3263,8 @@ function motionLoops(code, file) {
   return hits;
 }
 
+const LOADING_FLAG = String.raw`[A-Za-z_$][\w$.]*(?:(?:\(\s*\))?\s*===?\s*["'][\w-]+["'])?`;
+
 // A pulse inside markup that only renders while something loads: {isLoading && (<div>...</div>)},
 // {#if loading} in Svelte, v-if="isFetching" in Vue, or *ngIf="loading" and @if (isLoading()) { in
 // Angular. The flag reads like pulsesWhileLoading's, and the block must still be open at the pulse,
@@ -3270,7 +3272,7 @@ function motionLoops(code, file) {
 function insideLoadingBlock(code, index) {
   // an Angular signal is read by calling it, ready() && isLoading(), and an observable through the
   // async pipe, which can name its value: loading$ | async as pending
-  const refs = String.raw`(?:!?[A-Za-z_$][\w$.]*(?:\(\s*\))?\s*&&\s*)*([A-Za-z_$][\w$.]*)`;
+  const refs = String.raw`(?:!?[A-Za-z_$][\w$.]*(?:\(\s*\))?\s*&&\s*)*(${LOADING_FLAG})`;
   const ngRead = String.raw`(?:\(\s*\))?(?:\s*\|\s*async(?:\s+as\s+[A-Za-z_$][\w$]*)?)?`;
   const vueIf = String.raw`(?<![\w-])(?:v-if|\*ngIf)\s*=\s*["']\s*${refs}${ngRead}\s*(?:;[^"']*)?["']`;
   // a v-if after the class on the pulse's own element
@@ -3358,7 +3360,7 @@ function keyedByLoadingFlag(code, start, end) {
   }
 
   // a directive's value ends at its brace or quote: {loading, done} is done
-  const value = key ? /^\s*(?:[A-Za-z_$][\w$.]*\s*&&\s*)*([A-Za-z_$][\w$.]*)\s*[,}"']/ : /^\s*(?:[A-Za-z_$][\w$.]*\s*&&\s*)*([A-Za-z_$][\w$.]*)\s*[}"']/;
+  const value = new RegExp(String.raw`^\s*(?:[A-Za-z_$][\w$.]*\s*&&\s*)*(${LOADING_FLAG})(?:\(\s*\))?\s*[${key ? "," : ""}}"']`);
   const flag = value.exec(after.slice(assign[0].length));
 
   return flag !== null && isLoadingFlag(flag[1]);
@@ -3637,7 +3639,7 @@ function pulsesGrayBars(code, index) {
 function pulsesWhileLoading(code, index) {
   const from = Math.max(0, index - 200);
   // the whole guard is plain references joined by &&, so ||, ! and === never get through
-  const flag = /(?:^|[({[,;:?]|(?<![=!<>])=(?!=))\s*(?:[A-Za-z_$][\w$.]*\s*&&\s*)*([A-Za-z_$][\w$.]*)\s*(?:&&|\?)\s*$/.exec(code.slice(from, index));
+  const flag = new RegExp(String.raw`(?:^|[({[,;:?]|(?<![=!<>])=(?!=))\s*(?:[A-Za-z_$][\w$.]*\s*&&\s*)*(${LOADING_FLAG})(?:\(\s*\))?\s*(?:&&|\?)\s*$`).exec(code.slice(from, index));
   if(!flag || (from > 0 && flag.index === 0)) {
     return false;
   }
@@ -3647,9 +3649,15 @@ function pulsesWhileLoading(code, index) {
 
 // isLoading or query.isFetching, but not notLoading, loadingDone or hasFinishedLoading
 function isLoadingFlag(ref) {
-  const name = ref.split(".").pop();
+  const state = /["']([\w-]+)["']$/.exec(ref);
+  if(state) {
+    return /^(?:loading|fetching|submitting|streaming)$/.test(state[1]);
+  }
 
-  return /loading|fetching/i.test(name) && !/not|done|complete|finish|succe|error|fail|^has/i.test(name);
+  const name = ref.split(".").pop();
+  const working = /loading|fetching|(?:pending|submitting|streaming|generating|thinking|saving|processing|refreshing|validating|searching|connecting|syncing)$/i;
+
+  return working.test(name) && !/(?:^|_)not(?=[A-Z_])|Not(?=[A-Z])/.test(name) && !/done|complete|finish|succe|error|fail|^has/i.test(name);
 }
 
 // The text of the opening tag that holds the string at `index`, or null. A candidate must look
