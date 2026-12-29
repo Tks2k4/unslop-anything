@@ -6102,6 +6102,39 @@ test("focus-removed leaves the parts of a chart and of a shadcn component alone"
   assert.deepStrictEqual(lines(".recharts-surface, .btn {\n  outline: none;\n}\n", "chart.css"), [2]);
 });
 
+test("focus-removed reads data, has and arbitrary Tailwind variants as focus styles", () => {
+  const lines = (src, file = "Menu.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  for(const name of [
+    "data-highlighted:bg-accent",
+    "data-selected:bg-muted",
+    "data-[highlighted]:bg-accent",
+    "[&:focus-visible]:ring-2",
+    "has-[:focus-visible]:ring-2",
+    "group-has-[input:focus]/field:border-blue-500",
+    "group-focus-visible/row:ring-2",
+    "data-open:animate-in",
+    "data-closed:animate-out",
+  ]) {
+    assert.deepStrictEqual(lines(`<Item className="px-2 outline-none ${name}" />\n`), [], name);
+    assert.deepStrictEqual(lines(`<Item className={cn("px-2 outline-hidden", "${name}", className)} />\n`), [], name);
+  }
+
+  // the variant only takes the ring away, or has nothing to do with focus
+  for(const name of [
+    "data-highlighted:outline-none",
+    "[&:focus-visible]:outline-none",
+    "has-[:focus-visible]:ring-0",
+    "group-focus-visible/row:ring-offset-2",
+    "group-focus-within/row:opacity-100",
+    "data-open:hover:text-black",
+    "data-disabled:opacity-50",
+    "[&_svg]:size-4",
+    "has-[svg]:px-2",
+  ]) {
+    assert.deepStrictEqual(lines(`<Item className="px-2 outline-none ${name}" />\n`), [1], name);
+  }
+});
+
 test("focus-removed treats focus:border-none as a removal, like focus:border-0 (issue #1104)", () => {
   const lines = (src, file = "Search.tsx") => scanSource(src, file).filter((f) => f.rule === "focus-removed").map((f) => f.line);
   const inputs = [

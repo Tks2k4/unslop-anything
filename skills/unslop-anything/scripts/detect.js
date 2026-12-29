@@ -10423,24 +10423,28 @@ const rules = [
       const hits = [];
       const calls = tailwindCallScopes(code);
       const callState = { next: 0 };
-      // Whether `around` (the text a removal is judged by) still has a focus style once every removal token in it
-      // is stripped. It does not depend on which string of `around` matched, so it is kept per call and per tag.
-      const keepsFocusStyle = (around) => {
+      // Whether `around` (the text a removal is judged by) still has a focus style besides every removal token in it.
+      // It does not depend on which string of `around` matched, so it is kept per call and per tag.
+      const keepsFocusStyle = (around) => around.split(/[\s"'`]+/).some((name) => {
         // The removal token itself, with any variants (`focus:outline-none`,
         // Tailwind v4's `focus-visible:outline-hidden`), must not count as the
         // replacement focus style it is missing. Non-token boundaries keep
         // fractional widths (`focus:outline-0.5`) and hyphenated names intact.
-        const withoutMatch = around.replace(/(?<![\w:-])(?:[\w-]+:)*!?(?:tw-)?outline-(?:none|hidden|0)(?![\w./-])!?/g, "");
         // `focus:ring-0`, `focus:shadow-none` and friends remove the focus
         // indicator just like `outline-none` does, so they are not the
-        // replacement focus style either (#398). Variants may stack before
-        // the focus variant (`sm:focus:ring-0`), so those are stripped too.
+        // replacement focus style either (#398).
         // `focus:border-none` removes the border like `focus:border-0` (#1104).
-        const withoutRemovals = withoutMatch.replace(/(?<![\w:-])(?:[\w-]+:)*(?:focus|focus-visible):!?(?:tw-)?(?:ring-(?:0|transparent)|shadow-none|border-(?:transparent|0|none)|outline-0)(?![\w.-])!?/g, "")
-          // A focus class that only sets z-index, ring offset, cursor or placeholder color draws nothing (#829).
-          .replace(/(?<![\w:-])(?:[\w-]+:)*(?:focus|focus-visible):!?-?(?:tw-)?(?:-?z-|ring-offset-|cursor-|placeholder-)[^\s"'`]+/g, "");
-        return /\b(?:focus|focus-visible|focus-within|group-focus-visible|peer-focus-visible):|data-\[(?:highlighted|selected|focus|focused)|aria-selected:|data-\[state=/.test(withoutRemovals);
-      };
+        if(/(?<![\w/-])(?:tw-)?(?:outline-(?:none|hidden|0)|ring-(?:0|transparent)|shadow-none|border-(?:transparent|0|none))(?![\w./-])/.test(name)) {
+          return false;
+        }
+
+        // A focus class that only sets z-index, ring offset, cursor or placeholder color draws nothing (#829).
+        if(/:!?-?(?:tw-)?(?:-?z-|ring-offset-|cursor-|placeholder-)/.test(name)) {
+          return false;
+        }
+
+        return /\bfocus(?:-visible)?(?:\/[\w-]+)?:|\bfocus-within:|(?<!not\():focus(?:-visible|-within)?(?![\w-])\S*\]|data-\[(?:highlighted|selected|focus|focused|state=)|data-(?:highlighted|selected):|data-(?:open|closed):animate-|aria-selected:/.test(name);
+      });
       const pointerVariant = /(?:^|:)(?:(?:(?:group|peer)-)?(?:hover|active)(?:\/[\w-]+)?|\[&:(?:hover|active)\]):/;
       const partVariant = /(?:^|:)(?:\*\*?:data-\[slot=[^\]]*\]|\[&\S*\.recharts-[^\]]*\]):/;
       const keepsOwnRing = (classes) => classes.split(/[\s"'`]+/)
