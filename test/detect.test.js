@@ -20055,6 +20055,20 @@ test("entrance-everywhere reads tailwindcss-animated fade-up classes (issue #114
   assert.deepStrictEqual(entrances(sections("animate-fade-up", "animate-fade-up")), []);
 });
 
+test("entrance-everywhere reads Magic UI's BlurFade", () => {
+  const lines = (src) => scanSource(src, "page.tsx", { kind: "web" }).filter((f) => f.rule === "entrance-everywhere").map((f) => f.line);
+  const blocks = (tag, count = 3) => `<${tag}><section /></BlurFade>\n`.repeat(count);
+  const named = 'import { BlurFade } from "@/components/ui/blur-fade";\n';
+
+  assert.deepStrictEqual(lines(named + blocks("BlurFade delay={0.25} inView")), [2]);
+  assert.deepStrictEqual(lines('import BlurFade from "@/components/magicui/blur-fade";\n' + blocks("BlurFade delay={BLUR_FADE_DELAY * 3}")), [2]);
+  assert.deepStrictEqual(lines(named + blocks("BlurFade", 2) + '<motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} />\n'), [2]);
+
+  assert.deepStrictEqual(lines(named + blocks("BlurFade inView", 2)), []);
+  assert.deepStrictEqual(lines(named + blocks("BlurFade offset={0}")), []);
+  assert.deepStrictEqual(lines('import { BlurFade } from "./BlurFade";\n' + blocks("BlurFade inView")), []);
+});
+
 test("entrance-everywhere reads react-awesome-reveal and react-reveal entrances", () => {
   const lines = (src) => scanSource(src, "Page.tsx", { kind: "web" }).filter((f) => f.rule === "entrance-everywhere").map((f) => f.line);
   const three = (block) => [block, block, block].join("\n") + "\n";

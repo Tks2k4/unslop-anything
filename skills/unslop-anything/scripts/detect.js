@@ -6548,18 +6548,19 @@ function tailwindSlopStops(scope, stack) {
   return [...hexColors(arbitrary, stack), ...cssFunctionColors(arbitrary)].some(isSlopHue);
 }
 
-// The <Fade> and <Slide> tags of a file that imports them from react-awesome-reveal or react-reveal,
+// The <Fade>, <Slide> and <BlurFade> tags of a file that imports them from react-awesome-reveal, react-reveal or Magic UI's blur-fade,
 // as [{ start, text }, importedName], so a component of the same name from elsewhere stays out.
 function revealTags(code) {
   const local = new Map();
-  const imports = /\bimport\s+(?:([\w$]+)\s*,?\s*)?(?:\{([^{}]*)\})?\s*from\s*["'](react-awesome-reveal|react-reveal)(?:\/(Fade|Slide))?["']/g;
+  const imports = /\bimport\s+(?:([\w$]+)\s*,?\s*)?(?:\{([^{}]*)\})?\s*from\s*["'](react-awesome-reveal|react-reveal|[^"'\n]{0,200}\/blur-fade)(?:\/(Fade|Slide))?["']/g;
   for(const m of code.matchAll(imports)) {
-    if(m[1] && m[4]) {
-      local.set(m[1], m[4]);
+    const single = m[4] ?? (m[3].endsWith("/blur-fade") ? "BlurFade" : undefined);
+    if(m[1] && single) {
+      local.set(m[1], single);
     }
 
     for(const spec of (m[2] ?? "").split(",")) {
-      const names = /^\s*(Fade|Slide)(?:\s+as\s+([\w$]+))?\s*$/.exec(spec);
+      const names = /^\s*(Fade|Slide|BlurFade)(?:\s+as\s+([\w$]+))?\s*$/.exec(spec);
       if(names) {
         local.set(names[2] ?? names[1], names[1]);
       }
@@ -11784,7 +11785,9 @@ const rules = [
       // react-awesome-reveal's <Slide> and <Fade direction="up">, and react-reveal's <Fade bottom>.
       // A plain fade does not move the block, so it does not count.
       for(const [tag, name] of revealTags(code)) {
-        const moves = name === "Slide" || /\sdirection\s*=|\s(?:top|bottom|left|right|up|down)(?=[\s/>]|$|=\{\s*true\s*\})/.test(tag.text);
+        const moves = name === "BlurFade"
+          ? !/\soffset\s*=\s*\{\s*0\s*\}/.test(tag.text)
+          : name === "Slide" || /\sdirection\s*=|\s(?:top|bottom|left|right|up|down)(?=[\s/>]|$|=\{\s*true\s*\})/.test(tag.text);
         if(moves) {
           add(tag.start);
         }
