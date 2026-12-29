@@ -9748,6 +9748,23 @@ test("heavy-weight leaves the weight a font face declares alone", () => {
   assert.deepStrictEqual(lines(`h1 { font-weight: 900; }\n${face}`, "fonts.css"), [1]);
 });
 
+test("heavy-weight leaves the solid set of an icon font alone", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "heavy-weight").map((f) => f.line);
+  for(const [src, file] of [
+    ['.done::before {\n  font-family: "Font Awesome 5 Free";\n  font-weight: 900;\n  content: "\\f00c";\n}\n', "app.css"],
+    ['.next::after { content: "\\f054"; font: normal 900 14px/1 "Font Awesome 6 Free"; }\n', "app.css"],
+    [".las { font-weight: 900; font-family: 'Line Awesome Free'; }\n", "icons.css"],
+    [".done::before { font-family: $font-awesome; font-weight: 900; }\n", "app.scss"],
+    ["const Done = styled.li`\n  &::before { font-family: 'Font Awesome 5 Pro'; font-weight: 900; }\n`;\n", "Done.tsx"],
+    ["const done = { fontFamily: '\"Font Awesome 5 Free\"', fontWeight: 900, content: '\"\\\\f00c\"' };\n", "done.ts"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  assert.deepStrictEqual(lines('.done::before { font-family: "Font Awesome 5 Free"; font-weight: 900; }\nh1 { font-family: Inter; font-weight: 900; }\n', "app.css"), [2]);
+  assert.deepStrictEqual(lines('.done::before { font-family: "Font Awesome 5 Free"; }\n.awesome { font-weight: 900; }\n', "app.css"), [2]);
+});
+
 test("heavy-weight leaves a font face written as a CSS-in-JS object alone", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "heavy-weight").map((f) => f.line);
   // Emotion's Global and Stitches' globalCss take the face as an "@font-face" key, one face or a list.

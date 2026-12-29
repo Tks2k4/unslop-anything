@@ -13288,15 +13288,23 @@ const rules = [
       // A class name written in a log call is text, not a class (issue #1897 family): font-black inside
       // console.log("font-black") is not a weight the page uses.
       const found = [];
-      for (const m of matches(new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"), text)) {
-        if (insideLogCall(code, m.index, stack)) continue;
-        found.push(m.index);
-      }
-      if (shorthand) {
-        for (const m of matches(new RegExp(shorthand.source, "g"), text)) {
-          if (!insideLogCall(code, m.index, stack)) found.push(m.index);
+      const iconFont = (at) => {
+        const head = text.slice(Math.max(0, at - 500), at);
+        const tail = text.slice(at, at + 500);
+
+        return /\bfont(?:-?family)?["']?\s*:[^;{}]*(?:Font|Line)[ -]?Awesome/i.test(head.slice(head.lastIndexOf("{") + 1) + tail.split("}", 1)[0]);
+      };
+      for(const pattern of shorthand ? [re, shorthand] : [re]) {
+        for(const m of matches(new RegExp(pattern.source, "g"), text)) {
+          if(insideLogCall(code, m.index, stack) || (shorthand && iconFont(m.index))) {
+            continue;
+          }
+
+          found.push(m.index);
+          break;
         }
       }
+
       if (stack === "css") {
         for (const m of applyDirectives(code, stack)) {
           if (/(?<![\w-])(?:tw-)?(?:font-black|font-\[9[05]0\])(?![\w-])/.test(m[0])) {
