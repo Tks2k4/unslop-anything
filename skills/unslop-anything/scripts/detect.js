@@ -14676,7 +14676,12 @@ const rules = [
       const hits = [];
       const tag = /<((?:[\w.]*CountUp[\w]*)|NumberTicker|AnimatedCounter|vue3-autocounter|Vue3Autocounter|count-up|countup|count-to|CountTo)(?=[\s/>])/g;
       let unclosed = false;
+      const rollsDigits = /\bfrom\s*["']react-animated-counter["']/.test(code);
       for (const m of matches(tag, code)) {
+        if(rollsDigits && m[1] === "AnimatedCounter") {
+          continue;
+        }
+
         // Subject<CountUpdate> is a type argument, not a tag: a name sits right before it and no attribute follows.
         const next = m.index + m[0].length;
         if(/\w/.test(code[m.index - 1] ?? "") && !/^(?:\s+[\w:@{]|\s*\/>)/.test(code.slice(next, next + 100))) {
@@ -14687,14 +14692,21 @@ const rules = [
         if (end === -1) unclosed = true;
         const own = end === -1 ? "" : code.slice(m.index, end + 1);
         // Moving from the last value to the next is a change the user watches, not a load effect.
-        if(/\s(?::|v-bind:)?(?:preserveValue|preserve-value)(?=[\s=/>])(?!\s*=\s*(?:\{\s*false\s*\}|["']\s*false\s*["']))/.test(own) || /\s(?:start|startVal)\s*=\s*\{(?!\s*0(?:\.0+)?\s*\})/.test(own)) continue;
+        if(/\s(?::|v-bind:)?(?:preserveValue|preserve-value)(?=[\s=/>])(?!\s*=\s*(?:\{\s*false\s*\}|["']\s*false\s*["']))/.test(own) || /\s(?:start|startVal|startValue)\s*=\s*\{(?!\s*0(?:\.0+)?\s*\})/.test(own)) continue;
         // vue-count-to's :startVal / :start-val (issue #1361)
-        if (/\s(?::|v-bind:)?(?:start|startVal|start-val)\s*=\s*(["'])(?!\s*0(?:\.0+)?\s*\1)/.test(own)) {
+        if (/\s(?::|v-bind:)?(?:start|startVal|startValue|start-val)\s*=\s*(["'])(?!\s*0(?:\.0+)?\s*\1)/.test(own)) {
           continue;
         }
 
         hits.push(m.index);
       }
+      const starts = new Map([...matches(/(?<![\w$.])([\w$]+)\s*=\s*use(?:Spring|MotionValue)(?:<[^<>()]{0,60}>)?\(\s*([\w$.]+)/, code)].map((m) => [m[1], m[2]]));
+      const targets = new Set([...matches(/\.set\(\s*([\w$.]+)\s*\)|\banimate\(\s*[\w$]+\s*,\s*([\w$.]+)/, code)].map((m) => m[1] ?? m[2]));
+      const startsAtTarget = (name) => {
+        const from = starts.get(name);
+        const first = starts.get(from) ?? from;
+        return first !== undefined && !/^[\d.]+$/.test(first) && targets.has(first);
+      };
       for (const m of matches(/\buseCountUp\s*\(|\bnew\s+(?:CountUp|Odometer)\s*\(|\banimate\(\s*0\s*,\s*[^,()]+,\s*\{[^{}]*\bonUpdate\b|\buseTransform\(\s*[\w$]+\s*,\s*(?:\(?\s*([\w$]+)\s*\)?\s*=>\s*Math\.(?:round|floor)\(\s*\1\s*\)|Math\.(?:round|floor)\s*\))/, code)) {
         if (/^(?:useCountUp|new\s+CountUp)\b/.test(m[0])) {
           const open = m.index + m[0].length - 1;
@@ -14703,6 +14715,10 @@ const rules = [
           if (/^useCountUp\b/.test(m[0]) && (/\bpreserveValue\s*:\s*true\b/.test(args) || /\bstart\s*:\s*(?!\s*0(?:\.0+)?(?:\s*(?:[,}\n]|$)|(?=\s*\/[/*])))/.test(args))) continue;
           if (/^new\s+CountUp\b/.test(m[0]) && /\bstartVal\s*:\s*(?!\s*0(?:\.0+)?(?:\s*(?:[,}\n]|$)|(?=\s*\/[/*])))/.test(args)) continue;
         }
+        if(startsAtTarget(/^useTransform\(\s*([\w$]+)/.exec(m[0])?.[1])) {
+          continue;
+        }
+
         hits.push(m.index);
       }
 

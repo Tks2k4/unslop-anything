@@ -1801,6 +1801,29 @@ test("count-up flags numbers that tick up from zero on load, not live changes", 
   }
 });
 
+test("count-up leaves a number that moves from its last value alone", () => {
+  const shown = "const shown = useTransform(spring, (v) => Math.round(v).toLocaleString());\n";
+  for(const src of [
+    "<NumberTicker value={total} startValue={previous} />",
+    'import { AnimatedCounter } from "react-animated-counter";\n<AnimatedCounter value={balance} />;',
+    `const spring = useSpring(value, { damping: 15 });\n${shown}useEffect(() => { spring.set(value); }, [value]);`,
+    `const raw = useMotionValue<number>(props.total);\nconst spring = useSpring(raw);\n${shown}useEffect(() => raw.set(props.total));`,
+    `const spring = useMotionValue(value);\n${shown}useEffect(() => { animate(spring, value, { duration: 1 }); }, [value]);`,
+  ]) {
+    assert.ok(!flags("count-up", src, "Stats.tsx"), src);
+  }
+
+  for(const src of [
+    "<NumberTicker value={total} startValue={0} />",
+    'import { AnimatedCounter } from "./animated-counter";\n<AnimatedCounter value={balance} />;',
+    `const spring = useSpring(0);\n${shown}useEffect(() => { spring.set(value); }, [value]);`,
+    `const raw = useMotionValue(0);\nconst spring = useSpring(raw);\n${shown}useEffect(() => raw.set(value));`,
+    `const spring = useMotionValue(from);\n${shown}useEffect(() => { animate(spring, to, { duration: 1 }); }, []);`,
+  ]) {
+    assert.ok(flags("count-up", src, "Stats.tsx"), src);
+  }
+});
+
 test("count-up flags a GSAP or anime.js tween of the text up from zero", () => {
   for (const src of [
     'gsap.from(".stat", { textContent: 0, duration: 2, snap: { textContent: 1 }, stagger: 0.2 });',
