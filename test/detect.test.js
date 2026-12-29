@@ -3025,6 +3025,14 @@ test("slop-gradient reads Tailwind arbitrary rgb() and hsl() stops (issue #173)"
   assert.deepStrictEqual(lines('<div className="bg-gradient-to-r from-sky-500 to-cyan-500 shadow-[0_0_8px_rgb(124,58,237)]" />\n', "Hero.tsx"), []);
 });
 
+test("slop-gradient reads a hex stop with a position in an arbitrary Tailwind gradient", () => {
+  const lines = (src) => scanSource(src, "Hero.tsx", { kind: "web" }).filter((f) => f.rule === "slop-gradient").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div className="bg-[linear-gradient(135deg,#7c3aed_0%,#ec4899_100%)]" />\n'), [1]);
+  assert.deepStrictEqual(lines('<div className="bg-[radial-gradient(circle_at_top,#8b5cf6_0%,transparent_60%)]" />\n'), [1]);
+  assert.deepStrictEqual(lines('<div className="bg-[linear-gradient(135deg,#0ea5e9_0%,#22c55e_100%)]" />\n'), []);
+  assert.deepStrictEqual(lines('<div className="bg-[linear-gradient(135deg,var(--brand_purple)_0%,white_100%)]" />\n'), []);
+});
+
 test("slop-gradient reads hsl() hues in turn, rad and grad (issue #173)", () => {
   const lines = (src, file) => scanSource(src, file).filter((f) => f.rule === "slop-gradient").map((f) => f.line);
   const div = (classes) => `export default function Hero() {\n  return <div className="${classes}">Hi</div>;\n}\n`;

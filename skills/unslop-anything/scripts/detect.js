@@ -5932,9 +5932,13 @@ const rules = [
           if (/\s*--[\w-]+\s*:/.test(before)) continue;
         }
         // Only the gradient's own stops count, not whatever follows it.
-        const stops = gradientScope(code, m.index, m[0]);
+        let stops = gradientScope(code, m.index, m[0]);
         spent += stops.length;
         if (spent > SCAN_BUDGET) break;
+        if(!/\s/.test(stops)) {
+          stops = stops.replace(/var\([^()]*\)|_/g, (part) => (part === "_" ? " " : part));
+        }
+
         if (isSlop(stops) || (props.size && stops.includes("var(") && isSlop(resolveCssVars(stops, props)))) hits.push(m.index);
       }
       if([...props.values()].some((value) => /gradient\(/i.test(value))) {
