@@ -11548,7 +11548,7 @@ const rules = [
       for (const m of matches(re, code)) {
         // A count that follows "up to" is a plan limit, not a claim (#716).
         if (/^[\d,.]+\s*(?:[kKmM]\+?|\+)\s/.test(m[0]) && /\bup\s+to\s*$/i.test(code.slice(Math.max(0, m.index - 12), m.index))) continue;
-        if(continuesSizeRange(code, m.index, m[0])) {
+        if(continuesSizeRange(code, m.index, m[0]) || insideCodeSampleFast(code, m.index)) {
           continue;
         }
 
@@ -12811,7 +12811,7 @@ const rules = [
           const after = code.slice(m.index + m[0].length, m.index + m[0].length + 2);
           if (/[/.-]/.test(code[m.index - 1] ?? "") || /^[/-]|^\.[a-z]/.test(after)) continue;
         }
-        if(/^(?:wh)?oops$/i.test(m[0]) && namedInCode(code, m.index, m[0], stack)) {
+        if(insideCodeSampleFast(code, m.index) || (/^(?:wh)?oops$/i.test(m[0]) && namedInCode(code, m.index, m[0], stack))) {
           continue;
         }
 
@@ -12879,7 +12879,7 @@ const rules = [
           continue;
         }
 
-        if(/^[a-z]+$/i.test(m[0]) && namedInCode(code, m.index, m[0], stack)) {
+        if(insideCodeSampleFast(code, m.index) || (/^[a-z]+$/i.test(m[0]) && namedInCode(code, m.index, m[0], stack))) {
           continue;
         }
 
@@ -13894,6 +13894,10 @@ const rules = [
       for (const re of sources) {
         for (const m of matches(re, code)) {
           if(/^\$?\d/.test(m[0]) && /(?<![\d.,])(?:1([. \u00a0\u202f'’])234(?:\1)567|123[. \u00a0\u202f'’]456)(?![ .]?\d)|number[ _-]?format(?!\()|thousands?[ _-]?separator/i.test(code.slice(Math.max(0, m.index - 300), m.index + 300))) {
+            continue;
+          }
+
+          if(insideCodeSampleFast(code, m.index)) {
             continue;
           }
 

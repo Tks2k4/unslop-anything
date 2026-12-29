@@ -669,6 +669,21 @@ test("oops-error and buzzword-copy leave a component, a variable or an attribute
   }
 });
 
+test("buzzword-copy, oops-error, placeholder-content and unverified-claim leave code samples alone", () => {
+  const rulesFor = (src, file = "docs.html") => scanSource(src, file).map((f) => f.rule);
+  for(const [rule, text] of [
+    ["buzzword-copy", "seamless"],
+    ["oops-error", "Something went wrong"],
+    ["placeholder-content", '{ "name": "John Doe" }'],
+    ["placeholder-content", "https://picsum.photos/200"],
+    ["unverified-claim", "Trusted by 10,000 teams"],
+  ]) {
+    assert.deepStrictEqual(rulesFor("<p>The value <code>" + text + "</code> is the default.</p>\n"), [], text);
+    assert.deepStrictEqual(rulesFor('<pre><code class="language-json">\n' + text + "\n</code></pre>\n"), [], text);
+    assert.deepStrictEqual(rulesFor("<p>Run <code>npm start</code>.</p>\n<p>" + text + "</p>\n"), [rule], text);
+  }
+});
+
 test("oops-error reads an apostrophe written as an HTML entity", () => {
   const lines = (src, file = "error-page.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "oops-error").map((f) => f.line);
   assert.deepStrictEqual(lines("export const E = () => <p>Something&apos;s gone wrong.</p>;\n"), [1]);
