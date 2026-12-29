@@ -7807,7 +7807,7 @@ const rules = [
         // this.routerOutlet.swipeGesture = false (issue #1140). Only on a name bound to
         // IonRouterOutlet or IonNav (a typed property or parameter, or inject(...)), only when
         // the whole value is false, and not inside a string.
-        const ionic = [...matches(/(?<![\w$])([A-Za-z_$][\w$]*)\s*[!?]?\s*(?::\s*|=\s*inject\s*\(\s*)(?:IonRouterOutlet|IonNav)\b/, code)].map((m) => m[1]);
+        const ionic = [...matches(/(?<![\w$])([A-Za-z_$][\w$]*)(?:\s*[!?])?\s*(?::\s*|=\s*inject\s*\(\s*)(?:IonRouterOutlet|IonNav)\b/, code)].map((m) => m[1]);
         if (ionic.length) {
           const executable = blankLiterals(code, "js");
           const names = [...new Set(ionic)].map((n) => n.replace(/\$/g, "\\$")).join("|");

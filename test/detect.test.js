@@ -16068,6 +16068,14 @@ test("back-gesture reads a long run of letters in linear time (issue #1140 follo
   assert.ok(Date.now() - start < 2000);
 });
 
+test("back-gesture reads a long run of spaces in linear time", () => {
+  const src = `export class CheckoutPage {\n  private outlet${" ".repeat(100000)}?: IonRouterOutlet;\n  total${" ".repeat(100000)}= 0;\n  ionViewDidEnter() { this.outlet.swipeGesture = false; }\n}\n`;
+  const start = Date.now();
+  const found = scanSource(src, "checkout.page.ts", { kind: "mobile" }).filter((f) => f.rule === "back-gesture");
+  assert.ok(Date.now() - start < 2000, `took ${Date.now() - start} ms`);
+  assert.deepStrictEqual(found.map((f) => f.line), [4]);
+});
+
 test("back-gesture reports Ionic's swipeBackEnabled: false and swipeGesture false (issue #639)", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "mobile" })
     .filter((f) => f.rule === "back-gesture").map((f) => f.line);
