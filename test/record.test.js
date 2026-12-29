@@ -1402,6 +1402,14 @@ test("record names the work after preventDefault() on an inline handler's own ev
   assert.ok(Date.now() - started < 2000, "blank lines after preventDefault() should not stall record");
 });
 
+test("record names the arrow a handler keeps behind a condition", () => {
+  assert.deepStrictEqual(values("<Row onClick={onPick && (() => onPick(id))} />", "Row.tsx"), ["handler onClick onPick"]);
+  assert.deepStrictEqual(values("<Row onChange={onChange && ((e) => onChange(e.target.value))} />", "Row.tsx"), ["handler onChange onChange"]);
+  assert.deepStrictEqual(values("<Row onClick={isBusy || !isOpen ? () => {} : () => { close(); }} />", "Row.tsx"), ["handler onClick close"]);
+  assert.deepStrictEqual(values("<Row onClick={isBusy ? () => {} : undefined} />", "Row.tsx"), []);
+  assert.deepStrictEqual(values("<Row onClick={isReady && send} />", "Row.tsx"), ["handler onClick send"]);
+});
+
 test("record names the first case of a handler that switches", () => {
   const tsx = `<div onKeyDown={(event) => {
   switch (event.nativeEvent.key) {

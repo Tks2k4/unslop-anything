@@ -154,6 +154,11 @@ function callee(expression) {
   // canEdit && save() names save, as the body of an if does
   const guard = GUARD.exec(body.slice(0, 500))?.[0] ?? "";
   const guarded = withoutParens(body.slice(guard.length)).replace(/^(?:(?:await|return|void)\s+)+/, "");
+  const arrow = guard && /^\(\s*(?=(?:async\s+)?(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*=>)/.exec(guarded);
+  if(arrow) {
+    return callee(guarded.slice(arrow[0].length));
+  }
+
   // save() && ready does its work first
   if(!guard.includes("(") || /^[\w$.?]+\s*\(/.test(guarded)) {
     body = guarded;
@@ -601,7 +606,7 @@ function jsMarkup(code, allowJsx) {
 
 // `disabled ? undefined : save` wires save, so the flag and an empty first branch are read past.
 // An arrow or an assignment before the `?` means the ternary belongs to the handler's own work.
-const FLAG = /^(?:[^;{}?,()[\]=!<>]|\([^()]*\)|\[[^[\]]*\]|(?:={2,3}|[!<>]={1,2})(?!=)|[!<>](?!=)|\?[.?])+\?(?![.?:])\s*(?:(?:undefined|null)\s*:\s*)?/;
+const FLAG = /^(?:[^;{}?,()[\]=!<>]|\([^()]*\)|\[[^[\]]*\]|(?:={2,3}|[!<>]={1,2})(?!=)|[!<>](?!=)|\?[.?])+\?(?![.?:])\s*(?:(?:undefined|null|\(\s*\)\s*=>\s*\{\s*\})\s*:\s*)?/;
 
 // open ? close() : show() names close. A line end inside the condition starts another statement.
 function pastCondition(body) {
