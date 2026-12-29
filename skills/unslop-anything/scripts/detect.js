@@ -14607,7 +14607,7 @@ const rules = [
     find({ code: raw, file }) {
       const code = lowerHtmlNames(raw, file);
       const hits = [];
-      const badgeName = /^(?:[\w.]*(?:Badge|Chip|Pill)|Tag|[\w.]*\.Tag|ion-badge|ion-chip|v-chip|v-badge|el-tag|el-badge|mat-chip|sl-badge|sl-tag|n-tag|a-tag|b-badge|q-badge|q-chip)$/;
+      const badgeName = /^(?:[\w.]*(?:Badge|Chip|Pill)|(?:El|N|A|B|Van)?Tag|[\w.]*\.Tag|Tag\.?Label|A?Badge\.?Ribbon|(?:ion|v|el|mat|sl|wa|n|a|b|q|p|nz|van|cds|hlm|x)-(?:badge|chip|tag)|a-badge-ribbon|nz-ribbon|flux:badge)$/;
       // "Most popular" is the pricing card's version of Popular (issue #1351)
       const word = String.raw`(?:New|NEW|Beta|BETA|Hot|HOT|AI|Popular|POPULAR|[Mm]ost\s+[Pp]opular|MOST\s+POPULAR|Trending|TRENDING)!?`;
       const tapped = (name, tag) =>
@@ -14683,7 +14683,7 @@ const rules = [
             classText = readLiterals(ownTag.slice(from, closeOf(ownTag, from))).join(" ");
           }
         }
-        const isBadge = badgeName.test(name) || (/^(?:span|div|small|sup|p|mark)$/.test(name) && pillClass.test(classText));
+        const isBadge = badgeName.test(name) || (/^(?:span|div|small|sup|p|mark)$/.test(name) && (pillClass.test(classText) || /\s(?:hlm|tui)(?:Badge|Chip)(?=[\s=/>])/.test(ownTag)));
         if (!isBadge || renderedConditionally(code, open, ownTag) || turnedOffByState(code, open, ownTag) || tapped(name, ownTag)) continue;
         hits.push(open);
       }
@@ -14691,7 +14691,7 @@ const rules = [
       // <Badge badgeContent="New"> wraps an icon, so the text-between-tags match above misses
       // both (issue #1322).
       const propBudget = { spent: 0 };
-      const propBadge = new RegExp(String.raw`\s(?:label|badgeContent|text|content|value)\s*=\s*(?:"|'|\{\s*["'\`])\s*${word}\s*(?:"|'|["'\`]\s*\})`);
+      const propBadge = new RegExp(String.raw`\s(?:label|badgeContent|text|nzText|content|value)\s*=\s*(?:"|'|\{\s*["'\`])\s*${word}\s*(?:"|'|["'\`]\s*\})`);
       for (const m of matches(/<([A-Za-z][\w.:-]*)(?=[\s/>])/, code)) {
         if (!badgeName.test(m[1])) continue;
         if (propBudget.spent > SCAN_BUDGET) break;

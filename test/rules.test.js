@@ -1317,6 +1317,36 @@ test("static-badge flags a New, Beta or Hot badge that renders whatever the stat
   ]) assert.ok(!flags("static-badge", src, file), src);
 });
 
+test("static-badge knows the badge, tag and ribbon of the other component libraries", () => {
+  for (const [src, file] of [
+    ['<p-tag value="New" />', "nav.component.html"],
+    ['<p-badge value="New" />', "nav.component.html"],
+    ["<nz-tag>Beta</nz-tag>", "nav.component.html"],
+    ['<nz-ribbon nzText="Popular"><nz-card /></nz-ribbon>', "plan.component.html"],
+    ["<span hlmBadge>New</span>", "nav.component.html"],
+    ["<span tuiBadge>New</span>", "nav.component.html"],
+    ["<ElTag>New</ElTag>", "Nav.vue"],
+    ['<van-tag type="primary">Hot</van-tag>', "Nav.vue"],
+    ['<n-badge value="New" />', "Nav.vue"],
+    ['<a-badge-ribbon text="Popular"><a-card /></a-badge-ribbon>', "Plan.vue"],
+    ["<wa-badge>New</wa-badge>", "index.html"],
+    ["<wa-tag>Beta</wa-tag>", "index.html"],
+    ["<cds-tag>Beta</cds-tag>", "index.html"],
+    ["<flux:badge>New</flux:badge>", "nav.blade.php"],
+    ['<Badge.Ribbon text="Most popular"><Card /></Badge.Ribbon>', "Plan.tsx"],
+    ["<Tag.Root><Tag.Label>New</Tag.Label></Tag.Root>", "Nav.tsx"],
+  ]) assert.ok(flags("static-badge", src, file), src);
+
+  for (const [src, file] of [
+    ['<p-tag [value]="status" />', "order.component.html"],
+    ['<p-tag value="Paid" severity="success" />', "order.component.html"],
+    ['<p-tag *ngIf="feature.isNew" value="New" />', "nav.component.html"],
+    ['<Badge.Ribbon text={plan.label}><Card /></Badge.Ribbon>', "Plan.tsx"],
+    ["<MetaTag>New</MetaTag>", "Head.tsx"],
+    ['<md-filter-chip label="New"></md-filter-chip>', "filters.html"],
+  ]) assert.ok(!flags("static-badge", src, file), src);
+});
+
 test("static-badge leaves a chip alone that people tap, such as a filter or a topic link", () => {
   for (const [src, file] of [
     ['<Chip label="New" onClick={() => setFilter("new")} />', "Filters.tsx"],
