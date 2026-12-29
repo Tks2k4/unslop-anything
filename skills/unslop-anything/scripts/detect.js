@@ -3703,6 +3703,16 @@ function slidingThumb(code, index) {
 // or <TableHeader> tag before it is an opening one. A generic cell component (TableCell) is a
 // column header only in this context (#500). The tags are listed once, then looked up by binary
 // search, so a file full of cells stays linear.
+const UNLABELED_TAG = /(?:^|[.-])(?:button|btn|input|textarea|select|kbd|code|samp|abbr)$|(?:Button|Btn|Input|Textarea|Select|Kbd)$/;
+const UNLABELED_NAME = /(?:button|btn|input|kbd)\w*\s*(?::\s*|=\s*(?:\w+\s*\(\s*\[?\s*)?)$/i;
+const UNLABELED_SUBJECT = /^(?:button|input|textarea|select|kbd|code|samp|abbr)(?![\w-])|[.#][\w-]*(?:(?:[Bb]tn|[Bb]utton|[Kk]bd)(?![a-z])|(?:[Ll]ogo|[Bb]rand|[Ww]ordmark)(?![\w-]))/;
+
+function unlabeledSubject(prelude) {
+  const selectors = prelude.slice(Math.max(prelude.lastIndexOf("{"), prelude.lastIndexOf(";")) + 1);
+
+  return selectors.length < 1000 && splitCssValue(selectors, ",").every((selector) => UNLABELED_SUBJECT.test(selector.replace(/\([^()]*\)/g, "").trim().split(/[\s>+~]+/).pop()));
+}
+
 const TABLE_HEADER_CELL = /^(?:th|thead|Th|Thead|TableHead|TableHeader|TableColumn|TableColumnHeader|TableHead(?:er)?Cell|Table\.(?:Th|Thead|Head|Header|HeadCell|HeaderCell|ColumnHeader|ColumnHeaderCell))$/;
 
 function tableHeaderLookup(code, headerTag = "TableHeader") {
@@ -8976,6 +8986,7 @@ const rules = [
       const headsColumn = (owner, name, index) => TABLE_HEADER_CELL.test(name)
         || /\srole\s*=\s*["']columnheader["']/.test(owner)
         || (/^(?:tr|TableRow|TableCell|Tr|Table\.(?:Tr|Row))$/.test(name) && insideTableHeader(index));
+      const unlabeled = (name, classes) => UNLABELED_TAG.test(name) || /(?<![\w-])(?:btn|button)(?![a-z])/.test(classes);
       let insideMuiTableHead = null;
       // `uppercase` and the tracking can sit in two strings of one cn() / clsx() call; the call
       // reports once, at its first uppercase string (issue #1143).
@@ -9018,6 +9029,10 @@ const rules = [
             continue;
           }
 
+          if(name ? unlabeled(name, m[0]) : UNLABELED_NAME.test(code.slice(Math.max(0, m.index - 80), m.index))) {
+            continue;
+          }
+
           hits.push(m.index);
         }
       }
@@ -9031,7 +9046,7 @@ const rules = [
           if (call && splitCalls.has(call[0])) continue;
           const owner = ownerTag(code, m.index);
           const name = owner ? /^<([A-Za-z][\w:.-]*)/.exec(owner)?.[1] : null;
-          if (!name || /\/>$/.test(owner) || headsColumn(owner, name, m.index)) continue;
+          if (!name || /\/>$/.test(owner) || headsColumn(owner, name, m.index) || unlabeled(name, m[0])) continue;
           const open = code.lastIndexOf(`<${name}`, m.index);
           if (open === -1 || code[open + owner.length - 1] !== ">") continue;
           const text = /^[^<{}]*/.exec(code.slice(open + owner.length))[0].trim();
@@ -9053,6 +9068,11 @@ const rules = [
       if (stack === "js" || stack === "web") {
         for (const m of matches(/(?<![\w$-])(["']?)textTransform\1\s*:\s*["'`]uppercase["'`]/, code)) {
           // the style object it sits in is read too, so a letterSpacing several keys away still counts
+          const head = code.slice(Math.max(0, m.index - 400), m.index);
+          if(UNLABELED_NAME.test(head.slice(0, Math.max(0, head.lastIndexOf("{"))).slice(-40))) {
+            continue;
+          }
+
           const around = code.slice(Math.max(0, m.index - 160), m.index + 160) + "\n" + centeringScope(code, m.index, /[{}]/);
           // React Native uses a bare number with its own threshold, while web
           // style objects quote CSS lengths and use the CSS threshold (#711).
@@ -9087,7 +9107,7 @@ const rules = [
         // a following template from lending its value to this one.
         for (const m of matches(/(?<![\w-])text-transform:\s*uppercase/, code)) {
           const sel = code.slice(Math.max(code.lastIndexOf("}", m.index), code.lastIndexOf("`", m.index)) + 1, code.lastIndexOf("{", m.index));
-          if (/(?:^|[\s>+~,(])th(?:ead)?(?![\w-])|styled\.th(?:ead)?\b/.test(sel + code.slice(Math.max(0, code.lastIndexOf("`", m.index) - 20), code.lastIndexOf("`", m.index)))) continue;
+          if (/(?:^|[\s>+~,(])th(?:ead)?(?![\w-])|styled\.(?:th(?:ead)?|button|input|textarea|kbd)\b/.test(sel + code.slice(Math.max(0, code.lastIndexOf("`", m.index) - 20), code.lastIndexOf("`", m.index)))) continue;
           if (trackedSpacing.test(declBlock(m.index))) hits.push(m.index);
         }
         // MUI's Typography variant="overline" is the built-in tracked-caps eyebrow (#789). The
@@ -9185,6 +9205,10 @@ const rules = [
           const isHeaderMember = (member) => hasTheadType(member) || lastSegmentIsTh(member);
           const members = splitCssValue(selector, ",").filter(Boolean);
           if (members.length > 0 && members.every(isHeaderMember)) continue;
+          if(unlabeledSubject(selector)) {
+            continue;
+          }
+
           if (trackedSpacing.test(block)) hits.push(m.index);
         }
       }
@@ -9342,7 +9366,7 @@ const rules = [
       for (const m of applyDirectives(code, stack)) {
         if (!/(?<![\w-])(?:tw-)?uppercase(?![\w%-])/.test(m[0]) || !/(?<![\w-])(?:tw-)?tracking-(?:(?:wide|wider|widest)(?![\w%-])|\[(?:\d|\.\d))/.test(m[0])) continue;
         const sel = code.slice(code.lastIndexOf("}", m.index) + 1, code.lastIndexOf("{", m.index));
-        if (/(?:^|[\s>+~,(])th(?:ead)?(?![\w-])/.test(sel)) continue;
+        if (/(?:^|[\s>+~,(])th(?:ead)?(?![\w-])/.test(sel) || unlabeledSubject(sel)) continue;
         hits.push(m.index);
       }
       return hits;

@@ -25,6 +25,35 @@ test("tracked-caps-label flags text typed in capitals with tracking, not sentenc
   assert.deepStrictEqual(linesFor("tracked-caps-label", '<Text data-textTransform="uppercase" data-letterSpacing="0.1em">x</Text>\n', "a.tsx"), []);
 });
 
+test("tracked-caps-label leaves a button, a field, a key and a wordmark alone, as none is a section label", () => {
+  for(const [src, file] of [
+    ['<button className="text-sm uppercase tracking-wide">Buy now</button>\n', "Buy.tsx"],
+    ['<Button className="uppercase tracking-wide">Buy now</Button>\n', "Buy.tsx"],
+    ['<input className="uppercase tracking-widest" maxLength={6} />\n', "RoomCode.tsx"],
+    ['<Input className={cn("uppercase tracking-widest", className)} />\n', "RoomCode.tsx"],
+    ['<kbd class="text-xs uppercase tracking-wide">esc</kbd>\n', "search.html"],
+    ['const buttonVariants = cva(\n  "inline-flex h-9 uppercase tracking-wide",\n);\n', "button.tsx"],
+    ["const styles = StyleSheet.create({\n  buttonText: { fontSize: 14, textTransform: 'uppercase', letterSpacing: 1 },\n});\n", "Buy.tsx"],
+    ["const Buy = styled.button`\n  text-transform: uppercase;\n  letter-spacing: 0.05em;\n`;\n", "Buy.tsx"],
+    [".btn { text-transform: uppercase; letter-spacing: 0.05em; }\n", "theme.css"],
+    [".navbar-brand { font-size: 14px; text-transform: uppercase; letter-spacing: 0.0625em; }\n", "theme.css"],
+    [".form input[type=text], kbd { text-transform: uppercase; letter-spacing: 0.1em; }\n", "theme.css"],
+    [".btn-buy { @apply uppercase tracking-wide; }\n", "theme.css"],
+  ]) {
+    assert.deepStrictEqual(linesFor("tracked-caps-label", src, file), [], src);
+  }
+
+  for(const [src, file] of [
+    ['<p className="text-sm uppercase tracking-wide">Buy now</p>\n', "Buy.tsx"],
+    ['<button type="button"><span className="text-xs uppercase tracking-wide">Overview</span></button>\n', "Buy.tsx"],
+    ["const styles = StyleSheet.create({ overview: { textTransform: 'uppercase', letterSpacing: 1 } });\n", "Buy.tsx"],
+    [".btn-group .label { text-transform: uppercase; letter-spacing: 0.05em; }\n", "theme.css"],
+    [".btn, .eyebrow { text-transform: uppercase; letter-spacing: 0.05em; }\n", "theme.css"],
+  ]) {
+    assert.deepStrictEqual(linesFor("tracked-caps-label", src, file), [1], src);
+  }
+});
+
 test("hover-no-focus flags a control styled on hover in a file with no focus style", () => {
   assert.deepStrictEqual(linesFor("hover-no-focus", ".btn:hover { background: #222; }\n", "a.css"), [1]);
   assert.deepStrictEqual(linesFor("hover-no-focus", "<style>\n.x { color: red }\na:hover { color: #222 }\n</style>\n", "a.vue"), [3]);
