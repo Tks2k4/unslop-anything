@@ -7329,7 +7329,12 @@ const rules = [
       // A color's .gradient property fills text too: .foregroundStyle(.blue.gradient) (#788).
       const re = /<MaskedView|\bShaderMask\s*\(|\.foregroundStyle\(\s*(?:LinearGradient|\.linearGradient)|\.foregroundStyle\([^)]*Gradient|\.foregroundStyle\((?:[^()]|\([^()]*\))*?\.gradient\b|background-clip:\s*text|-webkit-background-clip:\s*text|(?<![\w$-])["']?(?:WebkitBackgroundClip|backgroundClip|-webkit-background-clip)["']?\s*:\s*["'`]text["'`]|(?<![\w-])(?:tw-)?bg-clip-text(?![\w%-])|\bforeground\s*:\s*\(?\s*Paint\(\s*\)(?:\s*\.\.(?!shader\b)\w+\s*=(?:[ \t]*\r?\n\s*(?=\S))?(?:[^;\n(),.\s]|[ \t]+(?!\s|\.\.)|\.(?!\.))*?(?:\((?:[^()]|\([^()]*\))*\)(?:[^;\n(),.\s]|[ \t]+(?!\s|\.\.)|\.(?!\.))*?)*?)*?\s*\.\.shader\s*=\s*\(?\s*(?:const\s+)?(?:\w+\.)?(?:(?:Linear|Radial|Sweep)Gradient\b|Gradient\.(?:linear|radial|sweep)\b)/;
       const clips = [];
+      let swiftCode = null;
       for (const m of matches(re, code)) {
+        if (stack === "swift" && m[0].startsWith(".foregroundStyle")) {
+          swiftCode ??= blankLiterals(code, stack);
+          if (/^(?:Image|Circle|Ellipse|Capsule|(?:Uneven)?(?:Rounded)?Rectangle|ContainerRelativeShape|Path|\w*(?:[mM]arks?|Plot))\b/.test(chainBefore(swiftCode.slice(Math.max(0, m.index - 2000), m.index), Math.min(m.index, 2000)))) continue;
+        }
         // background-clip: text inside an @supports condition is a feature test, not a declaration:
         // the gradient inside the block reports on its own line (issue #1136), as glass-everywhere does.
         if (/background-clip/.test(m[0]) && insideSupportsCondition(code, m.index)) continue;

@@ -3644,6 +3644,27 @@ test("gradient-text flags a color's .gradient in foregroundStyle (issue #788)", 
   assert.deepStrictEqual(rules("Circle()\n  .fill(.blue.gradient)\n  .background(.blue.gradient)\n"), []);
 });
 
+test("gradient-text leaves a gradient on a SwiftUI symbol, shape or chart mark alone", () => {
+  const lines = (src) => scanSource(src, "Weather.swift", { kind: "mobile" }).filter((f) => f.rule === "gradient-text").map((f) => f.line);
+  const fill = "LinearGradient(colors: [.teal, .yellow], startPoint: .bottom, endPoint: .top)";
+  for (const view of [
+    'Image(systemName: "drop.fill")',
+    'Image(systemName: "sun.max")\n  .resizable()\n  .frame(width: 24, height: 24)',
+    "Image.sunrise",
+    "Circle()",
+    "RoundedRectangle(cornerRadius: 12)",
+    'BarMark(x: .value("Day", day.name), y: .value("Rain", day.rain))\n  .cornerRadius(4)',
+    "areaMarks(for: week)",
+  ]) {
+    assert.deepStrictEqual(lines(`${view}\n  .foregroundStyle(${fill})\n`), [], view);
+    assert.deepStrictEqual(lines(`${view}\n  .foregroundStyle(.teal.gradient)\n`), [], view);
+  }
+  for (const view of ['Text("Rain (mm)")', "Text(day.name).font(.title)", 'Label("Rain", systemImage: "drop")', 'HStack { Image(systemName: "drop"); Text("Rain") }', "RainTitle()"]) {
+    assert.deepStrictEqual(lines(`${view}.foregroundStyle(${fill})\n`), [1], view);
+  }
+  assert.deepStrictEqual(lines(`Image(systemName: "drop")\nText("Rain").foregroundStyle(${fill})\n`), [2]);
+});
+
 test("gradient-text ends bg-clip-text at a token boundary", () => {
   const lines = (src) => scanSource(src, "A.tsx", { kind: "web" }).filter((f) => f.rule === "gradient-text").map((f) => f.line);
   // bg-clip-text-x is a different class, not the clip-to-text utility.
