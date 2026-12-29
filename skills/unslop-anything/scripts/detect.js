@@ -12776,7 +12776,9 @@ const rules = [
       if (!sheets.length || sheets.some((s) => styledFocus.test(s.text) || [...matches(focusMixin, s.text)].some(mixesInFocus))) return [];
       if (focusUtility.test(code) || [...applyDirectives(code, stack)].some((m) => /(?<![\w-])focus(?:-visible|-within)?:/.test(m[0]))) return [];
       // "tab" counts only as its own word, so table and stable stay quiet; camelCase is split below (issue #1029).
-      const control = /(?:^|[\s>+~,(])(?:a|button|input|select|textarea|summary)(?![\w-])|\[role\s*=\s*["']?(?:button|link|tab|menuitem)|\.[\w-]*(?:btn|button|link|nav|menu|cta)[\w-]*/i;
+      const control = /(?:^|[\s>+~,(])(?:a|button|input|select|textarea|summary)(?![\w-])|\[role\s*=\s*["']?(?:button|link|tab|menuitem)/i;
+      // A rectangle, an octagon and a navy box hold these letters too, and an item "with-link" is no link itself.
+      const controlClass = /\.[\w-]*(?<!(?<![a-z])(?:with|has)-)(?:btn|button|(?<!(?<![a-z])b)link|nav(?!ail|al(?![a-z])|y)|menu|(?<![a-z])cta|cta(?![a-z]))/i;
       const tabClass = /\.[\w-]*(?<![a-z])(?:tabs?|tablist|tabbar)(?![a-z])/i;
       const words = (s) => s.replace(/([a-z])([A-Z])/g, "$1-$2").replace(/([A-Z])(?=[A-Z](?!s(?![a-z]))[a-z])/g, "$1-");
       const visibleStyles = (css) => new Map([...css.matchAll(/(?:^|[;\s])(color|background(?:-color|-image)?|opacity|border(?:-[a-z-]+)?|text-decoration(?:-[a-z-]+)?|box-shadow|outline(?:-[a-z-]+)?|fill|stroke|filter)\s*:([^;]*)/g)]
@@ -12784,19 +12786,24 @@ const rules = [
         .filter(([name, value]) => !/^outline/.test(name) || !/^(?:none|0(?:px)?)$/.test(value)));
       const plain = (s) => s.trim().replace(/\s+/g, " ");
       // The control at rest: the same selector without :hover in the same list, in a rule of its own, or in the parent of `&:hover`.
-      const changesNothing = (sheet, rule, selector, look) => {
+      const changesNothing = (sheet, rules, rule, selector, look) => {
         const parts = new Set(splitCssValue(selector, ",").map(plain));
         const hovered = [...parts].filter((s) => /:hover(?![\w-])/.test(s)).map((s) => s.replace(/:hover(?![\w-])/g, ""));
         if(hovered.every((s) => parts.has(s))) {
           return true;
         }
 
+        const same = (styles) => !!styles && [...look].every(([name, value]) => styles.get(name) === value);
+        if(rule.parents.length) {
+          const from = sheet.text.indexOf("{", rule.parentAt.at(-1) + rule.parents.at(-1).length) + 1;
+          return rule.prelude === "&:hover" && rule.at - from < 2000 && same(visibleStyles(topLevelOnly(sheet.text.slice(from, rule.at))));
+        }
+
         if(!sheet.resting) {
           sheet.resting = new Map();
-          for(const r of styleRules(sheet.text, true)) {
-            const own = visibleStyles(r.ranges.map(([from, to]) => sheet.text.slice(from, to)).join(" "));
-            sheet.resting.set(r.at, own);
-            for(const s of r.parents.length || r.conditions.length ? [] : splitCssValue(r.prelude, ",").map(plain)) {
+          for(const r of rules.filter((r) => !r.parents.length && !r.conditions.length)) {
+            const own = visibleStyles(sheet.text.slice(r.start, r.end));
+            for(const s of own.size ? splitCssValue(r.prelude, ",").map(plain) : []) {
               const styles = sheet.resting.get(s) ?? new Map();
               own.forEach((value, name) => styles.set(name, value));
               sheet.resting.set(s, styles);
@@ -12804,14 +12811,11 @@ const rules = [
           }
         }
 
-        const resting = rule.parents.length && rule.prelude === "&:hover" ? [rule.parentAt.at(-1)] : hovered;
-        return resting.every((s) => {
-          const styles = sheet.resting.get(s);
-          return styles && [...look].every(([name, value]) => styles.get(name) === value);
-        });
+        return hovered.every((s) => same(sheet.resting.get(s)));
       };
       for (const sheet of sheets) {
-        for (const rule of styleRules(sheet.text)) {
+        const rules = styleRules(sheet.text);
+        for (const rule of rules) {
           // Skip the expansion when no selector in the nesting chain
           // mentions :hover: expansion only substitutes and concatenates
           // those preludes, so the resolved selector cannot contain it
@@ -12826,10 +12830,10 @@ const rules = [
             continue;
           }
 
-          if (!/:hover(?![\w-])/.test(selector) || !(control.test(selector) || tabClass.test(words(selector)))) continue;
+          if (!/:hover(?![\w-])/.test(selector) || !(control.test(selector) || controlClass.test(words(selector)) || tabClass.test(words(selector)))) continue;
           // opacity and background-image are common control hovers too (issue #1201).
           const look = visibleStyles(sheet.text.slice(rule.start, rule.end));
-          if (!look.size || changesNothing(sheet, rule, selector, look)) continue;
+          if (!look.size || changesNothing(sheet, rules, rule, selector, look)) continue;
           // The :hover may live in an enclosing rule rather than the
           // leaf, so report the innermost prelude that mentions it
           // (issue #1180): the leaf's own line when it carries the
