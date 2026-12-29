@@ -494,6 +494,7 @@ const hostile = [
   ["emoji-icon", "js", repeat("icon={", 300000)],
   ["heavy-weight", "js", repeat("fontWeight: 95", 300000)],
   ["hover-scale", "js", repeat("hover:scale-[1", 300000)],
+  ["hover-scale", "js", repeat('<motion.div whileHover="a" variants={', 300000)],
   ["fixed-text-size", "js", repeat("text-size-adjust: ", 300000)],
   ["fixed-text-size", "js", repeat('{ color: "red", fontSize: "12px" },\n', 1500000)],
   ["vague-button", "js", repeat(">{\"Submit", 300000)],

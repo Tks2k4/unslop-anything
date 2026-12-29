@@ -4798,6 +4798,41 @@ function objectKeys(code, open) {
   return keys;
 }
 
+function objectReader(code) {
+  const declared = new Map([...matches(/(?<![\w$.])(?:const|let|var)\s+([\w$]+)\s*(?::[^=;{}\n]{1,100})?=\s*(?:\([^()\n]{0,120}\)\s*=>\s*\(\s*)?\{/, code)].map((m) => [m[1], m.index + m[0].length - 1]));
+
+  return (text = "") => {
+    const name = /^\s*(?:\.\.\.)?([\w$]+)\s*(?:\([^()]*\))?\s*$/.exec(text)?.[1];
+    const at = declared.get(name);
+    if(at === undefined) {
+      return text.trim();
+    }
+
+    const window = code.slice(at, at + 3000);
+    return window.slice(0, closeOf(window, 0));
+  };
+}
+
+function growsOrLifts(object) {
+  if(!object.startsWith("{") || closeIndex(object, 0) !== object.length) {
+    return false;
+  }
+
+  // Later properties override earlier ones, even when the last value
+  // is neutral or cannot be resolved statically.
+  const properties = new Map();
+  for (const item of expressionItems(object, 1, object.length - 1)) {
+    const prop = /^\s*(?:(["'])(scale[XY]?|y|translateY)\1|(scale[XY]?|y|translateY))\s*:\s*(.*?)\s*$/s.exec(item);
+    if (prop) properties.set(prop[2] ?? prop[3], prop[4]);
+  }
+
+  return [...properties].some(([key, value]) => (value.includes("?") ? value.split(/[?:]/).slice(1) : [value]).some((part) => {
+    const scale = /^\s*(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$/.test(part) && Number(part) >= 1.02;
+    const lift = /^\s*(?:-\s*((?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)|(["'`])\s*-\s*(?!(?:50|100)%)((?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)(?:[a-zA-Z%]+)?\s*\2)\s*$/.exec(part);
+    return key.startsWith("scale") ? scale : lift && Number(lift[1] ?? lift[3]) > 0;
+  }));
+}
+
 function countsUpByHand(code, at, open) {
   const call = code.slice(open, open + 200);
   const arg = call.slice(1, closeOf(call, 0) - 1).replace(/\([^()]*\)/g, "_").replace(/\([^()]*\)/g, "_").trim();
@@ -10785,6 +10820,35 @@ const rules = [
         }
       }
 
+      if(stack !== "css" && code.includes("whileHover")) {
+        const objectOf = objectReader(code);
+        const known = new Set(hits);
+        for(const m of matches(/(?<![\w$.:-])whileHover\s*=\s*(["'{])/, code)) {
+          if(known.has(m.index)) {
+            continue;
+          }
+
+          const window = code.slice(m.index + m[0].length - 1, m.index + 1500);
+          const value = m[1] === "{" ? window.slice(1, closeOf(window, 0) - 1).trim() : window.slice(0, window.indexOf(m[1], 1) + 1);
+          const label = /^(["'`])([\w$-]+)\1$/.exec(value)?.[2];
+          if(label) {
+            const tag = ownerTag(code, m.index, true) ?? "";
+            const variants = /(?<![\w$:-])variants\s*=\s*\{/.exec(tag);
+            const open = variants && variants.index + variants[0].length - 1;
+            if(variants && growsOrLifts(objectEntry(objectOf(tag.slice(open + 1, closeOf(tag, open) - 1)), label))) {
+              hits.push(m.index);
+            }
+
+            continue;
+          }
+
+          const branches = value.startsWith("{") ? [] : [...matches(/(?<=[?:&|]\s*)\{/, value)].map((b) => value.slice(b.index, closeOf(value, b.index)));
+          if([objectOf(value), ...branches].some(growsOrLifts)) {
+            hits.push(m.index);
+          }
+        }
+      }
+
       if (stack !== "web" || !(code.includes("v-motion") || /<m(?:otion)?\.[\w-]/.test(code))) return hits.sort((a, b) => a - b);
       const budget = { spent: 0 };
       let previousEnd = -1;
@@ -10810,22 +10874,7 @@ const rules = [
         }
         if (!motion || !hovered) continue;
         const object = (hovered[2] ?? hovered[3]).trim();
-        if (!object.startsWith("{") || closeIndex(object, 0) !== object.length) continue;
-        // Later properties override earlier ones, even when the last value
-        // is neutral or cannot be resolved statically.
-        const properties = new Map();
-        for (const item of expressionItems(object, 1, object.length - 1)) {
-          const prop = /^\s*(?:(["'])(scale|y|translateY)\1|(scale|y|translateY))\s*:\s*(.*?)\s*$/s.exec(item);
-          if (prop) properties.set(prop[2] ?? prop[3], prop[4]);
-        }
-        for (const [key, value] of properties) {
-          const scale = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(value) && Number(value) >= 1.02;
-          const lift = /^(?:-\s*((?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)|(["'`])\s*-\s*(?!(?:50|100)%)((?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)(?:[a-zA-Z%]+)?\s*\2)$/.exec(value);
-          if ((key === "scale" && scale) || (key !== "scale" && lift && Number(lift[1] ?? lift[3]) > 0)) {
-            hits.push(m.index + hovered.index);
-            break;
-          }
-        }
+        if (growsOrLifts(object)) hits.push(m.index + hovered.index);
       }
       return hits.sort((a, b) => a - b);
     },
@@ -11181,17 +11230,7 @@ const rules = [
         motionBudget.spent += end - m.index;
         if (entranceObject(code.slice(from[0], from[1]))) add(m.index);
       }
-      const declared = new Map([...matches(/(?<![\w$.])(?:const|let|var)\s+([\w$]+)\s*(?::[^=;{}\n]{1,100})?=\s*(?:\([^()\n]{0,120}\)\s*=>\s*\(\s*)?\{/, code)].map((m) => [m[1], m.index + m[0].length - 1]));
-      const objectOf = (text = "") => {
-        const name = /^\s*(?:\.\.\.)?([\w$]+)\s*(?:\([^()]*\))?\s*$/.exec(text)?.[1];
-        const at = declared.get(name);
-        if(at === undefined) {
-          return text.trim();
-        }
-
-        const window = code.slice(at, at + 3000);
-        return window.slice(0, closeOf(window, 0));
-      };
+      const objectOf = objectReader(code);
       const labels = new Set();
       const inheriting = [];
       for (const m of matches(/<(?:motion|m)\.\w+\b/, code)) {

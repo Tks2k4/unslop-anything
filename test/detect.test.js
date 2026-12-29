@@ -9009,6 +9009,25 @@ test("hover-scale flags Motion whileHover translateY and quoted negative lengths
   }
 });
 
+test("hover-scale reads a whileHover given as a variant, a condition, a constant or after a nested transition", () => {
+  const lines = (src) => scanSource(src, "Card.tsx", { kind: "web" }).filter((f) => f.rule === "hover-scale").map((f) => f.line);
+  assert.deepStrictEqual(lines('const card = { rest: { scale: 1 }, hover: { scale: 1.05 } };\n<motion.div variants={card} initial="rest" whileHover="hover">Plan</motion.div>\n'), [2]);
+  assert.deepStrictEqual(lines("<motion.div variants={{ lift: { y: -6 } }} whileHover={'lift'}>Plan</motion.div>\n"), [1]);
+  assert.deepStrictEqual(lines("<motion.div whileHover={calm ? undefined : { y: -4 }}>Plan</motion.div>\n"), [1]);
+  assert.deepStrictEqual(lines("<motion.div whileHover={ready && { scale: 1.03 }}>Plan</motion.div>\n"), [1]);
+  assert.deepStrictEqual(lines('const lift = { y: "-0.5rem", transition: { duration: 0.2 } };\n<motion.div whileHover={lift}>Plan</motion.div>\n'), [2]);
+  assert.deepStrictEqual(lines("<motion.div whileHover={{ transition: { duration: 0.2 }, scale: 1.05 }}>Plan</motion.div>\n"), [1]);
+  assert.deepStrictEqual(lines("<motion.div whileHover={{ scale: disabled ? 1 : 1.05 }}>Plan</motion.div>\n"), [1]);
+  assert.deepStrictEqual(lines("<motion.div whileHover={{ scale: 1.05 }}>Plan</motion.div>\n"), [1]);
+
+  assert.deepStrictEqual(lines('const row = { hover: { x: 4, opacity: 0.9 } };\n<motion.div variants={row} whileHover="hover">Plan</motion.div>\n'), []);
+  assert.deepStrictEqual(lines('<motion.a whileHover="hover">Plan <motion.svg variants={{ hover: { scale: 1.2 } }} /></motion.a>\n'), []);
+  assert.deepStrictEqual(lines('const card = { press: { scale: 1.05 } };\n<motion.div variants={card} whileTap="press" whileHover="hover">Plan</motion.div>\n'), []);
+  assert.deepStrictEqual(lines('import { card } from "./motion";\n<motion.div variants={card} whileHover="hover">Plan</motion.div>\n'), []);
+  assert.deepStrictEqual(lines("<motion.div whileHover={calm ? undefined : { opacity: 0.8 }}>Plan</motion.div>\n"), []);
+  assert.deepStrictEqual(lines("<motion.div whileHover={{ scale: open ? 1 : 0.98 }}>Plan</motion.div>\n"), []);
+});
+
 test("hover-scale reads Motion for Vue's bound :whileHover (issue #1145)", () => {
   const lines = (src, file = "PlanCard.vue") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "hover-scale").map((f) => f.line);
   const card = (attr, tag = "motion.div") => `<template>\n  <${tag} ${attr} class="card">Pro plan</${tag}>\n</template>\n`;
