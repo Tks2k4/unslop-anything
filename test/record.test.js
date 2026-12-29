@@ -2345,6 +2345,34 @@ test("record reads native handlers, test tags and routes", () => {
   assert.ok(cpuMs(swiftStarted) < 2000, "hostile Swift closures and actions should not stall record");
 });
 
+test("record reads the gestures, drops, keys and files a SwiftUI view handles", () => {
+  assert.deepStrictEqual(values(`TextField("Tag", text: $draft)
+  .onSubmit(add)
+List { }.onSubmit(of: .search, model.find)
+Card()
+  .gesture(DragGesture().onEnded { value in finish(value) })
+  .simultaneousGesture(TapGesture().onEnded(like))
+  .onDrop(of: [.text], isTargeted: nil) { providers in model.drop(providers) }
+  .dropDestination(for: String.self) { titles, location in
+    process(titles)
+    return true
+  } isTargeted: { over = $0 }
+  .onKeyPress(.space) { player.toggle(); return .handled }
+  .fileImporter(isPresented: $picking, allowedContentTypes: [.pdf]) { result in load(result) }
+  .accessibilityAction(named: Text("Delete")) { delete(item) }
+  .onExitCommand(perform: close)`, "Card.swift"), [
+    "field draft", "handler accessibilityAction delete", "handler dropDestination process", "handler fileImporter load",
+    "handler onDrop model.drop", "handler onEnded finish", "handler onEnded like", "handler onExitCommand close",
+    "handler onKeyPress player.toggle", "handler onSubmit add", "handler onSubmit model.find",
+  ]);
+  assert.deepStrictEqual(values(`props.onSubmit(text)
+delegate.onMove(from, to)
+gesture.onEnded(value)
+func onSubmit(of kind: Kind) { }
+Card().onDrop(of: [.text], isTargeted: nil)
+Text("x") { }`, "Card.swift"), []);
+});
+
 test("record keeps a Swift action that opens with a capture list", () => {
   const action = (body) => values(`Button("Save") { ${body} }`, "Bar.swift");
 

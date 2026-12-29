@@ -1638,12 +1638,22 @@ function extract(text, file) {
       let ends;
       // #1777: a List's .onDelete and .onMove (swipe to delete, drag to reorder) take the action
       // as perform: name or a trailing closure, whose parameters (`offsets in`) are skipped
-      each(/\.\s*(onSubmit|refreshable|onDelete|onMove)\b\s*(?=[{(])/, (m) => {
+      let argsUnclosed = -1;
+      each(/\.\s*(onSubmit|refreshable|onDelete|onMove|onEnded|onChanged(?=\s*\()|onDrop|dropDestination|onKeyPress|onOpenURL|onContinueUserActivity|file(?:Im|Ex)porter|accessibility(?:Adjustable)?Action|on(?:[A-Z]\w*)?Command)\b\s*(?=[{(])/, (m) => {
         let at = m.index + m[0].length;
-        if (code[at] === "(" && (m[1] === "onDelete" || m[1] === "onMove")) {
-          const perform = /^\(\s*perform\s*:\s*/.exec(code.slice(at, at + 200));
-          if (!perform) return;
-          at += perform[0].length;
+        if (code[at] === "(") {
+          if (at < argsUnclosed) return;
+          const end = closeParen(code, at);
+          if (end === -1) {
+            argsUnclosed = at + 4000;
+            return;
+          }
+          const args = code.slice(at, end);
+          const isModifier = /[)}\]\n]\s*$/.test(code.slice(Math.max(0, m.index - 200), m.index));
+          const trailing = /^\s*(?=\{)/.exec(code.slice(end, end + 200));
+          const named = /[(,]\s*perform\s*:\s*/.exec(args) ?? (isModifier && /[(,]\s*(?=[a-z_][\w.]*\s*\)$)/.exec(args));
+          if (!trailing && !named) return;
+          at = trailing ? end + trailing[0].length : at + named.index + named[0].length;
         }
         if (code[at] !== "{") return handler(m[1], at, m.index);
         ends ??= braceEnds(code);
