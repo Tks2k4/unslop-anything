@@ -342,7 +342,7 @@ function chainedCalls(code, from) {
 
 // const onSubmit = async (values) => { ... } and useCallback((id) => { ... }, []) are named by their body
 function declaredBody(code, at) {
-  const open = /^\s*(?:(?:React\s*\.\s*)?use(?:NonReactive)?Callback\s*(?:<(?:[^<>()]|=>|\([^()]*\)|<[^<>()]*>){0,200}>\s*)?\(\s*(?:async\b\s*)?|async\b\s*)?(?:function\b\s*[\w$]*\s*)?(?=\(|[A-Za-z_$][\w$]*\s*=>)/.exec(code.slice(at, at + 400));
+  const open = /^\s*(?:(?:React\s*\.\s*)?use(?:NonReactive)?Callback\s*(?:<(?:[^<>()]|=>|\([^()]*\)|<[^<>()]*>){0,200}>\s*)?\(\s*(?:async\b\s*)?|\$\(\s*(?:async\b\s*)?|async\b\s*)?(?:function\b\s*[\w$]*\s*)?(?=\(|[A-Za-z_$][\w$]*\s*=>)/.exec(code.slice(at, at + 400));
   if(!open) {
     return null;
   }
@@ -359,7 +359,10 @@ function declaredBody(code, at) {
   const param = /^\(?\s*([A-Za-z_$][\w$]*)/.exec(code.slice(from, from + 200));
   const arrow = param ? `(${param[1]}) => ` : "";
   if(code[start] !== "{") {
-    return arrow + code.slice(start, start + 200);
+    const group = code[start] === "(" ? closeParen(code, start) : -1;
+    const isWhole = group !== -1 && /^\s*(?:[,);}]|$)/.test(code.slice(group, group + 200));
+
+    return arrow + code.slice(start, isWhole ? group : start + 200);
   }
 
   const body = valueAfter(code, start) ?? code.slice(start + 1, start + BRACE_LIMIT);
@@ -1452,9 +1455,29 @@ function extract(text, file) {
       return;
     }
 
+    const list = m[1].endsWith("$") && /^\{\s*\[\s*/.exec(code.slice(at, at + 200));
+    if(list) {
+      for(let next = at + list[0].length, item; (item = /^(?:(sync)?\$(?=\()|([A-Za-z_$][\w$.]*)(?=\s*[,\]]))/.exec(code.slice(next, next + 200))); ) {
+        const open = next + item[0].length;
+        if(isOpenAssignment(open)) {
+          break;
+        }
+
+        const name = item[1] ? null : item[2] ?? callee(declaredBody(code, next) ?? "");
+        if(name && !/^(?:undefined|null|false)$/.test(name)) {
+          add("handler", `${m[1]} ${name}`, m.index);
+        }
+
+        const end = item[2] ? open : closeParen(code, open);
+        next = end + /^\s*,?\s*/.exec(code.slice(end, end + 200))[0].length;
+      }
+      return;
+    }
+
     const start = pastTemplateSign(code, at);
     const isAssigned = /^on[A-Z]/.test(m[1]) && (/\b(?:const|let|var|private|protected|public|readonly|static|override)\s+$/.test(code.slice(Math.max(0, m.index - 40), m.index)) || (/\s=|=\s/.test(m[0]) && !/["'`{]/.test(code[at])));
-    const plain = isAssigned ? assignedHandler(code, at) : declaredBody(code, at) ?? valueAfter(code, at);
+    const wrapped = /^\{\s*(?=\$\()/.exec(code.slice(at, at + 40));
+    const plain = isAssigned ? assignedHandler(code, at) : declaredBody(code, at + (wrapped ? wrapped[0].length : 0)) ?? valueAfter(code, at);
     const value = start === at ? plain : litValue(code, start);
     const name = value == null ? null : callee(value.trim().replace(FLAG, ""));
     if (name && !/^(?:undefined|null)$/.test(name)) add("handler", `${m[1]} ${name}`, m.index);

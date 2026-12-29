@@ -1410,6 +1410,18 @@ test("record names the arrow a handler keeps behind a condition", () => {
   assert.deepStrictEqual(values("<Row onClick={isReady && send} />", "Row.tsx"), ["handler onClick send"]);
 });
 
+test("record names the work inside Qwik's $() and sync$()", () => {
+  assert.deepStrictEqual(values(`<button onClick$={$(() => save(id))} />
+<button onMouseLeave$={$(async () => { await close(); })} />
+<button onKeyDown$={[sync$((event) => event.preventDefault()), $(() => search())]} />
+<button onFocus$={[track, $(() => search())]} />`, "Bar.tsx"), [
+    "handler onClick$ save", "handler onFocus$ search", "handler onFocus$ track", "handler onKeyDown$ search", "handler onMouseLeave$ close",
+  ]);
+  assert.deepStrictEqual(values("const onSubmit$ = $(async () => { await send(); });\nconst onReset = $(() => clear());", "Bar.tsx"), ["handler onReset clear", "handler onSubmit$ send"]);
+  assert.deepStrictEqual(values("<button onClick$={$(() => (open.value = !open.value))} class='wide' />", "Bar.tsx"), ["handler onClick$ open.value"]);
+  assert.deepStrictEqual(values('const onSale = $(".sale"); const onHide = $("#a").hide();', "bar.js"), []);
+});
+
 test("record names the first case of a handler that switches", () => {
   const tsx = `<div onKeyDown={(event) => {
   switch (event.nativeEvent.key) {
