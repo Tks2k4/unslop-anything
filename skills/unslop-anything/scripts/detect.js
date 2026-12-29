@@ -3507,7 +3507,7 @@ function isSkeletonPulse(code, m, file, call) {
     return true;
   }
 
-  if(pulsesLoadingText(code, m.index)) {
+  if(pulsesLoadingText(code, m.index) || pulsesGrayBars(code, m.index)) {
     return true;
   }
 
@@ -3557,6 +3557,39 @@ function pulsesLoadingText(code, index) {
   const shown = text.replace(/&hellip;/gi, (ent) => (ent === "&hellip;" ? ent : " ".repeat(ent.length)));
 
   return /\b(?:Loading|Saving|Uploading|Processing|Generating|Thinking|Connecting|Syncing|Searching)\b[^<>{}"'`\n]{0,40}?(?:\.{3}|…|&hellip;|&#8230;|&#[xX]2026;)/i.test(shown);
+}
+
+function childrenOf(code, index) {
+  const owner = ownerTag(code, index, true);
+  const name = /^<([\w.:-]+)/.exec(owner ?? "")?.[1];
+  if(!name || owner.endsWith("/>") || VOID_TAG.test(name)) {
+    return "";
+  }
+
+  const from = code.lastIndexOf(owner, index) + owner.length;
+  const inside = code.slice(from, from + 6000);
+  let depth = 1;
+  for(const m of inside.matchAll(new RegExp(`<(/?)${name.replace(/\./g, "\\.")}(?=[\\s/>])[^<>]*>`, "g"))) {
+    depth += m[1] ? -1 : m[0].endsWith("/>") ? 0 : 1;
+    if(depth === 0) {
+      return inside.slice(0, m.index);
+    }
+  }
+
+  return "";
+}
+
+function pulsesGrayBars(code, index) {
+  const inside = childrenOf(code, index);
+  const empty = [...inside.matchAll(/<([A-Za-z][\w.:-]*)\s[^<>]*(?:\/>|>\s*<\/\1\s*>)/g)];
+  if(!empty.some((m) => hasSkeletonBg(m[0]))) {
+    return false;
+  }
+
+  const values = inside.replace(/\{{1,2}(?!\s*(?:[#/:@%}]|(["'`])\s*\1\s*\}))[^{}<]*\}{1,2}/g, "x");
+  const shown = shownText(values).replace(/@\w+\s*(?:\((?:[^()]|\([^()]*\))*\))?|<%[^%]*%>/g, "");
+
+  return !/[\p{L}\d]/u.test(shown);
 }
 
 // A pulse string that only applies while something loads: isLoading && "animate-pulse",

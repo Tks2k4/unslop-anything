@@ -16027,6 +16027,26 @@ test("decorative-pulse and reduced-motion leave a role=status or aria-busy skele
   assert.deepStrictEqual(rules('<div className="h-4 w-32 rounded bg-gray-200 animate-pulse" />\n'), []);
 });
 
+test("decorative-pulse and reduced-motion leave a pulse on a wrapper around gray bars alone", () => {
+  const rules = (src, file = "a.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule).filter((r) => r === "decorative-pulse" || r === "reduced-motion");
+  const bars = '<div class="size-10 rounded-full bg-gray-200"></div>\n  <div class="flex-1 space-y-6 py-1">\n    <div class="h-2 rounded bg-gray-200"></div>\n  </div>\n';
+  assert.deepStrictEqual(rules(`<div class="flex animate-pulse space-x-4">\n  ${bars}</div>\n`, "a.html"), []);
+  assert.deepStrictEqual(rules(`<div className="animate-pulse rounded-lg bg-white p-4">\n  ${bars.replaceAll("class=", "className=")}</div>\n`), []);
+  assert.deepStrictEqual(rules('<ul className={cn("animate-pulse", className)}>\n  {Array.from({ length: 3 }).map((_, i) => (\n    <li key={i} className="h-4 rounded bg-muted" />\n  ))}\n</ul>\n'), []);
+  assert.deepStrictEqual(rules('<div class="animate-pulse">\n  {#each Array(3) as _}\n    <div class="h-4 bg-zinc-200"></div>\n  {/each}\n  <span class="sr-only">Fetching orders</span>\n</div>\n', "A.svelte"), []);
+  assert.deepStrictEqual(rules('<div class="animate-pulse">\n  @for (row of rows; track row) {\n    <div class="h-4 bg-gray-200"></div>\n  }\n</div>\n', "a.component.html"), []);
+
+  const dot = ["decorative-pulse", "reduced-motion"];
+  assert.deepStrictEqual(rules('<div className="animate-pulse">\n  <span className="size-2 rounded-full bg-gray-400" /> Live\n</div>\n'), dot);
+  assert.deepStrictEqual(rules('<div className="animate-pulse">\n  <span className="size-2 rounded-full bg-gray-400" /> {status}\n</div>\n'), dot);
+  assert.deepStrictEqual(rules('<div class="animate-pulse">\n  <span class="size-2 rounded-full bg-gray-400"></span> {{ status }}\n</div>\n', "A.vue"), dot);
+  assert.deepStrictEqual(rules('<div className="animate-pulse"><span className="rounded bg-gray-200">New</span></div>\n'), dot);
+  assert.deepStrictEqual(rules('<div className="animate-pulse"><span className="size-2 rounded-full bg-green-500" /></div>\n'), dot);
+  assert.deepStrictEqual(rules('<div className="animate-pulse" />\n<div className="h-4 bg-gray-200" />\n'), dot);
+  assert.deepStrictEqual(rules('<div className="animate-pulse"></div>\n<div className="h-4 bg-gray-200" />\n'), dot);
+  assert.deepStrictEqual(rules(`<div class="animate-bounce">\n  ${bars}</div>\n`, "a.html"), dot);
+});
+
 test("decorative-pulse reads daisyUI's base colors and a prefixed neutral palette as a skeleton", () => {
   const pulse = (src, file = "a.tsx") => scanSource(src, file).filter((f) => f.rule === "decorative-pulse").length;
   assert.strictEqual(pulse('<div className="h-4 w-48 animate-pulse rounded bg-base-300" />\n'), 0);
