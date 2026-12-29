@@ -4097,10 +4097,13 @@ function insideRanges(ranges, index) {
   return false;
 }
 
+const PRESSED_OR_DRAGGED = /\srole\s*=\s*(?:\{\s*)?["'](?:button|tab|radio|slider|switch)["']|\s(?:on(?:[cC]lick|[pP]ointer[dD]own|[mM]ouse[dD]own|[tT]ouch[sS]tart)\$?|(?:@|v-on:|x-on:|on:)(?:click|pointerdown|mousedown|touchstart)[\w.|-]*|\((?:click|pointerdown|mousedown|touchstart)\))\s*=/;
+
 // The dot in <RadioGroup.Indicator> or <DropdownMenu.ItemIndicator> is the control's selected mark,
 // and the knob of <Switch.Thumb> or <Slider.Thumb>, or of a plain switch (slidingThumb), is the control itself.
 function insideSelectionIndicator(code, index) {
-  if(/^<(?:(?:[\w-]+\.)*(?:[\w-]*[Bb]utton|a)|input)(?=[\s/>])/.test(ownerTag(code, index, true) ?? "") || slidingThumb(code, index)) {
+  const tag = ownerTag(code, index, true) ?? "";
+  if(/^<(?:(?:[\w-]+\.)*(?:[\w-]*[Bb]utton|a)|input)(?=[\s/>])/.test(tag) || PRESSED_OR_DRAGGED.test(tag) || slidingThumb(code, index)) {
     return true;
   }
 

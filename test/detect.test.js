@@ -19553,6 +19553,21 @@ test("status-dot leaves a carousel's round pager buttons alone", () => {
   assert.deepStrictEqual(lines('<button className="px-4">\n  <i style={{ width: 8, height: 8, borderRadius: "50%" }} /> Live\n</button>\n'), [2]);
 });
 
+test("status-dot leaves a dot that is pressed or dragged itself alone", () => {
+  const dots = (src, file = "Slides.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "status-dot").map((f) => f.line);
+  assert.deepStrictEqual(dots('<div role="button" aria-label="Go to slide 2" onClick={() => go(1)} className="h-2 w-2 rounded-full bg-primary" />\n'), []);
+  assert.deepStrictEqual(dots('<span onClick={() => go(1)} className={`h-2 w-2 rounded-full ${i === 1 ? "bg-black" : "bg-gray-300"}`} />\n'), []);
+  assert.deepStrictEqual(dots('<div className="absolute -left-1.5 -top-1.5 h-3 w-3 cursor-nwse-resize rounded-full bg-white" onPointerDown={startResize} />\n'), []);
+  assert.deepStrictEqual(dots('<li role="tab" aria-selected={open} className="size-2 rounded-full bg-primary" />\n'), []);
+  assert.deepStrictEqual(dots('<span class="h-2 w-2 rounded-full bg-black" @click.stop="go(1)" />\n', "Slides.vue"), []);
+  assert.deepStrictEqual(dots('<span class="h-2 w-2 rounded-full bg-black" on:click={() => go(1)}></span>\n', "Slides.svelte"), []);
+  assert.deepStrictEqual(dots('<span class="h-2 w-2 rounded-full bg-black" (click)="go(1)"></span>\n', "slides.component.html"), []);
+  assert.deepStrictEqual(dots('<i style="width: 8px; height: 8px; border-radius: 50%" onclick="go(1)"></i>\n', "index.html"), []);
+
+  assert.deepStrictEqual(dots('<div onClick={open}>\n  <span className="h-2 w-2 rounded-full bg-green-500" />\n  Online\n</div>\n'), [2]);
+  assert.deepStrictEqual(dots('<span role="img" onMouseEnter={show} className="h-2 w-2 rounded-full bg-green-500" />\n'), [1]);
+});
+
 test("status-dot leaves sizes behind a child or pseudo-element variant alone", () => {
   const lines = (src, file = "avatar.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "status-dot").map((f) => f.line);
   // the 32px count bubble only sizes the svg inside it at 12px
