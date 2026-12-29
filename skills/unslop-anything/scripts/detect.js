@@ -13076,7 +13076,7 @@ const rules = [
       const answered = /\b(?:check(?:ing)?|contact|reach\s+out|reload|refresh|restart|reconnect|(?:sign|log)\s+(?:back\s+in|in\s+again)|go\s+back|your\s+(?:changes|work|data|draft|files?|progress)\s+(?:is|are|was|were|has|have|will)|nothing\s+(?:was|is|has\s+been)\s+lost|because|server|connection|offline|network|internet|timed\s+out|expired|maintenance)\b/i;
       // The same answer in the languages the dead-end lines are read in; \b does not sit
       // in front of an umlaut or an accent, so these carry no word boundary.
-      const answeredOther = /revisa|inténtalo|intenta|recarga|neu\s+lad|lade[^.]{0,20}\bneu\b|aktualisier|recharg|actualis|contacta|kontaktier|überprüf|versuch|vérifi|réessay|contactez|probeer\s+(?:het\s+)?opnieuw|spróbuj\s+ponownie|tekrar\s+dene|попробуйте|повторите|请重试|重试|检查|联系|再試行|確認|接続/i;
+      const answeredOther = /revisa|inténtalo|intenta|recarga|neu\s+lad|lade[^.]{0,20}\bneu\b|aktualisier|recharg|actualis|contacta|kontaktier|überprüf|versuch|vérifi|réessay|contactez|probeer\s+(?:het\s+)?opnieuw|spróbuj\s+ponownie|tekrar\s+dene|попробуйте|повторите|verifique|tente\s+(?:novamente|de\s+novo)|recarregue|entre\s+em\s+contato|riprova|ricarica|controlla|contatta|controleer|sprawdź|skontaktuj|kontrol\s+ed|iletişime\s+geç|проверьте|свяжитесь|请重试|重试|检查|联系|再試行|確認|接続/i;
       // "There was a problem" and "Something odd happened" are the same dead end, but only as a
       // UI string: the lookbehind keeps a sentence in prose ("If there was a problem, we log it")
       // out of it.

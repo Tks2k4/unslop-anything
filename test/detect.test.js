@@ -796,6 +796,30 @@ test("oops-error reads the non-English dead ends", () => {
   }
 });
 
+test("oops-error reads the next step in every language it reads the dead end in", () => {
+  const lines = (src) => scanSource(src, "Error.tsx").filter((f) => f.rule === "oops-error").map((f) => f.line);
+  for(const line of [
+    "Algo deu errado. Verifique sua conexão.",
+    "Algo deu errado. Tente novamente.",
+    "Algo deu errado. Entre em contato com o suporte.",
+    "Qualcosa è andato storto. Riprova tra poco.",
+    "Qualcosa è andato storto. Controlla la connessione.",
+    "Что-то пошло не так. Проверьте подключение.",
+    "Что-то пошло не так. Свяжитесь с поддержкой.",
+    "Er is iets misgegaan. Controleer je verbinding.",
+    "Coś poszło nie tak. Sprawdź połączenie.",
+    "Coś poszło nie tak. Skontaktuj się z pomocą.",
+    "Bir şeyler ters gitti. Bağlantınızı kontrol edin.",
+    "Bir şeyler ters gitti. Destek ile iletişime geçin.",
+  ]) {
+    assert.deepStrictEqual(lines("<p>" + line + "</p>\n"), [], line);
+  }
+
+  for(const line of ["Algo deu errado. Desculpe!", "Qualcosa è andato storto. Ci dispiace.", "Что-то пошло не так. Извините.", "Se ha producido un error en la verificación"]) {
+    assert.deepStrictEqual(lines("<p>" + line + "</p>\n"), [1], line);
+  }
+});
+
 test("oops-error reads a dead-end problem line in a UI string only", () => {
   const rulesFor = (src) => scanSource(src, "a.tsx", { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<p>There was a problem.</p>\n"), ["oops-error"]);
