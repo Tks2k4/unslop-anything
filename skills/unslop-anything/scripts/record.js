@@ -997,6 +997,7 @@ function extract(text, file) {
   // The string must be the whole URL, so a path built from parts records nothing.
   each(/(?<![\w$])shell\s*\.\s*openExternal\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
   each(OPENS_PATH, (m) => add("link", m[1], m.index));
+  each(/(?<![\w$])\w*[wW]in(?:dow)?\s*\.\s*(?:webContents\s*\.\s*)?loadURL\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
   each(/(?<![\w$.]|\.\s+)page\s*\.\s*redirect\s*\(\s*(?:["'`][^"'`\s]+["'`]\s*,\s*)?["'`]([^"'`\s]+)["'`](?=\s*\))/, (m) => add("link", m[1], m.index));
   each(/(?<![\w$.]|\.\s+)setLocation\s*\(\s*["'`](~?\/[^"'`\s]*)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
   each(OPENS_OPTIONS, (m) => add("link", m[2], m.index));

@@ -1252,6 +1252,15 @@ test("record reads up.render and up.navigate with a target", () => {
   assert.deepStrictEqual(links('up.render(".list", { url: "/users/" + id });\n'), []);
 });
 
+test("record reads the page an Electron window loads", () => {
+  const links = (src, file = "nav.ts") => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('mainWindow.loadURL("https://a.com/docs");\n'), ["https://a.com/docs"]);
+  assert.deepStrictEqual(links('win.loadURL("https://a.com/help", { userAgent: ua });\n'), ["https://a.com/help"]);
+  assert.deepStrictEqual(links('win.webContents.loadURL("https://a.com/faq");\n'), ["https://a.com/faq"]);
+  assert.deepStrictEqual(links('win.loadURL("https://a.com/" + id);\n'), []);
+  assert.deepStrictEqual(links('win.loadFile("index.html");\n'), []);
+});
+
 test("record reads parent and top location as a link", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('parent.location = "/login";\n', "nav.ts"), ["/login"]);
@@ -1564,7 +1573,7 @@ test("record reads webview.loadURL as a link", () => {
   assert.deepStrictEqual(links('webview.loadURL("https://a.com/docs");\n', "nav.js"), ["https://a.com/docs"]);
   assert.deepStrictEqual(links('webview.loadURL("/about");\n', "nav.js"), ["/about"]);
   assert.deepStrictEqual(links('other.loadURL("https://a.com/x");\n', "nav.js"), []);
-  assert.deepStrictEqual(links('win.loadURL("https://a.com/x");\n', "nav.js"), []);
+  assert.deepStrictEqual(links('player.loadURL("https://a.com/x");\n', "nav.js"), []);
   assert.deepStrictEqual(links('webview.loadURL("https://a.com/" + id);\n', "nav.js"), []);
 });
 
