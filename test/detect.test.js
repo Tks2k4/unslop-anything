@@ -14044,6 +14044,24 @@ test("default-font reads Inter loaded from rsms.me (issue #1192)", () => {
   assert.deepStrictEqual(rules('<a href="https://rsms.me/raster/">Raster</a>\n', "index.html"), []);
 });
 
+test("default-font counts a family from Fontshare, Adobe Fonts, CDNFonts, or the geist package", () => {
+  const lines = (src, file = "index.html") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "default-font").map((f) => f.line);
+  const inter = '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">\n';
+  for(const href of [
+    "https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap",
+    "https://api.fontshare.com/v2/css?f%5B%5D=cabinet-grotesk@700&display=swap",
+    "https://use.typekit.net/abc1def.css",
+    "https://fonts.cdnfonts.com/css/cocogoose",
+  ]) {
+    assert.deepStrictEqual(lines(`${inter}<link href="${href}" rel="stylesheet">\n`), [], href);
+  }
+  assert.deepStrictEqual(lines(`${inter}<link href="https://api.fontshare.com/v2/css?f[]=jet-brains-mono@400&display=swap" rel="stylesheet">\n`), [1]);
+  const layout = (path) => `import { Inter } from "next/font/google";\nimport { Geist } from "geist/font/${path}";\n`;
+  assert.deepStrictEqual(lines(layout("sans"), "layout.tsx"), []);
+  assert.deepStrictEqual(lines(layout("serif/variable"), "layout.tsx"), []);
+  assert.deepStrictEqual(lines(layout("mono"), "layout.tsx"), [1]);
+});
+
 test("default-font reads the family in a font shorthand (issue #715)", () => {
   const linesFor = (src, file = "global.css") => scanSource(src, file).filter((f) => f.rule === "default-font").map((f) => f.line);
   // The family comes after the size and the optional line-height, quoted or not.

@@ -6746,6 +6746,16 @@ const rules = [
           for (const name of f[1].split(/\||%7C/i)) add(name.split(":")[0].replace(/\+|%20/g, " "), m.index);
         }
       }
+      for(const m of matches(/api\.fontshare\.com\/(?:v\d\/)?css\?[^"')\s]*/, code)) {
+        for(const f of m[0].matchAll(/(?:[?&]|&amp;)f(?:\[\]|%5B%5D)=([^&@:]+)/gi)) {
+          add(f[1].replace(/[-+]|%20/g, " "), m.index);
+        }
+      }
+
+      for(const m of matches(/use\.typekit\.net\/\w+\.(?:css|js)|fonts\.cdnfonts\.com\/css\/([\w-]+)|["'](geist)\/font\/(?:sans|serif|pixel)\b/, code)) {
+        add((m[1] ?? m[2] ?? "adobe fonts").replace(/-/g, " "), m.index);
+      }
+
       // Inter's own CDN serves it from rsms.me/inter/inter.css (issue #1192), in a <link>,
       // a CSS @import or a JS string.
       for (const m of matches(/(?<![\w.-])rsms\.me\/inter\/inter(?:-display)?\.css\b/, code)) add("Inter", m.index);
