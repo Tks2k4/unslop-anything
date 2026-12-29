@@ -2491,6 +2491,17 @@ test("vague-button flags repeated vague link labels, counted per family (issue #
   assert.deepStrictEqual(lines('<a href="/a">Learn more<span className="sr-only"> about sync</span></a>\n<a href="/b">Read more</a>\n'), []);
 });
 
+test("vague-button does not count the links of an app's strings file as one screen", () => {
+  const lines = (src, file) => scanSource(src, file).filter((f) => f.rule === "vague-button").map((f) => f.line);
+  const xml = (rows) => `<resources>\n${rows.join("\n")}\n</resources>\n`;
+  const sync = '<string name="sync_note"><![CDATA[Lists now sync. <a href="%1$s">Learn more</a>]]></string>';
+  const share = '<string name="share_note"><![CDATA[Guests can view. <a href="%1$s">Learn more</a>]]></string>';
+  assert.deepStrictEqual(lines(xml([sync, share]), "app/src/main/res/values/strings.xml"), []);
+  assert.deepStrictEqual(lines('"sync.note" = "Lists now sync. <a href=\\"%@\\">Learn more</a>";\n"share.note" = "Guests can view. <a href=\\"%@\\">Learn more</a>";\n', "Localizable.strings"), []);
+  assert.deepStrictEqual(lines(`<p>Lists now sync. <a href="/sync">Learn more</a></p>\n<p>Guests can view. <a href="/share">Learn more</a></p>\n`, "index.html"), [1, 2]);
+  assert.deepStrictEqual(lines(xml(['<string name="help"><![CDATA[To read it, <a href="%1$s">click here</a>]]></string>']), "app/src/main/res/values/strings.xml"), [2]);
+});
+
 test("vague-button does not read a self-closing render prop link as the label's link", () => {
   const lines = (src) => scanSource(src, "NavFavorites.tsx").filter((f) => f.rule === "vague-button").map((f) => f.line);
   const nav = [

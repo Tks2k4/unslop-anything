@@ -12212,7 +12212,7 @@ const rules = [
     stacks: null,
     message: "Button label that does not say what happens.",
     fix: "Use a verb and an object: \"Save address\", \"Send invoice\", \"Book table\".",
-    find({ code, file }) {
+    find({ code, stack, file }) {
       // headerLabel.text = "Submit" and Compose's Text(text = "Submit") are plain
       // text, so an assignment counts only on a button (issue #619).
       // A UIKit label set through a UIButton.Configuration counts too: the button's
@@ -12511,7 +12511,7 @@ const rules = [
         if (/aria-label|accessibilityLabel|contentDescription|sr-only|visually-hidden/.test(around)) continue;
         if (label) vagueLabels.push(m.index);
       }
-      if (vagueLabels.length >= 2) hits.push(...vagueLabels);
+      if (vagueLabels.length >= 2 && stack !== "xml" && stack !== "localized") hits.push(...vagueLabels);
       return hits;
     },
   },
