@@ -935,6 +935,8 @@ function extract(text, file) {
   // Unpoly names a destination with up-href="/about".
   // The string must be the whole URL, so a bound or concatenated value is not known.
   each(/(?<![\w:.-])up-href\s*=\s*(?:(["'`])([^"'`\s{}]+)\1|\{\s*(["'`])([^"'`\s{}]+)\3(?!\s*[+.]))/, (m) => add("link", m[2] ?? m[4], m.index));
+  // <webview src="/login"> loads that page. A bound or concatenated src is not known.
+  each(/<webview\s(?:[^<>"'{}]|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src\s*=\s*(?:(["'])([^"'\s<>{}]+)\1|\{\s*(["'])([^"'\s{}]+)\3\s*\})/, (m) => add("link", m[2] ?? m[4], m.index));
   // <turbo-frame src="/orders"> and <%= turbo_frame_tag "orders", src: orders_path %> load a page; a link names the frame it fills
   if(stack === "web") {
     each(/<turbo-frame\s(?:[^<>"']|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src\s*=\s*(["'])([^"'\s<>{}]+)\1/, (m) => add("link", m[2], m.index));
@@ -1055,6 +1057,56 @@ function extract(text, file) {
   // history package navigates with createBrowserHistory().push("/about").
   // The string must be the whole URL, so "/users/" + id records nothing.
   each(/(?<![\w$.]|\.\s+)createBrowserHistory\s*\(\s*\)\s*\.\s*(?:push|replace)\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  // Capacitor's Browser.open({ url: "https://..." }) opens a page.
+  // The string must be the whole URL, so a path built from parts records nothing.
+  each(/(?<![\w$])Browser\s*\??\.\s*open\s*\(\s*\{(?:[^{}]*?,\s*)*\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
+  // Cordova opens a page with InAppBrowser.open("https://...").
+  // The string must be the whole URL, so a path built from parts records nothing.
+  each(/(?<![\w$])(?:cordova\s*\.\s*)?InAppBrowser\s*\.\s*open\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  // Chrome extensions open a tab with chrome.tabs.create({ url: "https://..." }).
+  // The string must be the whole URL, so a path built from parts records nothing,
+  // and another object's tabs.create is not Chrome's.
+  each(/(?<![\w$.]|\.\s+)chrome\s*\.\s*tabs\s*\.\s*create\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
+  // Firefox extensions open a tab with browser.tabs.create({ url: "https://..." }).
+  // The string must be the whole URL, so a path built from parts records nothing,
+  // and another object's tabs.create is not the WebExtensions API.
+  each(/(?<![\w$.]|\.\s+)browser\s*\.\s*tabs\s*\.\s*create\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
+  // Chrome extensions open a window with chrome.windows.create({ url: "https://..." }).
+  // The string must be the whole URL, so a path built from parts records nothing,
+  // and another object's windows.create is not Chrome's.
+  each(/(?<![\w$.]|\.\s+)chrome\s*\.\s*windows\s*\.\s*create\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
+  // Chrome extensions navigate a tab with chrome.tabs.update({ url: "https://..." }).
+  // The string must be the whole URL, so a path built from parts records nothing,
+  // and another object's tabs.update is not Chrome's.
+  each(/(?<![\w$.]|\.\s+)chrome\s*\.\s*tabs\s*\.\s*update\s*\(\s*(?:[^,{}()"']+,\s*)?\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
+  // Firefox extensions open a window with browser.windows.create({ url: "https://..." }).
+  // The string must be the whole URL, so a path built from parts records nothing,
+  // and another object's windows.create is not the WebExtensions API.
+  each(/(?<![\w$.]|\.\s+)browser\s*\.\s*windows\s*\.\s*create\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
+  // Firefox extensions navigate a tab with browser.tabs.update({ url: "https://..." }).
+  // The string must be the whole URL, so a path built from parts records nothing,
+  // and another object's tabs.update is not the WebExtensions API.
+  each(/(?<![\w$.]|\.\s+)browser\s*\.\s*tabs\s*\.\s*update\s*\(\s*(?:[^,{}()"']+,\s*)?\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
+  // Cordova SafariViewController.show({ url: "https://..." }) opens that page.
+  // The string must be the whole URL, so a path built from parts records nothing,
+  // and another object's show is not SafariViewController's.
+  each(/(?<![\w$.]|\.\s+)SafariViewController\s*\.\s*show\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
+  // NW.js opens a page with nw.Shell.openExternal("https://...").
+  // The string must be the whole URL, so a path built from parts records nothing,
+  // and another object's openExternal is not NW.js.
+  each(/(?<![\w$.]|\.\s+)nw\s*\.\s*Shell\s*\.\s*openExternal\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  // NW.js opens a window with nw.Window.open("https://...").
+  // The string must be the whole URL, so a path built from parts records nothing,
+  // and another object's Window.open is not NW.js.
+  each(/(?<![\w$.]|\.\s+)nw\s*\.\s*Window\s*\.\s*open\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  // Electron loads a page with webview.loadURL("https://...").
+  // The string must be the whole URL, so a path built from parts records nothing,
+  // and another object's loadURL is not a webview's.
+  each(/(?<![\w$.]|\.\s+)webview\s*\.\s*loadURL\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  // Chrome extensions open an OAuth page with chrome.identity.launchWebAuthFlow({ url: "https://..." }).
+  // The string must be the whole URL, so a path built from parts records nothing,
+  // and another object's launchWebAuthFlow is not Chrome's.
+  each(/(?<![\w$.]|\.\s+)chrome\s*\.\s*identity\s*\.\s*launchWebAuthFlow\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
   each(/(?<![\w$.]|\.\s+)(?:navigate|redirect)\s*\(\s*\{\s*(?:to|pathname)\s*:\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   // React Navigation also takes StackActions.push("Order"), navigation.popTo("Cart") and <Link screen="Help">
   if(stack === "js") {

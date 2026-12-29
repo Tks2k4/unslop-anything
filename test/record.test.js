@@ -1412,6 +1412,132 @@ test("record reads createBrowserHistory().push as a link", () => {
   assert.deepStrictEqual(links('createBrowserHistory().push("/users/" + id);\n', "nav.js"), []);
 });
 
+test("record reads Capacitor Browser.open as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('Browser.open({ url: "https://a.com/docs" });\n', "nav.ts"), ["https://a.com/docs"]);
+  assert.deepStrictEqual(links('Capacitor.Plugins.Browser.open({ url: "https://a.com/help" });\n', "nav.ts"), ["https://a.com/help"]);
+  assert.deepStrictEqual(links('other.open({ url: "https://a.com/x" });\n', "nav.ts"), []);
+  assert.deepStrictEqual(links('Browser.open({ url: "https://a.com/" + id });\n', "nav.ts"), []);
+  assert.deepStrictEqual(links('Browser.open({ windowName: "_blank" });\n', "nav.ts"), []);
+});
+
+test("record reads InAppBrowser.open as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('InAppBrowser.open("https://a.com/docs", "_blank");\n', "nav.js"), ["https://a.com/docs"]);
+  assert.deepStrictEqual(links('cordova.InAppBrowser.open("https://a.com/help", "_system");\n', "nav.js"), ["https://a.com/help"]);
+  assert.deepStrictEqual(links('other.open("https://a.com/x", "_blank");\n', "nav.js"), []);
+  assert.deepStrictEqual(links('InAppBrowser.open("https://a.com/" + id);\n', "nav.js"), []);
+  assert.deepStrictEqual(links('InAppBrowser.close();\n', "nav.js"), []);
+});
+
+test("record reads chrome.tabs.create as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('chrome.tabs.create({ url: "https://a.com/docs" });\n', "bg.js"), ["https://a.com/docs"]);
+  assert.deepStrictEqual(links('chrome.tabs.create({ active: true, url: "https://a.com/help" });\n', "bg.js"), ["https://a.com/help"]);
+  assert.deepStrictEqual(links('other.tabs.create({ url: "https://a.com/x" });\n', "bg.js"), []);
+  assert.deepStrictEqual(links('chrome.tabs.create({ url: "https://a.com/" + id });\n', "bg.js"), []);
+  assert.deepStrictEqual(links('chrome.tabs.create({ active: true });\n', "bg.js"), []);
+});
+
+test("record reads browser.tabs.create as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('browser.tabs.create({ url: "https://a.com/docs" });\n', "bg.js"), ["https://a.com/docs"]);
+  assert.deepStrictEqual(links('browser.tabs.create({ active: true, url: "https://a.com/help" });\n', "bg.js"), ["https://a.com/help"]);
+  assert.deepStrictEqual(links('other.tabs.create({ url: "https://a.com/x" });\n', "bg.js"), []);
+  assert.deepStrictEqual(links('browser.tabs.create({ url: "https://a.com/" + id });\n', "bg.js"), []);
+  assert.deepStrictEqual(links('browser.tabs.create({ active: true });\n', "bg.js"), []);
+});
+
+test("record reads chrome.windows.create as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('chrome.windows.create({ url: "https://a.com/docs" });\n', "bg.js"), ["https://a.com/docs"]);
+  assert.deepStrictEqual(links('chrome.windows.create({ focused: true, url: "https://a.com/help" });\n', "bg.js"), ["https://a.com/help"]);
+  assert.deepStrictEqual(links('other.windows.create({ url: "https://a.com/x" });\n', "bg.js"), []);
+  assert.deepStrictEqual(links('chrome.windows.create({ url: "https://a.com/" + id });\n', "bg.js"), []);
+  assert.deepStrictEqual(links('chrome.windows.create({ focused: true });\n', "bg.js"), []);
+});
+
+test("record reads chrome.tabs.update as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('chrome.tabs.update({ url: "https://a.com/docs" });\n', "bg.js"), ["https://a.com/docs"]);
+  assert.deepStrictEqual(links('chrome.tabs.update(id, { url: "https://a.com/help" });\n', "bg.js"), ["https://a.com/help"]);
+  assert.deepStrictEqual(links('other.tabs.update({ url: "https://a.com/x" });\n', "bg.js"), []);
+  assert.deepStrictEqual(links('chrome.tabs.update({ url: "https://a.com/" + id });\n', "bg.js"), []);
+  assert.deepStrictEqual(links('chrome.tabs.update({ active: true });\n', "bg.js"), []);
+});
+
+test("record reads browser.windows.create as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('browser.windows.create({ url: "https://a.com/docs" });\n', "bg.js"), ["https://a.com/docs"]);
+  assert.deepStrictEqual(links('browser.windows.create({ focused: true, url: "https://a.com/help" });\n', "bg.js"), ["https://a.com/help"]);
+  assert.deepStrictEqual(links('other.windows.create({ url: "https://a.com/x" });\n', "bg.js"), []);
+  assert.deepStrictEqual(links('browser.windows.create({ url: "https://a.com/" + id });\n', "bg.js"), []);
+  assert.deepStrictEqual(links('browser.windows.create({ focused: true });\n', "bg.js"), []);
+});
+
+test("record reads browser.tabs.update as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('browser.tabs.update({ url: "https://a.com/docs" });\n', "bg.js"), ["https://a.com/docs"]);
+  assert.deepStrictEqual(links('browser.tabs.update(id, { url: "https://a.com/help" });\n', "bg.js"), ["https://a.com/help"]);
+  assert.deepStrictEqual(links('other.tabs.update({ url: "https://a.com/x" });\n', "bg.js"), []);
+  assert.deepStrictEqual(links('browser.tabs.update({ url: "https://a.com/" + id });\n', "bg.js"), []);
+  assert.deepStrictEqual(links('browser.tabs.update({ active: true });\n', "bg.js"), []);
+});
+
+test("record reads SafariViewController.show as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('SafariViewController.show({ url: "https://a.com/docs" });\n', "nav.js"), ["https://a.com/docs"]);
+  assert.deepStrictEqual(links('SafariViewController.show({ hidden: false, url: "https://a.com/help" });\n', "nav.js"), ["https://a.com/help"]);
+  assert.deepStrictEqual(links('other.show({ url: "https://a.com/x" });\n', "nav.js"), []);
+  assert.deepStrictEqual(links('SafariViewController.show({ url: "https://a.com/" + id });\n', "nav.js"), []);
+  assert.deepStrictEqual(links('SafariViewController.show({ hidden: true });\n', "nav.js"), []);
+});
+
+test("record reads nw.Shell.openExternal as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('nw.Shell.openExternal("https://a.com/docs");\n', "nav.js"), ["https://a.com/docs"]);
+  assert.deepStrictEqual(links('nw.Shell.openExternal("https://a.com/help");\n', "nav.js"), ["https://a.com/help"]);
+  assert.deepStrictEqual(links('other.Shell.openExternal("https://a.com/x");\n', "nav.js"), []);
+  assert.deepStrictEqual(links('nw.Shell.openExternal("https://a.com/" + id);\n', "nav.js"), []);
+});
+
+test("record reads nw.Window.open as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('nw.Window.open("https://a.com/docs");\n', "nav.js"), ["https://a.com/docs"]);
+  assert.deepStrictEqual(links('nw.Window.open("/about");\n', "nav.js"), ["/about"]);
+  assert.deepStrictEqual(links('window.open("https://a.com/x");\n', "nav.js"), ["https://a.com/x"]);
+  assert.deepStrictEqual(links('other.Window.open("https://a.com/x");\n', "nav.js"), []);
+  assert.deepStrictEqual(links('nw.Window.open("https://a.com/" + id);\n', "nav.js"), []);
+});
+
+test("record reads webview.loadURL as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('webview.loadURL("https://a.com/docs");\n', "nav.js"), ["https://a.com/docs"]);
+  assert.deepStrictEqual(links('webview.loadURL("/about");\n', "nav.js"), ["/about"]);
+  assert.deepStrictEqual(links('other.loadURL("https://a.com/x");\n', "nav.js"), []);
+  assert.deepStrictEqual(links('win.loadURL("https://a.com/x");\n', "nav.js"), []);
+  assert.deepStrictEqual(links('webview.loadURL("https://a.com/" + id);\n', "nav.js"), []);
+});
+
+test("record reads a webview src as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('<webview src="/login"></webview>\n', "a.html"), ["/login"]);
+  assert.deepStrictEqual(links('<webview src="/help"></webview>\n', "a.html"), ["/help"]);
+  assert.deepStrictEqual(links('<webview src={"/orders"} />\n', "a.tsx"), ["/orders"]);
+  assert.deepStrictEqual(links('<webview src={url}></webview>\n', "a.tsx"), []);
+  assert.deepStrictEqual(links('<webview></webview>\n', "a.html"), []);
+  assert.deepStrictEqual(links('<a href="/login">Login</a>\n', "a.html"), ["/login"]);
+});
+
+test("record reads chrome.identity.launchWebAuthFlow as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('chrome.identity.launchWebAuthFlow({ url: "https://a.com/oauth" });\n', "bg.js"), ["https://a.com/oauth"]);
+  assert.deepStrictEqual(links('chrome.identity.launchWebAuthFlow({ interactive: true, url: "https://a.com/auth" });\n', "bg.js"), ["https://a.com/auth"]);
+  assert.deepStrictEqual(links('other.identity.launchWebAuthFlow({ url: "https://a.com/x" });\n', "bg.js"), []);
+  assert.deepStrictEqual(links('chrome.identity.launchWebAuthFlow({ url: "https://a.com/" + id });\n', "bg.js"), []);
+  assert.deepStrictEqual(links('chrome.identity.launchWebAuthFlow({ interactive: true });\n', "bg.js"), []);
+});
+
 test("record reads Inertia's visit as a link", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('import { router } from "@inertiajs/react";\nrouter.visit("/users");\n', "Users.tsx"), ["/users"]);
