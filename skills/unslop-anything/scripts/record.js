@@ -1155,7 +1155,9 @@ function extract(text, file) {
 
   // Flutter's Navigator and go_router (issue #1354)
   if (stack === "dart") {
-    each(/(?:\bNavigator\s*\.\s*(?:of\s*\([^()]*\)\s*\.\s*)?(?:pushNamed|pushReplacementNamed|pushNamedAndRemoveUntil|popAndPushNamed|restorablePushNamed)\s*\(\s*(?:\w+\s*,\s*)?|(?<![\w$.])(?:context|GoRouter\s*\.\s*of\s*\(\s*\w+\s*\))\s*\.\s*(?:go|goNamed|push|pushNamed|pushReplacement|pushReplacementNamed|replace|replaceNamed)\s*\(\s*)["']([^"'\s]+)["'](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+    const opens = String.raw`(?:\bNavigator\s*\.\s*(?:of\s*\([^()]*\)\s*\.\s*)?(?:pushNamed|pushReplacementNamed|pushNamedAndRemoveUntil|popAndPushNamed|restorablePushNamed)\s*\(\s*(?:\w+\s*,\s*)?|(?<![\w$.])(?:context|GoRouter\s*\.\s*of\s*\(\s*\w+\s*\))\s*\.\s*(?:go|goNamed|push|pushNamed|pushReplacement|pushReplacementNamed|replace|replaceNamed)\s*\(\s*`;
+    each(new RegExp(String.raw`${opens})["']([^"'\s]+)["'](?=\s*[,)])`), (m) => add("link", m[1], m.index));
+    each(new RegExp(String.raw`${opens}|(?<![\w$.]|\.\s+)Get\s*\.\s*(?:toNamed|offNamed|offAllNamed|offAndToNamed)\s*\(\s*)([A-Z]\w*\.(?!new\b)\w+|k[A-Z]\w*)(?=\s*[(,)])`), (m) => add("link", m[1], m.index));
     // Restorable variants accept type arguments; record only a complete first route argument.
     let typeArgEnds;
     const restorableArgs = /\(\s*(?:[A-Za-z_]\w*(?:\s*\.\s*[A-Za-z_]\w*)*\s*,\s*)?(?:r(?:"([^"\s]+)"|'([^'\s]+)')|"([^"\s$]+)"|'([^'\s$]+)')(?=\s*[,)])/y;

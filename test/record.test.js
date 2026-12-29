@@ -2592,6 +2592,20 @@ test("record reads the pages Flutter opens without a route name", () => {
 }`, "menu.dart"), ["link CartPage", "link HomePageRoute", "link LoginRoute", "link OrderPage", "link ProfileRoute", "link SettingsRoute"]);
 });
 
+test("record reads the route a Flutter app keeps in a constant", () => {
+  assert.deepStrictEqual(values(`void open(BuildContext context, String path) {
+  Navigator.pushNamed(context, CartPage.routeName, arguments: CartArgs(1));
+  Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
+  context.go(Routes.search);
+  context.push(Routes.booking(id));
+  Get.offAllNamed(Routes.LOGIN);
+  Navigator.pushNamed(context, kHelpRoute);
+  Navigator.pushNamed(context, path);
+  context.go(state.uri);
+  context.push(MaterialPageRoute.new);
+}`, "nav.dart"), ["link AppRoutes.home", "link CartPage.routeName", "link Routes.LOGIN", "link Routes.booking", "link Routes.search", "link kHelpRoute"]);
+});
+
 test("record reads the URL that Flutter's launchUrl opens", () => {
   const src = `launchUrl(Uri.parse('https://a.com/docs'), mode: LaunchMode.externalApplication);
 launchUrlString("https://a.com/help");
