@@ -11128,8 +11128,8 @@ const rules = [
       // selected or active one is the one the arrow keys are on.
       const highlight = (s) => {
         const subject = /[^\s>+~]*$/.exec(s.trim())[0];
-        return /(?<!:not\()\[data-(?:highlighted|focus(?:ed|-visible|-within)?)(?:[~|^$*]?=[^\]]*)?\]/.exec(subject)?.[0] ??
-          (/item|option|cell/i.test(subject) ? /(?<!:not\()\[(?:data-(?:selected|active(?:-item)?)|aria-selected)(?:[~|^$*]?=[^\]]*)?\]/.exec(subject)?.[0] : undefined);
+        return /(?<!:not\()\[data-(?:highlighted|focus(?:ed|-visible|-within)?)(?:[~|^$*]?=[^[\]]*)?\]/.exec(subject)?.[0] ??
+          (/item|option|cell/i.test(subject) ? /(?<!:not\()\[(?:data-(?:selected|active(?:-item)?)|aria-selected)(?:[~|^$*]?=[^[\]]*)?\]/.exec(subject)?.[0] : undefined);
       };
       const focused = (s) => s.includes(":focus") || highlight(s) !== undefined;
       const backgroundOf = (css) => {
@@ -11193,6 +11193,12 @@ const rules = [
             const target = focusTarget(wrapper[1], true);
             cover(wrapperFor, target, r);
             for (const stem of nameStems(target, wrapperSegment)) cover(wrapperFor, stem, r);
+          }
+          const onFocus = s.search(/(?<!:not\():focus(?:-visible)?(?![\w-])/);
+          const end = onFocus === -1 ? s.length : onFocus + /^[^\s>+~]*/.exec(s.slice(onFocus))[0].length;
+          const beside = s.slice(end).replace(/^[\s>+~]+/, "");
+          if (beside && (draws || !/label/i.test(beside) && /(?<![\w-])(?:width|height|transform|opacity|visibility|display|scale|stroke|fill)\s*:/i.test(r.body))) {
+            cover(visibleFor, focusTarget(s.slice(0, end), true), r);
           }
           const highlighted = draws && highlight(s);
           if (highlighted) cover(visibleFor, focusTarget(s.replace(highlighted, ""), true), r);

@@ -12705,6 +12705,30 @@ test("focus-removed accepts the highlight a headless library sets on the focused
   }
 });
 
+test("focus-removed accepts a focus style drawn on the box, track or bar next to the field", () => {
+  const lines = (src, file = "toggle.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  for(const [src, file] of [
+    [".toggle input { outline: none; }\n.toggle input:focus + .slider { box-shadow: 0 0 0 2px #2563eb; }\n"],
+    [".switch { outline: none; }\n.switch:focus-visible .switch__track { outline: 2px solid #2563eb; }\n"],
+    [".btn:focus { outline: none; }\n.btn:focus > .btn__face { background: #eee; }\n"],
+    [".field input {\n  outline: none;\n  &:focus ~ .bar { width: 100%; }\n}\n", "field.scss"],
+    ["const Input = styled.input`\n  outline: 0;\n  &:focus + span { border-color: ${accent}; }\n`;\n", "Input.tsx"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  for(const src of [
+    ".toggle input { outline: none; }\n.toggle input:checked + .slider { background: #2563eb; }\n",
+    ".toggle input { outline: none; }\n.toggle a:focus + .slider { box-shadow: 0 0 0 2px #2563eb; }\n",
+    ".toggle input { outline: none; }\n.toggle input:focus + .slider { z-index: 1; }\n",
+    ".field input { outline: none; }\n.field input:focus + label { transform: translateY(-1em); }\n",
+    ".toggle input { outline: none; }\n.toggle input:hover + .slider { background: #2563eb; }\n",
+    ".toggle input { outline: none; }\n.toggle input:not(:focus) + .slider { background: #2563eb; }\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [1], src);
+  }
+});
+
 test("focus-removed takes an outline or a border kept in a variable as the focus style", () => {
   const flags = (src, file = "field.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").length;
   for(const [focus, file] of [
