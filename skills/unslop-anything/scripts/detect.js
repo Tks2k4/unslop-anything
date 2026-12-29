@@ -4495,6 +4495,15 @@ function gradientScope(text, start, name) {
   return scope;
 }
 
+const FULL_HUES = { red: "FF0000", yellow: "FFFF00", lime: "00FF00", cyan: "00FFFF", aqua: "00FFFF", blue: "0000FF", magenta: "FF00FF", fuchsia: "FF00FF" };
+
+function isHueWheel(stops, hexes) {
+  const named = [...stops.matchAll(/\b(?:red|yellow|lime|cyan|aqua|blue|magenta|fuchsia)\b/gi)].map((m) => FULL_HUES[m[0].toLowerCase()]);
+  const hues = [...hexes, ...named].map(hexToHsl).filter(({ s, l }) => s > 0.95 && l > 0.45 && l < 0.55).map(({ h }) => h).sort((a, b) => a - b);
+
+  return hues.length > 5 && hues.every((h, i) => (hues[i + 1] ?? hues[0] + 360) - h <= 61);
+}
+
 function onInstagram(code, index) {
   if(/instagram/i.test(enclosingSelector(code, index) ?? "")) {
     return true;
@@ -6056,7 +6065,11 @@ const rules = [
       let spent = 0;
       const sheets = stylesheets(code, stack);
       const props = code.includes("var(") ? cssCustomProperties(sheets.map((sheet) => sheet.text).join("\n")) : new Map();
-      const isSlop = (stops) => [...hexColors(stops, stack), ...cssFunctionColors(stops), ...flutterColors(stops), ...swiftRgbColors(stops), ...composeColors(stops)].some(isSlopHue) || SLOP_COLOR_NAME.test(stops);
+      const isSlop = (stops) => {
+        const hexes = [...hexColors(stops, stack), ...cssFunctionColors(stops), ...flutterColors(stops), ...swiftRgbColors(stops), ...composeColors(stops)];
+
+        return (hexes.some(isSlopHue) || SLOP_COLOR_NAME.test(stops)) && !isHueWheel(stops, hexes);
+      };
       // .angularGradient and .conicGradient are the SwiftUI shape style forms (#718).
       // CAGradientLayer is UIKit's gradient; its colors come from layer.colors (issue #468).
       for (const m of matches(/(?<!<\/)(?:LinearGradient|linearGradient|RadialGradient|radialGradient|SweepGradient|AngularGradient|angularGradient|ConicGradient|conicGradient|EllipticalGradient|ellipticalGradient|MeshGradient|Brush\.(?:linear|radial|horizontal|vertical|sweep)Gradient|linear-gradient|radial-gradient|conic-gradient|GradientDrawable|CAGradientLayer|<gradient\b)/, code)) {

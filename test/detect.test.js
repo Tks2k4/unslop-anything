@@ -1635,6 +1635,17 @@ test("the slop hue band", () => {
   for (const indigo of ["4F46E5", "4338CA", "615FFF", "4F39F6", "312E81"]) assert.ok(isSlopHue(indigo), indigo);
 });
 
+test("slop-gradient leaves the hue wheel of a color picker alone", () => {
+  const lines = (src, file = "picker.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "slop-gradient").map((f) => f.line);
+  assert.deepStrictEqual(lines(".hue { background: linear-gradient(to right, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%); }\n"), []);
+  assert.deepStrictEqual(lines(".hue { background: linear-gradient(to top, red, yellow, lime, cyan, blue, magenta, red); }\n"), []);
+  assert.deepStrictEqual(lines(`.wheel { background: conic-gradient(${[0, 45, 90, 135, 180, 225, 270, 315, 360].map((h) => `hsl(${h} 100% 50%)`).join(", ")}); }\n`), []);
+  assert.deepStrictEqual(lines('<div className="h-3 bg-[linear-gradient(to_right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)]" />\n', "Hue.tsx"), []);
+  assert.deepStrictEqual(lines(".cta { background: linear-gradient(90deg, #00f, #f0f, #f00); }\n"), [1]);
+  assert.deepStrictEqual(lines(".cta::before { background: linear-gradient(45deg, #ff0000, #ff7300, #fffb00, #48ff00, #00ffd5, #002bff, #7a00ff, #ff00c8, #ff0000); }\n"), [1]);
+  assert.deepStrictEqual(lines(".cta { background: linear-gradient(90deg, #f0abfc, #f00, #ff0, #0f0, #7c3aed); }\n"), [1]);
+});
+
 test("slop-gradient leaves Instagram's own gradient on its link or icon", () => {
   const lines = (src, file = "Social.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "slop-gradient").map((f) => f.line);
   const brand = "linear-gradient(45deg, #f09433, #dc2743, #bc1888)";
