@@ -12648,7 +12648,7 @@ const rules = [
       const mantineText = [...matches(/import\s*\{([^{}]*)\}\s*from\s*["']@mantine\/core["']/, code)].some((m) => /\bTextInput\b/.test(m[1]));
       // MUI and Fluent UI's TextField and Vuetify's v-text-field render a bare <input> too
       // Element Plus, Quasar, Ant Design Vue, Naive UI and PrimeVue expose input components (issue #1765).
-      const vueInputNames = "el-input|ElInput|q-input|QInput|a-input|AInput|n-input|NInput|InputText";
+      const vueInputNames = "el-input|ElInput|q-input|QInput|a-(?:input(?:-password|-search)?|textarea)|A(?:Input(?:Password|Search)?|Textarea)|n-input|NInput|InputText";
       const styledTags = { input: [], textarea: [], label: [] };
       for(const m of matches(/\b(?:const|let|var)\s+([A-Z]\w*)\s*(?::[^=\n]{0,200})?=\s*(?:styled|chakra|tw)\s*(?:\.(input|textarea|label)(?!\w)|\(\s*(?:["'`](input|textarea|label)["'`]|motion\.(input|textarea|label)(?!\w)))/, code)) {
         const attrs = code.slice(m.index + m[0].length, m.index + m[0].length + 400).split("`")[0];
@@ -12657,7 +12657,10 @@ const rules = [
         }
       }
 
-      const fieldNames = [String.raw`input|textarea|Input|Textarea|Field(?:\.Input)?|FastField|NumberInput|PasswordInput|DateInput|TimeInput|Input\.(?:TextArea|Search)|TextareaAutosize|InputBase|OutlinedInput|FilledInput|InputTextarea|TextField|v-text-field|VTextField|v-textarea|VTextarea|${vueInputNames}${mantineText ? "|TextInput" : ""}`, ...styledTags.input, ...styledTags.textarea].join("|");
+      const inputParts = [...matches(/\b(?:const|let|var)\s*\{([^{}]*)\}\s*=\s*Input(?![\w$.(])/, code)]
+        .flatMap((m) => [...matches(/(?<![\w$])(?:TextArea|Search|Password)(?:\s*:\s*([A-Z]\w*))?(?![\w$])/, m[1])])
+        .map((m) => m[1] || m[0]);
+      const fieldNames = [String.raw`input|textarea|Input|Textarea|Field(?:\.Input)?|FastField|NumberInput|PasswordInput|DateInput|TimeInput|Input\.(?:TextArea|Search|Password)|TextareaAutosize|InputBase|OutlinedInput|FilledInput|InputTextarea|TextField|v-text-field|VTextField|v-textarea|VTextarea|${vueInputNames}${mantineText ? "|TextInput" : ""}`, ...styledTags.input, ...styledTags.textarea, ...inputParts].join("|");
       // Ids a <label for/htmlFor> in this file points to (static strings only).
       const labelledBy = new Set();
       const attrValue = (v) => v.replace(/^[{"'\s]+|[}"'\s]+$/g, "");
@@ -12878,7 +12881,7 @@ const rules = [
         const component = m[0] !== "<input" && m[0] !== "<textarea";
         // #1765: Quasar supports a label prop; the other newly matched Vue inputs do not.
         const quasarInput = /^<(?:q-input|QInput)$/.test(m[0]);
-        const usesLabelProp = component && !/^<(?:el-input|ElInput|a-input|AInput|n-input|NInput|InputText)$/.test(m[0]);
+        const usesLabelProp = component && !/^<(?:el-input|ElInput|a-(?:input(?:-password|-search)?|textarea)|A(?:Input(?:Password|Search)?|Textarea)|n-input|NInput|InputText)$/.test(m[0]);
         let labelled = false;
         let previous = "";
         walkTag(tag, m[0].length, (i, quote) => {

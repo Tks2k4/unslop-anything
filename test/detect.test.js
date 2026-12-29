@@ -7842,6 +7842,24 @@ test("placeholder-label reads MUI's TextField and Vuetify's v-text-field", () =>
   }
 });
 
+test("placeholder-label reads Ant Design's password, search and text area inputs", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "placeholder-label").map((f) => f.line);
+
+  assert.deepStrictEqual(lines('<Input.Password placeholder="Password" />\n', "Login.tsx"), [1]);
+  assert.deepStrictEqual(lines('<Form.Item label="Password">\n  <Input.Password placeholder="Password" />\n</Form.Item>\n', "Login.tsx"), []);
+  assert.deepStrictEqual(lines('const { TextArea, Search: Find } = Input;\n<TextArea placeholder="Bio" />\n<Find placeholder="Search" />\n', "Login.tsx"), [2, 3]);
+  assert.deepStrictEqual(lines('const { TextArea } = Input;\n<TextArea aria-label="Bio" placeholder="Bio" />\n', "Login.tsx"), []);
+  assert.deepStrictEqual(lines('const { Search, Group } = Menu;\n<Search placeholder="Search" />\n', "Login.tsx"), []);
+  assert.deepStrictEqual(lines('const { Group } = Input;\n<Group placeholder="Search" />\n', "Login.tsx"), []);
+
+  for(const tag of ["a-textarea", "a-input-password", "a-input-search", "ATextarea", "AInputPassword", "AInputSearch"]) {
+    assert.deepStrictEqual(lines(`<template>\n  <${tag} placeholder="Bio" />\n</template>\n`, "Login.vue"), [2], tag);
+    assert.deepStrictEqual(lines(`<template>\n  <${tag} label="Bio" placeholder="Bio" />\n</template>\n`, "Login.vue"), [2], tag);
+    assert.deepStrictEqual(lines(`<template>\n  <${tag} aria-label="Bio" placeholder="Bio" />\n</template>\n`, "Login.vue"), [], tag);
+    assert.deepStrictEqual(lines(`<template>\n  <a-form-item label="Bio">\n    <${tag} placeholder="Bio" />\n  </a-form-item>\n</template>\n`, "Login.vue"), [], tag);
+  }
+});
+
 test("placeholder-label reads a label carried by the form item", () => {
   const rulesFor = (src, file) => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('<Form.Item label="Email"><Input placeholder="you@x.com" /></Form.Item>\n', "a.tsx"), []);
