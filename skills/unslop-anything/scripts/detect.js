@@ -4798,6 +4798,34 @@ function objectKeys(code, open) {
   return keys;
 }
 
+function countsUpByHand(code, at, open) {
+  const call = code.slice(open, open + 200);
+  const arg = call.slice(1, closeOf(call, 0) - 1).replace(/\([^()]*\)/g, "_").replace(/\([^()]*\)/g, "_").trim();
+  const around = code.slice(Math.max(0, at - 900), at + 500);
+  if(!/\b(?:requestAnimationFrame|setInterval|setTimeout)\s*\(/.test(around)) {
+    return false;
+  }
+
+  const product = /^([\w$.]+)\s*\*\s*([\w$.]+)$/.exec(arg);
+  if(product) {
+    const timed = /\bMath\.min\(\s*(?:1\s*,[^;]{0,100}\/|[^;]{0,100}\/[^;]{0,60},\s*1\s*\))/.test(around) || /\/\s*(?:\w*[dD]uration\b|\d{3,5}\b)[^]{0,600}<\s*1\b/.test(around);
+    return timed && !product.slice(1).some((part) => /^(?:1|100|360)$|\.length$/.test(part));
+  }
+
+  const [, name, added] = /^([\w$]+)(?:\s*\+\s*([\w$]+))?$/.exec(arg) ?? [];
+  if(!name) {
+    return false;
+  }
+
+  const has = (id, rest) => new RegExp(String.raw`(?<![\w$.])${id.replaceAll("$", String.raw`\$`)}\s*${rest}`).exec(around);
+  if(added) {
+    return !!has(name, String.raw`=\s*(?:\+|Number\(|parse(?:Int|Float)\()\s*[\w$.]+\.(?:innerText|textContent)`) && !!has(added, String.raw`=[^=;\n]{0,80}\/`);
+  }
+
+  const step = has(name, String.raw`\+=\s*([^;\n]{1,80})`)?.[1].trim();
+  return !!step && !!has(name, String.raw`=\s*0\s*[;,\n]`) && (step.includes("/") || (/^[\w$]+$/.test(step) && !!has(step, String.raw`=[^=;\n]{0,80}\/`)));
+}
+
 function objectEntry(object, name) {
   if(!object.startsWith("{")) {
     return "";
@@ -14816,6 +14844,13 @@ const rules = [
         }
 
         hits.push(m.index);
+      }
+
+      const shownNumber = /(?:\bset(?:Count(?:er)?|Display\w*|Val(?:ue)?|Num(?:ber)?|Current(?:Value|Count)?|Animated\w*|Shown\w*)\(|\.(?:textContent|innerText|innerHTML)\s*=)\s*(?:`\$\{\s*)?Math\.(?:floor|round|ceil)\(/;
+      for(const m of matches(shownNumber, code)) {
+        if(countsUpByHand(code, m.index, m.index + m[0].length - 1)) {
+          hits.push(m.index);
+        }
       }
 
       // GSAP and anime.js tween the element's text up from 0

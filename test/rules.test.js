@@ -407,6 +407,7 @@ const hostile = [
   ["staccato-slogan", "js", repeat("<h1>PLAN.<b>  <b> ", 300000)],
   ["count-up", "js", repeat("useCountUp(", 300000)],
   ["count-up", "js", repeat("new CountUp(", 300000)],
+  ["count-up", "js", repeat("setCount(Math.floor(a*b));setTimeout(/1000/1000/1000", 300000)],
   ["off-grid-spacing", "js", repeat(" mt-[13.", 300000)],
   ["off-grid-spacing", "js", " md:mt-[" + repeat("9", 900000) + "." + repeat("9", 900000) + "p"],
   ["glow-shadow", "js", repeat('shadow-primar shadow-destructiv ', 300000)],
@@ -1862,6 +1863,42 @@ test("count-up flags a GSAP or anime.js tween of the text up from zero", () => {
     "const t = { textContent: [0, 1] };",
   ]) {
     assert.ok(!flags("count-up", src, "Stats.tsx"), src);
+  }
+});
+
+test("count-up reads a counter written by hand with requestAnimationFrame, setInterval or setTimeout", () => {
+  const frame = (write) => `const tick = (now) => {\n  const progress = Math.min((now - began) / 2000, 1);\n  ${write}\n  if (progress < 1) requestAnimationFrame(tick);\n};\nrequestAnimationFrame(tick);\n`;
+  for(const write of [
+    "setCount(Math.floor(progress * end));",
+    "setDisplayValue(Math.round(easeOut(progress) * target));",
+    "setCount(Math.floor(5000 * (1 - Math.pow(1 - progress, 3))));",
+    "el.textContent = Math.floor(progress * target).toLocaleString();",
+    "el.innerText = `${Math.ceil(progress * target)}+`;",
+  ]) {
+    assert.deepStrictEqual(linesFor("count-up", frame(write), "Stats.tsx"), [3], write);
+  }
+
+  assert.deepStrictEqual(linesFor("count-up", "let shown = 0;\nconst step = end / 60;\nconst timer = setInterval(() => {\n  shown += step;\n  setCount(Math.floor(shown));\n  if (shown >= end) clearInterval(timer);\n}, 16);\n", "Stats.tsx"), [5]);
+  assert.deepStrictEqual(linesFor("count-up", '<b class="stat" data-goal="900">0</b>\n<script>\nconst grow = () => {\n  const shown = +stat.innerText;\n  const step = stat.dataset.goal / 100;\n  stat.innerText = Math.ceil(shown + step);\n  setTimeout(grow, 10);\n};\n</script>\n', "a.html"), [6]);
+
+  for(const write of [
+    "setCount(Math.round(from + (to - from) * progress));",
+    "setValue(Math.round(progress * 100));",
+    "setShown(Math.floor(progress * text.length));",
+    "setAngle(Math.round(progress * turn));",
+    "el.textContent = Math.round(bytes / 1024);",
+  ]) {
+    assert.deepStrictEqual(linesFor("count-up", frame(write), "Stats.tsx"), [], write);
+  }
+
+  for(const src of [
+    "setCount(Math.round(price * amount));",
+    "setInterval(() => setCount(Math.floor((Date.now() - began) / 1000)), 1000);",
+    "let left = 60;\nsetInterval(() => {\n  left -= 1 / 60;\n  el.textContent = Math.ceil(left);\n}, 16);",
+    "let shown = previous;\nconst step = (next - previous) / 60;\nsetInterval(() => {\n  shown += step;\n  setCount(Math.floor(shown));\n}, 16);",
+    "let seconds = 0;\nsetInterval(() => {\n  seconds += 1;\n  el.textContent = Math.floor(seconds);\n}, 1000);",
+  ]) {
+    assert.deepStrictEqual(linesFor("count-up", src, "Stats.tsx"), [], src);
   }
 });
 
