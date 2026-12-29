@@ -1723,11 +1723,16 @@ test("em-dash leaves the dash Cyrillic grammar needs alone", () => {
     ['"sale" = "Скидка 50% — только сегодня";', "ru.lproj/Localizable.strings"],
     [`<p>Скидка${" ".repeat(41)}50% — только сегодня</p>`, "Sale.tsx"],
     ["<p>Скидка&nbsp;50% — только сегодня</p>", "sale.html"],
+    ['"about" = "Acme Notes — это заметки для всей команды";', "ru.lproj/Localizable.strings"],
+    ['<resources><string name="language">%1$s — язык вашего телефона</string></resources>', "res/values-ru/strings.xml"],
+    ["<p>Перенос из Chrome&nbsp;— в один клик</p>", "import.html"],
+    ['{"about": "Acme \\u2014 \\u044d\\u0442\\u043e сервис"}', "lib/l10n/app_ru.arb"],
   ]) assert.ok(!flags("em-dash", src, file), src);
   for (const [src, file] of [
     ['"hero" = "Your week — sorted";', "en.lproj/Localizable.strings"],
     ["<p>Fast deploys — no config.</p>", "Hero.tsx"],
     ["<p>Ship fast — Быстро</p>", "Hero.tsx"],
+    ['"status" = "%1$@ failed — still showing %2$@";', "ru.lproj/Localizable.strings"],
   ]) assert.ok(flags("em-dash", src, file), src);
   // a Cyrillic dash first does not hide a later English one in the same text
   assert.deepStrictEqual(scanSource("<p>\n  Время — деньги,\n  fast deploys — no config\n</p>\n", "Hero.tsx").filter((f) => f.rule === "em-dash").map((f) => f.line), [3]);

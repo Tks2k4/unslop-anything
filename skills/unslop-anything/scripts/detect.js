@@ -13022,8 +13022,13 @@ const rules = [
           // a whole code point, so a Han character outside the BMP like 𠮷 is not cut in half
           const head = text.slice(0, d.index + String.fromCodePoint(text.codePointAt(d.index)).length);
           // an ASCII-only JSON resource writes the Cyrillic itself as \u0421 escapes too
-          const shown = re === escapedDash ? head.replace(/\\u([\da-fA-F]{4})/g, (esc, hex) => String.fromCharCode(parseInt(hex, 16))) : head;
-          const letter = /\p{L}(?=\P{L}*$)/u.exec(shown.replace(/&#?\w+;/g, " "));
+          const shown = (part) => (re === escapedDash ? part.replace(/\\u([\da-fA-F]{4})/g, (esc, hex) => String.fromCharCode(parseInt(hex, 16))) : part).replace(/&#?\w+;/g, " ");
+          const letter = /\p{L}(?=\P{L}*$)/u.exec(shown(head));
+          const next = /\p{L}/u.exec(shown(text.slice(d.index + d[0].length)));
+          if(next && /\p{Ll}/u.test(next[0]) && /\p{Script=Cyrillic}/u.test(next[0])) {
+            continue;
+          }
+
           // Script_Extensions, so the long vowel mark ー and the iteration mark 々 count as well
           if(!letter || !/[\p{Script=Cyrillic}\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}]/u.test(letter[0])) {
             return d;
