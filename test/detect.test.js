@@ -6422,6 +6422,40 @@ test("focus-removed reads the focus styles of styled-components and Emotion temp
   }
 });
 
+test("focus-removed reads the focus styles of style objects and style props", () => {
+  const lines = (src, file = "Field.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  for(const src of [
+    '<InputBase sx={{ outline: "none", "&:focus": { borderColor: "primary.main" } }} />\n',
+    'const Input = styled("input")(({ theme }) => ({\n  outline: 0,\n  ":focus": { boxShadow: theme.shadows[2] },\n}));\n',
+    "export const input = style({\n  border: `1px solid ${vars.line}`,\n  ':focus': {\n    outline: 'none',\n    borderColor: vars.accent,\n  },\n});\n",
+    "export const input = style({\n  outline: 'none',\n  selectors: { '&:hover, &:focus': { background: vars.hover } },\n});\n",
+    "const Input = styled(Base)({\n  outline: 'none',\n  [`&.${inputClasses.focused}`]: { border: '1px solid blue' },\n});\n",
+    '<chakra.a outline="none" _focus={{ opacity: 1, boxShadow: "outline" }} href="#top">Top</chakra.a>\n',
+    '<Button _focus={{ outline: "none" }} _focusVisible={{ ring: 2, ringColor: "blue.500" }}>Save</Button>\n',
+    '<Input outline="none" focusBorderColor="blue.500" />\n',
+    '<input style={{ outline: "none", borderColor: focused ? "blue" : "gray" }} onFocus={() => setFocused(true)} />\n',
+    '<input style={{ outline: "none", border: "1px solid gray" }} onFocus={(e) => { e.target.style.borderColor = "blue"; }} />\n',
+    "const input = { outline: 'none', ...focusRing };\n",
+    '<Button _hover={{ outline: "none" }} sx={{ "&:active": { outline: 0 } }}>Save</Button>\n',
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+
+  for(const [src, line = 1] of [
+    ['<InputBase sx={{ outline: "none", "&:hover": { borderColor: "primary.main" } }} />\n'],
+    ['<Input outline="none" _focus={{ boxShadow: "none" }} />\n'],
+    ['<Button _focus={{ outline: "none", boxShadow: "none" }}>Save</Button>\n'],
+    ['<Input outline="none" focusBorderColor="transparent" />\n'],
+    ["const input = {\n  outline: 'none',\n  ':focus': { borderColor: 'transparent' },\n};\n", 2],
+    ["const styles = {\n  input: { outline: 'none' },\n  button: { '&:focus': { borderColor: 'blue' } },\n};\n", 2],
+    ["const card = {\n  outline: 'none',\n  '& a:focus': { borderColor: 'blue' },\n};\n", 2],
+    ["const input = {\n  outline: 'none',\n  '&:-webkit-autofill:focus': { boxShadow: '0 0 0 100px white inset' },\n};\n", 2],
+    ['<input autoFocus style={{ outline: "none" }} onFocus={() => track("focus")} />\n'],
+  ]) {
+    assert.deepStrictEqual(lines(src), [line], src);
+  }
+});
+
 test("focus-removed flags outline-style: none and outlineStyle: \"none\" (issue #250)", () => {
   const lines = (src, file = "Field.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
   // Issue #250 repro:

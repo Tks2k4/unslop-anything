@@ -2429,46 +2429,57 @@ function oncePerBlock(code, indices) {
   return ret;
 }
 
+// Every template literal, ${...} and {...} of a script as it opens and closes, past strings and regexes,
+// as [position, "`" or "${" or "{", whether it opens].
+function* scriptScopes(code) {
+  const tokens = /["'`/\\{}$]/g;
+  const open = [];
+  let newline = -1;
+  let m;
+  while((m = tokens.exec(code))) {
+    const at = m.index;
+    const c = m[0];
+    if(open.at(-1) === "`") {
+      if(c === "\\") {
+        tokens.lastIndex = at + 2;
+      } else if(c === "`") {
+        open.pop();
+        yield [at, c, false];
+      } else if(c === "$" && code[at + 1] === "{") {
+        open.push("${");
+        tokens.lastIndex = at + 2;
+        yield [at, "${", true];
+      }
+    } else if(c === "`" || c === "{") {
+      open.push(c);
+      yield [at, c, true];
+    } else if(c === "}" && open.length) {
+      yield [at, open.pop(), false];
+    } else if(c === "/" && regexInExpression(code, at)) {
+      tokens.lastIndex = skipRegex(code, at);
+    } else if((c === '"' || c === "'") && !proseApostrophe(code, at)) {
+      if(newline < at) {
+        newline = code.indexOf("\n", at);
+        newline = newline < 0 ? code.length : newline;
+      }
+
+      tokens.lastIndex = Math.max(at + 1, skipExpressionLiteral(code, at, newline));
+    }
+  }
+}
+
 // The template literals of a script that mention `word`, read as CSS inside a rule for `&`, the element
 // they style. A ${...} reads as a variable, or as nothing where it stands as a statement, and the CSS of
 // a template inside it stays in its place. `scripts` holds the code of each ${...}.
 function cssTemplates(code, word) {
   const sheets = [];
   const frames = [];
-  const tokens = /["'`/\\{}$]/g;
   let text = [];
   let scripts = [];
   let from = 0;
-  let newline = -1;
-  let m;
-  while((m = tokens.exec(code))) {
-    const at = m.index;
+  for(const [at, kind, opens] of scriptScopes(code)) {
     const frame = frames.at(-1);
-    if(frame?.css) {
-      if(m[0] === "\\") {
-        tokens.lastIndex = at + 2;
-      } else if(m[0] === "`" || (m[0] === "$" && code[at + 1] === "{")) {
-        const piece = code.slice(from, at);
-        text.push(piece);
-        frame.statement = piece.trim() ? /[;{}]/.test(piece.trimEnd().at(-1)) : frame.statement;
-        from = at;
-        if(m[0] === "$") {
-          frames.push({ depth: 0 });
-          tokens.lastIndex = at + 2;
-          continue;
-        }
-
-        frames.pop();
-        const css = frames.length ? "" : text.join("");
-        if(word.test(css)) {
-          sheets.push({ text: `&{${blankComments(css, "css")}}`, offset: frame.at - 2, scripts });
-        }
-      }
-
-      continue;
-    }
-
-    if(m[0] === "`") {
+    if(kind === "`" && opens) {
       if(frame) {
         scripts.push(code.slice(from, at));
         text.push(code[from] === "`" ? ";" : " ", " ".repeat(at - from));
@@ -2479,19 +2490,8 @@ function cssTemplates(code, word) {
       }
 
       from = at + 1;
-      frames.push({ css: true, at: from, statement: true });
-    } else if(m[0] === "/") {
-      tokens.lastIndex = regexInExpression(code, at) ? skipRegex(code, at) : at + 1;
-    } else if((m[0] === '"' || m[0] === "'") && !proseApostrophe(code, at)) {
-      if(newline < at) {
-        newline = code.indexOf("\n", at);
-        newline = newline < 0 ? code.length : newline;
-      }
-
-      tokens.lastIndex = Math.max(at + 1, skipExpressionLiteral(code, at, newline));
-    } else if(m[0] === "{" && frame) {
-      frame.depth++;
-    } else if(m[0] === "}" && frame && --frame.depth < 0) {
+      frames.push({ at: from, statement: true });
+    } else if(kind === "${" && !opens) {
       frames.pop();
       const outer = frames.at(-1);
       const ends = /[^\S\n]*(?:[;\n`}]|\/[*/])/y;
@@ -2501,10 +2501,70 @@ function cssTemplates(code, word) {
       scripts.push(source);
       text.push(frame.nested || outer.statement ? `;${" ".repeat(source.length - 1)}` : `$${source.slice(1).replace(/\W/g, "_")}`);
       from = at + 1;
+    } else if(kind !== "{") {
+      const piece = code.slice(from, at);
+      text.push(piece);
+      frame.statement = piece.trim() ? /[;{}]/.test(piece.trimEnd().at(-1)) : frame.statement;
+      from = at;
+      if(opens) {
+        frames.push({});
+        continue;
+      }
+
+      frames.pop();
+      const css = frames.length ? "" : text.join("");
+      if(word.test(css)) {
+        sheets.push({ text: `&{${blankComments(css, "css")}}`, offset: frame.at - 2, scripts });
+      }
     }
   }
 
   return sheets;
+}
+
+// The innermost {...} of a script around each of the ascending `positions`, as { open, close, parent }.
+function enclosingObjects(code, positions) {
+  const found = new Map();
+  let top = null;
+  let next = 0;
+  const place = (end) => {
+    for(; next < positions.length && positions[next] < end; next++) {
+      if(top?.kind === "{") {
+        found.set(positions[next], top);
+      }
+    }
+  };
+  for(const [at, kind, opens] of scriptScopes(code)) {
+    place(at);
+    if(opens) {
+      top = { kind, open: at, close: -1, parent: top };
+    } else {
+      top.close = at;
+      top = top.parent;
+    }
+  }
+
+  return found;
+}
+
+// The declarations a style object makes at its own level, as CSS. A value that is not a plain string
+// or number reads as a variable.
+function objectCss(object) {
+  const names = { bg: "background", bgcolor: "background-color", shadow: "box-shadow", ring: "box-shadow" };
+  const css = [];
+  for(const item of expressionItems(object, 0, object.length)) {
+    const m = /^\s*(["'`]?)([\w$-]+)\1\s*:([^]*)$/.exec(item);
+    if(!m) {
+      continue;
+    }
+
+    const name = names[m[2].toLowerCase()] ?? m[2].replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+    const value = m[3].trim();
+    const literal = /^(?:(["'`])((?:(?!\1)[^$\\])*)\1|-?[\d.]+)(?:\s+as\s+const)?$/.exec(value);
+    css.push(`${name}: ${literal ? literal[2] ?? value : "$value"}`);
+  }
+
+  return css.join(";");
 }
 
 // Preserve offsets while making interpolated CSS values fail static value checks.
@@ -10968,15 +11028,15 @@ const rules = [
           if (!s.includes(":focus") && !pointerState(s)) restingBackgrounds.set(focusTarget(s), background);
         }
       }
-      const changesBackground = (rule) => {
-        if(/(?<![\w-])text-decoration(?:-line)?\s*:[^;]*\bunderline\b|@apply\s[^;]*(?<=\s)(?:bg-(?!none|transparent)[\w-]|underline(?![\w-]))/i.test(rule.body)) {
-          return true;
-        }
-
-        const background = backgroundOf(rule.body);
-        return !!background && !/^(?:none|transparent|inherit|initial|unset|revert|0)(?![\w-])/.test(background) &&
-          rule.parts.every((s) => restingBackgrounds.get(focusTarget(s)) !== background);
+      const underlines = (css) =>
+        /(?<![\w-])text-decoration(?:-line)?\s*:[^;]*\bunderline\b|@apply\s[^;]*(?<=\s)(?:bg-(?!none|transparent)[\w-]|underline(?![\w-]))/i.test(css);
+      const showsBackground = (css) => {
+        const background = backgroundOf(css);
+        return underlines(css) || (!!background && !/^(?:none|transparent|inherit|initial|unset|revert|0)(?![\w-])/.test(background));
       };
+      const changesBackground = (rule) =>
+        showsBackground(rule.body) &&
+        (underlines(rule.body) || rule.parts.every((s) => restingBackgrounds.get(focusTarget(s)) !== backgroundOf(rule.body)));
       const replacesOutline = (rule) =>
         rule.parts.some((s) => s.includes(":focus")) &&
         rule.parts.every((s) => s.includes(":focus") || pointerState(s)) &&
@@ -11044,6 +11104,69 @@ const rules = [
       // An image takes no focus, and ::-moz-focus-inner is Firefox's old inner border, not the outline.
       const unfocusable = (s) => /^(?!@)(?:[^]*[\s>+~])?img(?:[.#][\w-]+)*$|::-moz-focus-inner$/i.test(s);
       const mentionsUnfocusable = /img|focus-inner/i.test(code);
+      const noRing = /^(?:undefined|null|false|none|transparent|0)$|(?:none|reset|remove|(?<![a-z])no)(?![a-z])/i;
+      const drawsLook = (css) => drawsFocusIndicator(css, mixins) || drawsOutline(css) || showsBackground(css);
+      const objectAt = (text, open) => {
+        const close = closeIndex(text, open, true);
+        return close === -1 ? "" : text.slice(open + 1, close - 1);
+      };
+      // The value of a focus state (`_focus={{ ... }}`, "&:focus": ring) draws a ring, a border or a background.
+      const valueDraws = (value) => {
+        const open = value.indexOf("{");
+        return open === -1 ? /^(?!true\b|\d)[\w$.[\]()]+$/.test(value.trim()) && !noRing.test(value.trim()) : drawsLook(objectCss(objectAt(value, open)));
+      };
+      const looks = /^_?(?:outline|border|boxShadow|shadow|background|bg|ring)/i;
+      const focusInObject = (object) => [...expressionItems(object, 0, object.length)].some((item) => {
+        if(/^\s*\.\.\./.test(item)) {
+          return /focus/i.test(item) && !noRing.test(item);
+        }
+
+        const m = /^\s*(?:\[([^\]]*)\]|(["'`])((?:(?!\2)[^\n])*)\2|([\w$]+))\s*:([^]*)$/.exec(item);
+        if(!m) {
+          return false;
+        }
+
+        const key = m[1] ?? m[3] ?? m[4];
+        if(key === "selectors") {
+          return m[5].includes("{") && focusInObject(objectAt(m[5], m[5].indexOf("{")));
+        }
+
+        const own = (!m[4] || /^_?focus/i.test(key)) && key.split(",").some((part) => /focus/i.test(part) && !/autofill|[\s>+~]/.test(part.trim().replace(/^&/, "")));
+        return own ? valueDraws(m[5]) : looks.test(key) && /focus/i.test(m[5]);
+      });
+      const focusInTag = (tag) => [...tag.matchAll(/(?<![\w-])(_?[\w$]*focus[\w$]*)\s*=\s*(?:(["'])([^"']*)\2|\{)/gi)].some((m) => {
+        const value = m[2] ? m[3] : objectAt(tag, m.index + m[0].length - 1);
+        if(/^onFocus/i.test(m[1])) {
+          return /\.style\.(?:outline|border|boxShadow|background)\w*\s*=(?!=)/.test(value);
+        }
+
+        return m[2] || !value.includes("{") ? /(?:border|ring|outline|shadow)|^_/i.test(m[1]) && !noRing.test(value.trim()) : valueDraws(value);
+      });
+      let objects;
+      const spentOnObjects = { left: 4 * SCAN_BUDGET };
+      const objectDrawsFocus = (at, tag) => {
+        if(tag && focusInTag(tag)) {
+          return true;
+        }
+
+        objects ??= enclosingObjects(code, [...removals].sort((a, b) => a - b));
+        let object = objects.get(at);
+        for(let up = 0; object && object.close !== -1 && up < 2; up++, object = object.parent) {
+          if(object.draws === undefined) {
+            spentOnObjects.left -= object.close - object.open;
+            const text = spentOnObjects.left > 0 ? code.slice(object.open + 1, object.close) : "";
+            const key = /[^,;{}\n]*(?:=\s*\{[^,;{}\n]*)?$/.exec(code.slice(Math.max(0, object.open - 120), object.open))[0].trim();
+            object.state = /focus/i.test(key);
+            object.draws = object.state ? drawsLook(objectCss(text)) : /(?:^|\s)["'`]?(?:&?:|_)(?:hover|active)\b/.test(key) || focusInObject(text);
+          }
+
+          if(object.draws || !object.state) {
+            return object.draws;
+          }
+        }
+
+        return false;
+      };
       for (const at of removals) {
         const block = blockAt(at);
         const rule = block?.rule;
@@ -11065,7 +11188,7 @@ const rules = [
             continue;
           }
 
-          if (!fileHasFocusVisible) hits.push(at);
+          if (!fileHasFocusVisible && !objectDrawsFocus(at, tag)) hits.push(at);
           continue;
         }
         // A ring or border drawn by a focus rule replaces the outline, and so
