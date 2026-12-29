@@ -4906,6 +4906,36 @@ test("img-no-alt reads motion.img, chakra.img and a component drawn as an img", 
   }
 });
 
+test("img-no-alt reads the avatar and card images of UI libraries", () => {
+  const lines = (src, file = "Card.jsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "img-no-alt").map((f) => f.line);
+  const bootstrap = 'import { Card, Figure } from "react-bootstrap";\n';
+  for(const [src, line, file] of [
+    ['<template>\n  <el-avatar :size="50" :src="user.avatar" />\n</template>\n', 2, "Header.vue"],
+    ['<template>\n  <ElAvatar v-bind:src="user.avatar">AB</ElAvatar>\n</template>\n', 2, "Header.vue"],
+    ['<template>\n  <a-avatar :src="user.avatar" size="large" />\n</template>\n', 2, "Header.vue"],
+    ['<template>\n  <UAvatar src="/anna.jpg" size="lg" />\n</template>\n', 2, "Header.vue"],
+    ['<template>\n  <b-card-img src="/shoe.jpg" top></b-card-img>\n</template>\n', 2, "Card.vue"],
+    [`${bootstrap}export const Item = () => <Card.Img variant="top" src={photo} />;\n`, 2],
+    ['import Figure from "react-bootstrap/Figure";\nexport const Item = () => <Figure.Image src={photo} />;\n', 2],
+    ['import { CardImg } from "reactstrap";\nexport const Item = () => <CardImg top src={photo} />;\n', 2],
+    ['<script>\n  import { Img } from "flowbite-svelte";\n</script>\n<Img src={logo} />\n', 4, "Logo.svelte"],
+    ['import { Img } from "jsx-email";\nexport const Mail = () => <Img src={logo} width="80" />;\n', 2],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [line], src);
+  }
+
+  for(const [src, file] of [
+    ['<template>\n  <el-avatar :src="user.avatar" :alt="user.name" />\n  <el-avatar icon="user" />\n  <a-avatar>AB</a-avatar>\n  <UAvatar icon="i-user" />\n</template>\n', "Header.vue"],
+    ['<template>\n  <UAvatar v-bind="user.avatar" />\n  <a-avatar :src="user.avatar" alt="" />\n</template>\n', "Header.vue"],
+    [`${bootstrap}export const Item = () => <Card.Img src={photo} alt={name} />;\n`],
+    [`${bootstrap}export const Item = () => <Card.Img as={Chart} src={data} />;\n`],
+    ['import { Card } from "./Card";\nexport const Item = () => <Card.Img src={photo} title={name} />;\n'],
+    ['import { Img } from "@react-email/components";\nexport const Mail = () => <Img src={logo} width="80" />;\n'],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+});
+
 test("img-no-alt reads a component made with styled.img in the same file", () => {
   const lines = (src) => scanSource(src, "Card.tsx", { kind: "web" }).filter((f) => f.rule === "img-no-alt").map((f) => f.line);
   for(const [src, line] of [

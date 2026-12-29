@@ -12248,12 +12248,27 @@ const rules = [
       // next-cloudinary's <CldImage> and react-lazy-load-image-component's <LazyLoadImage> render an <img> too
       const budget = { spent: 0 };
       const rnFile = /\breact-native\b|\bStyleSheet\.create\b|\bfrom\s+["']expo-image["']/.test(code);
-      const styledImages = new Set([...matches(/\b(?:const|let|var)\s+([A-Z]\w*)\s*(?::[^=\n]{0,200})?=\s*(?:styled|chakra|tw)\s*(?:\.img(?!\w)|\(\s*(?:["'`]img["'`]|motion\.img(?!\w)))/, code)]
-        .filter((m) => !/\.attrs\b[\s\S]*\balt\b/.test(code.slice(m.index + m[0].length, m.index + m[0].length + 400).split("`")[0]))
-        .map((m) => m[1]));
-      const intoPicture = /(?<!\btype\s{0,9})\{(?:[^{}"';]*,)?\s*ImageResponse\s*(?:,[^{}"';]*)?\}\s*from\s*["']|\bfrom\s*["']satori["']/.test(code) || /(?:^|\/)OgImage\/[^/]+\.vue$/.test(file || "");
-      for (const m of matches(/<(?:img|enhanced:img|Image|Picture|NuxtImg|NuxtPicture|nuxt-img|nuxt-picture|v-img|VImg|b-img|b-img-lazy|BImg|ion-img|IonImg|q-img|QImg|el-image|ElImage|StaticImage|GatsbyImage|p-image|n-image|NImage|a-image|AImage|t-image|TImage|van-image|VanImage|amp-img|AmpImg|AvatarImage|AvatarPrimitive\.Image|Avatar\.Image|Avatar|CardMedia|CldImage|LazyLoadImage|input|[a-z]\w*\.img)(?=[\s/>])|<([A-Z][\w.]*|component)(?=[^<>]*\s(?:as|component|:?is)\s*=\s*(?:\{\s*)?(?:["'`]img["'`]|"'img'"))|<([A-Z]\w*)(?=[\s/>])/, code)) {
-        if(m[2] && !styledImages.has(m[2])) {
+      const named = [...matches(/(\btype\s{1,9})?\{([^{}"';]*)\}\s*from\s*["']([^"'\n]*)["']/, code)].filter((m) => !m[1]);
+      const imports = (name, library) => named.some((m) => library.test(m[3]) && m[2].split(",").some((part) => part.trim() === name));
+      const imageComponents = new Set(["el-avatar", "ElAvatar", "a-avatar", "AAvatar", "UAvatar", "b-card-img", "b-card-img-lazy", "BCardImg", "BCardImgLazy"]);
+      if(/["'](?:react-bootstrap|reactstrap)["'/]/.test(code)) {
+        ["Card.Img", "CardImg", "Figure.Image"].forEach((name) => imageComponents.add(name));
+      }
+
+      if(imports("Img", /^(?:flowbite-svelte|jsx-email)$/)) {
+        imageComponents.add("Img");
+      }
+
+      for(const m of matches(/\b(?:const|let|var)\s+([A-Z]\w*)\s*(?::[^=\n]{0,200})?=\s*(?:styled|chakra|tw)\s*(?:\.img(?!\w)|\(\s*(?:["'`]img["'`]|motion\.img(?!\w)))/, code)) {
+        const attrs = code.slice(m.index + m[0].length, m.index + m[0].length + 400).split("`")[0];
+        if(!/\.attrs\b[\s\S]*\balt\b/.test(attrs)) {
+          imageComponents.add(m[1]);
+        }
+      }
+
+      const intoPicture = imports("ImageResponse", /./) || /\bfrom\s*["']satori["'/]/.test(code) || /(?:^|\/)OgImage\/[^/]+\.vue$/.test(file || "");
+      for (const m of matches(/<(?:img|enhanced:img|Image|Picture|NuxtImg|NuxtPicture|nuxt-img|nuxt-picture|v-img|VImg|b-img|b-img-lazy|BImg|ion-img|IonImg|q-img|QImg|el-image|ElImage|StaticImage|GatsbyImage|p-image|n-image|NImage|a-image|AImage|t-image|TImage|van-image|VanImage|amp-img|AmpImg|AvatarImage|AvatarPrimitive\.Image|Avatar\.Image|Avatar|CardMedia|CldImage|LazyLoadImage|input|[a-z]\w*\.img)(?=[\s/>])|<([A-Z][\w.]*|component)(?=[^<>]*\s(?:as|component|:?is)\s*=\s*(?:\{\s*)?(?:["'`]img["'`]|"'img'"))|<([A-Za-z][\w.-]*)(?=[\s/>])/, code)) {
+        if(m[2] && !imageComponents.has(m[2])) {
           continue;
         }
 
