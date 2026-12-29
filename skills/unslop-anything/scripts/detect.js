@@ -5522,8 +5522,20 @@ function mapsToList(text, regexes = false) {
     }
 
     const end = closeIndex(text, call.lastIndex - 1, regexes);
-    if (end === -1 || !/^\s*\.join\s*\(/.test(text.slice(end, end + 200))) return true;
+    if (end === -1 || !mapsToData(text, call.lastIndex, end, regexes)) return true;
     call.lastIndex = end;
+  }
+  return false;
+}
+
+function mapsToData(text, start, end, regexes) {
+  if (/^\(?\s*(\w+)\s*(?:,\s*\w+\s*)?\)?\s*=>\s*\1(?:[?!]?\.\w+)+\s*$/.test(text.slice(start, Math.min(end - 1, start + 200)))) return true;
+  for (let links = 0, at = end; links < 8 && at !== -1; links++) {
+    const link = /^\s*\??\.\s*(\w+)\s*(\()?/.exec(text.slice(at, at + 200));
+    if (!link) return false;
+    if (/^(?:join|includes|contains|indexOf|some|any|every|find|findIndex|fold|length|isEmpty|isNotEmpty)$/.test(link[1])) return true;
+    if (link[1] === "reduce" && !/<[A-Za-z]/.test(text.slice(start, end))) return true;
+    at = link[2] ? closeIndex(text, at + link[0].length - 1, regexes) : at + link[0].length;
   }
   return false;
 }
@@ -5582,7 +5594,7 @@ const LOOP_LAYOUTS = {
   },
   dart: {
     loop: /\.map\b|\bList\.generate\b|\bfor\b/,
-    aside: /^(?:Row|DropdownButton(?:FormField)?|DropdownMenu|PopupMenuButton|MenuAnchor|SegmentedButton|Cupertino(?:Sliding)?SegmentedControl|CupertinoPicker|ToggleButtons|TabBar(?:View)?|PageView|(?:Bottom)?NavigationBar)(?:\.|$)/,
+    aside: /^(?:\w*Chart|Row|DropdownButton(?:FormField)?|DropdownMenu|PopupMenuButton|MenuAnchor|SegmentedButton|Cupertino(?:Sliding)?SegmentedControl|CupertinoPicker|ToggleButtons|TabBar(?:View)?|PageView|(?:Bottom)?NavigationBar)(?:\.|$)/,
     rows: /^(?:Column|Wrap|ListView|GridView|Table|DataTable|SingleChildScrollView|CustomScrollView)(?:\.|$)/,
   },
 };
@@ -5594,7 +5606,9 @@ function withoutAsideLoops(text, stack) {
   const open = [];
   let aside = false;
   let call = null;
-  for (const m of matches(new RegExp(`${layout.loop.source}|[(){}[\\]]`), masked)) {
+  let callback = -1;
+  let before = false;
+  for (const m of matches(new RegExp(`${layout.loop.source}|\\bon[A-Z]\\w*\\s*:|[(){}[\\],]`), masked)) {
     if ("([{".includes(m[0])) {
       const args = m[0] === "{" && call && !masked.slice(call.end, m.index).trim() ? masked.slice(call.at, call.end) : null;
       const name = args ? call.name : /[A-Za-z_][\w.]*(?=(?:<[\w<>?, .]*>)?\s*$)/.exec(masked.slice(Math.max(0, m.index - 100), m.index))?.[0] ?? "";
@@ -5605,7 +5619,19 @@ function withoutAsideLoops(text, stack) {
     } else if (")]}".includes(m[0])) {
       const opened = open.pop();
       aside = opened?.aside ?? false;
+      if (open.length < callback) callback = -1;
       call = m[0] === ")" && opened ? { ...opened, end: m.index + 1 } : null;
+    } else if (m[0] === ",") {
+      if (callback === open.length) {
+        aside = before;
+        callback = -1;
+      }
+    } else if (m[0].endsWith(":")) {
+      if (callback === -1) {
+        callback = open.length;
+        before = aside;
+        aside = true;
+      }
     } else if (aside) {
       out.fill(" ", m.index, m.index + m[0].length);
     }
@@ -5618,12 +5644,27 @@ function withoutAsideMaps(code, raw) {
   const out = code.split("");
   const open = [];
   let aside = false;
-  for (const m of matches(/(?<![\w$)\]])<(\/?)([A-Za-z][\w.]*)|\.map\b/, code)) {
-    if (!m[2]) {
-      if (aside) out.fill(" ", m.index, m.index + m[0].length);
+  let propsEnd = 0;
+  let callbackEnd = 0;
+  for (const m of matches(/(?<![\w$)\]])<(\/?)([A-Za-z][\w.]*)|\bon[A-Z]\w*=\{|\.map\(/, code)) {
+    if (budget.spent > SCAN_BUDGET) return code;
+    const from = m.index + m[0].length;
+    if (m[0] === ".map(") {
+      let data = aside;
+      if (!data && m.index < propsEnd) {
+        const built = code.slice(from, closeIndex(code, from - 1, true));
+        budget.spent += built.length;
+        data = (m.index < callbackEnd || /=>|\bfunction\b/.test(built)) && !/(?<![\w$)\]])<[A-Za-z>]/.test(built);
+      }
+      if (data) out.fill(" ", m.index, from - 1);
       continue;
     }
-    if (budget.spent > SCAN_BUDGET) return code;
+    if (m[0].endsWith("{")) {
+      const end = closeIndex(code, from - 1, true);
+      budget.spent += Math.max(end - from, 0);
+      callbackEnd = Math.max(callbackEnd, end);
+      continue;
+    }
     if (m[1]) {
       const at = open.findLastIndex((tag) => tag.name === m[2]);
       budget.spent += open.length - at;
@@ -5633,12 +5674,13 @@ function withoutAsideMaps(code, raw) {
       }
       continue;
     }
-    const end = budgetedTagEnd(code, m.index + m[0].length, budget);
+    const end = budgetedTagEnd(code, from, budget);
+    propsEnd = Math.max(propsEnd, end);
     if (end === -1 || code[end - 1] === "/") continue;
     open.push({ name: m[2], aside });
     const props = raw.slice(m.index, end);
     const wraps = /\bflexWrap\s*(?:=|:)\s*\{?\s*["']wrap["']|(?<![\w-])flex-wrap(?![\w-])/.test(props);
-    if (/^(?:Picker|MapView|Svg|PagerView|Swiper|Menu|Canvas|Select|DropdownMenu|ContextMenu)(?:\.|$)/.test(m[2])) aside = true;
+    if (/^(?:\w*Chart|Picker|MapView|Svg|PagerView|Swiper|Menu|Canvas|Select|DropdownMenu|ContextMenu)(?:\.|$)/.test(m[2])) aside = true;
     else if (/^[HX]Stack$/.test(m[2])) aside = !wraps;
     else if (/^(?:Animated\.)?(?:View|SafeAreaView|ScrollView)$|^[VY]Stack$/.test(m[2])) aside = !wraps && /\bflexDirection\s*:\s*["']row["']|(?<![\w:-])flex-row(?![\w-])/.test(props);
   }

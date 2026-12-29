@@ -15593,6 +15593,53 @@ test("unvirtualized-list leaves a loop that fills a menu, a picker, a chart or a
   }
 });
 
+test("unvirtualized-list leaves a map that builds data for a prop, a callback or a line of text alone", () => {
+  const rules = (src, file) => scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "unvirtualized-list").map((f) => f.line);
+  const native = (child) => rules(`<ScrollView>\n  ${child}\n</ScrollView>\n`, "Cart.tsx");
+  for (const child of [
+    '<Button title="Save" onPress={() => save(items.map((i) => i.id))} />',
+    '<Button title="Save" onPress={() => save(items.map(getId))} />',
+    "<TextInput onChangeText={(t) => setRows((prev) => prev.map((row, i) => (i === index ? t : row)))} />",
+    "<PickerSelect items={countries.map((c) => ({ label: c.name, value: c.code }))} />",
+    "<LineChart data={points.map((p) => ({ x: p.time, y: p.value }))} />",
+    "<Avatars icon={<Icon name=\"users\" />} urls={people.map((p) => p.avatar)} />",
+    '<Text>{tags.map((t) => t.name).filter(Boolean).join(" · ")}</Text>',
+    "<Text>{cart.map((c) => c.price * c.count).reduce((a, b) => a + b, 0)}</Text>",
+    "{items.map((i) => i.id).includes(picked) && <Footer />}",
+  ]) {
+    assert.deepStrictEqual(native(child), [], child);
+  }
+  for (const child of [
+    "{items.map(renderRow)}",
+    "{items.map((i) => <Row key={i.id} />).filter(Boolean)}",
+    "{names.map((n) => <Text key={n}>{n}</Text>).reduce((a, b) => [a, <Line />, b])}",
+    "<Section rows={items.map((i) => <Row key={i.id} />)} />",
+    "<Section header={<View>{items.map(renderRow)}</View>} />",
+    "<Section onLayout={() => log(items.map((i) => i.id))}>{items.map(renderRow)}</Section>",
+  ]) {
+    assert.deepStrictEqual(native(child), [1], child);
+  }
+
+  const dart = (child) => rules(`ListView(\n  children: [\n    ${child},\n  ],\n)\n`, "cart.dart");
+  for (const child of [
+    "ElevatedButton(onPressed: () => save(items.map((i) => copyOf(i)).toList()), child: const Text('Save'))",
+    "TextField(onChanged: (v) { setState(() => rows = rows.map((r) => r.copyWith(name: v)).toList()); })",
+    "Text(people.map((p) => format(p)).toList().join(', '))",
+    "Text(cart.map((c) => c.price * c.count).fold(0, sum).toString())",
+    "AvatarRow(urls: people.map((p) => p.avatar).toList())",
+    "LineChart(LineChartData(lineBarsData: [LineChartBarData(spots: points.map((p) => FlSpot(p.x, p.y)).toList())]))",
+  ]) {
+    assert.deepStrictEqual(dart(child), [], child);
+  }
+  for (const child of [
+    "ExpansionTile(onExpansionChanged: (open) => log(open), children: items.map((i) => ItemTile(i)).toList())",
+    "GestureDetector(onTap: () => pick(items.map((i) => i.id)), child: Column(children: items.map((i) => ItemTile(i)).toList()))",
+    "Column(children: items.map((i) => buildTile(i)).toList())",
+  ]) {
+    assert.deepStrictEqual(dart(child), [1], child);
+  }
+});
+
 test("unvirtualized-list catches eager Flutter slivers in CustomScrollView (issue #793)", () => {
   const lines = (src) => scanSource(src, "orders_page.dart").filter((f) => f.rule === "unvirtualized-list").map((f) => f.line);
   const scroll = (sliver) => `CustomScrollView(\n  slivers: [SliverAppBar(), ${sliver}],\n)\n`;
