@@ -14610,6 +14610,10 @@ const rules = [
       const badgeName = /^(?:[\w.]*(?:Badge|Chip|Pill)|Tag|[\w.]*\.Tag|ion-badge|ion-chip|v-chip|v-badge|el-tag|el-badge|mat-chip|sl-badge|sl-tag|n-tag|a-tag|b-badge|q-badge|q-chip)$/;
       // "Most popular" is the pricing card's version of Popular (issue #1351)
       const word = String.raw`(?:New|NEW|Beta|BETA|Hot|HOT|AI|Popular|POPULAR|[Mm]ost\s+[Pp]opular|MOST\s+POPULAR|Trending|TRENDING)!?`;
+      const tapped = (name, tag) =>
+        ownTagAttribute(tag, /\s(?:on(?:Click|Press|Change|Select|Toggle|Delete|Remove|Close)\w*|onclick|(?:on:|@|v-on:)click|\(click\)|[[:]?(?:selected|checked)\]?|v-model|clickable|closable|removable|filter|aria-(?:pressed|selected|checked))(?=[\s=/>.:])/) ||
+        (/(?:tag|chip)$/i.test(name) && ownTagAttribute(tag, /\s(?:href|to|routerLink)\s*=/)) ||
+        (/chip$/i.test(name) && ownTagAttribute(tag, /\s:?value\s*=/));
       const pillClass = /\b(?:badge|pill|chip|tag)\b|(?=.*\brounded(?:-full|-md|-sm)?\b)(?=.*\b(?:text-xs\b|text-\[(?:1[01]px|0\.\d+rem)\](?![\w-])))(?=.*\bp[xy]?-)/;
       // #1415: a string literal child, <Badge>{"New"}</Badge>, is the same badge
       for (const m of matches(new RegExp(String.raw`>\s*(?:${word}|\{\s*(["'\`])${word}\1\s*\})\s*<\/(?<tag>[A-Za-z][\w.:-]*)\s*>`), code)) {
@@ -14680,7 +14684,7 @@ const rules = [
           }
         }
         const isBadge = badgeName.test(name) || (/^(?:span|div|small|sup|p|mark)$/.test(name) && pillClass.test(classText));
-        if (!isBadge || renderedConditionally(code, open, ownTag) || turnedOffByState(code, open, ownTag)) continue;
+        if (!isBadge || renderedConditionally(code, open, ownTag) || turnedOffByState(code, open, ownTag) || tapped(name, ownTag)) continue;
         hits.push(open);
       }
       // MUI writes the same badge text in a prop: <Chip label="New" /> is self-closing and
@@ -14694,7 +14698,7 @@ const rules = [
         const end = budgetedTagEnd(code, m.index + m[0].length, propBudget);
         if (end === -1) break;
         const ownTag = code.slice(m.index, end + 1);
-        if (!propBadge.test(ownTag) || renderedConditionally(code, m.index, ownTag) || turnedOffByState(code, m.index, ownTag)) continue;
+        if (!propBadge.test(ownTag) || renderedConditionally(code, m.index, ownTag) || turnedOffByState(code, m.index, ownTag) || tapped(m[1], ownTag)) continue;
         if (!hits.includes(m.index)) hits.push(m.index);
       }
       return hits;

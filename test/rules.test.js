@@ -1317,6 +1317,25 @@ test("static-badge flags a New, Beta or Hot badge that renders whatever the stat
   ]) assert.ok(!flags("static-badge", src, file), src);
 });
 
+test("static-badge leaves a chip alone that people tap, such as a filter or a topic link", () => {
+  for (const [src, file] of [
+    ['<Chip label="New" onClick={() => setFilter("new")} />', "Filters.tsx"],
+    ['<Chip selected={sort === "popular"} onPress={() => setSort("popular")}>Popular</Chip>', "Filters.tsx"],
+    ['<Chip.Group>\n  <Chip value="new">New</Chip>\n  <Chip value="popular">Popular</Chip>\n</Chip.Group>', "Filters.tsx"],
+    ['<v-chip @click="sort = \'popular\'">Popular</v-chip>', "Filters.vue"],
+    ['<v-chip-group v-model="sort">\n  <v-chip value="new">New</v-chip>\n</v-chip-group>', "Filters.vue"],
+    ['<ion-chip (click)="filter(\'popular\')">Popular</ion-chip>', "filters.component.html"],
+    ['<Tag href="/topics/ai">AI</Tag>', "Post.tsx"],
+    ['<Tag closable onClose={clear}>Beta</Tag>', "Filters.tsx"],
+  ]) assert.ok(!flags("static-badge", src, file), src);
+
+  for (const [src, file] of [
+    ['<Chip color="primary" size="small">Popular</Chip>', "Plan.tsx"],
+    ['<Badge href="/changelog">New</Badge>', "Nav.tsx"],
+    ['<v-badge value="New"><BellIcon /></v-badge>', "Nav.vue"],
+  ]) assert.ok(flags("static-badge", src, file), src);
+});
+
 test("static-badge leaves a badge alone that an if, a switch case or a <Show> turns off", () => {
   for (const [src, file] of [
     ['function StatusBadge({ status }) {\n  switch(status) {\n    case "new":\n      return <Badge>New</Badge>;\n    default:\n      return <Badge>Paid</Badge>;\n  }\n}\n', "StatusBadge.tsx"],

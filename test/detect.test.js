@@ -19538,7 +19538,7 @@ test("static-badge reads HTML tag and attribute names in any case", () => {
   // A badge with a count in it stays quiet in any case.
   assert.deepStrictEqual(lines('<SPAN CLASS="badge">3</SPAN>\n'), []);
   // Prop-based badges with earlier JSX expressions containing < or >.
-  assert.deepStrictEqual(lines('<Chip onClick={() => open(true)} label="New" />\n', "Card.tsx"), [1]);
+  assert.deepStrictEqual(lines('<Chip sx={(theme) => theme.chip} label="New" />\n', "Card.tsx"), [1]);
   assert.deepStrictEqual(lines('<Chip disabled={count > 0} label="Beta" />\n', "Card.tsx"), [1]);
   assert.deepStrictEqual(lines('<Chip icon={<Star />} label="Hot" />\n', "Card.tsx"), [1]);
 });
