@@ -5865,7 +5865,7 @@ const SCAN_BUDGET = 10_000_000;
 const REACT_BOXES = {
   "Chakra, Mantine, MUI, Bootstrap, shadcn": [
     ...["Box", "Stack", "HStack", "VStack", "Wrap", "Center", "Text", "Group", "Flex", "Grid", "SimpleGrid", "Typography", "Paper", "Surface"],
-    ...["Avatar", "Chip", "Toolbar", "Alert", "ListItem", "List.Item", "ListGroupItem", "ListGroup.Item"],
+    ...["Avatar", "Chip", "Toolbar", "Alert", "Banner", "ListItem", "List.Item", "ListGroupItem", "ListGroup.Item"],
     ...["Card", "Card.Root", "Card.Header", "Card.Body", "CardHeader", "CardContent", "CardMedia", "CardActions", "CardFooter"],
     ...["Accordion.Item", "AccordionDetails", "TableContainer", "TableHead", "TableBody", "TableRow", "TableCell"],
   ],
