@@ -7102,6 +7102,26 @@ test("nested-cards leaves a popover, a chip, a key or an icon tile inside a card
   }
 });
 
+test("nested-cards leaves a card without its border and shadow alone, inside or outside", () => {
+  const lines = (src, file = "Tabs.vue") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "nested-cards").map((f) => f.line);
+  for(const [name, flat] of [
+    ["v-card", "flat"], ["v-card", ':key="tab" flat class="pa-4"'], ["q-card", "flat"], ["Card", 'className="border-0 p-0 shadow-none"'],
+    ["Card", 'className={cn("border-none bg-transparent shadow-none", className)}'], ["Card", "elevation={0}"], ["Card", "sx={{ p: 2 }} elevation={0}"],
+  ]) {
+    const file = name === "Card" ? "Tabs.tsx" : "Tabs.vue";
+    assert.deepStrictEqual(lines(`<${name}>\n  <${name} ${flat}>x</${name}>\n</${name}>\n`, file), [], flat);
+    assert.deepStrictEqual(lines(`<${name} ${flat}>\n  <${name}>x</${name}>\n</${name}>\n`, file), [], flat);
+    assert.deepStrictEqual(lines(`<${name}>\n  <${name} ${flat}><${name}>x</${name}></${name}>\n</${name}>\n`, file), [1], flat);
+  }
+  for(const [name, box] of [
+    ["v-card", 'flat color="grey-lighten-4"'], ["v-card", "flat border"], ["q-card", "flat bordered"], ["v-card", ':flat="false"'],
+    ["Card", 'className="border-0"'], ["Card", 'className="shadow-none"'], ["Card", 'className="border-0 bg-muted shadow-none"'],
+    ["Card", 'elevation={0} variant="outlined"'], ["Card", 'elevation={0} sx={{ border: 1, borderColor: "divider" }}'],
+  ]) {
+    assert.deepStrictEqual(lines(`<${name}>\n  <${name} ${box}>x</${name}>\n</${name}>\n`, name === "Card" ? "Tabs.tsx" : "Tabs.vue"), [1], box);
+  }
+});
+
 test("img-no-alt accepts Angular [alt] bindings and Svelte {alt} shorthand", () => {
   const rulesFor = (src, file) => scanSource(src, file).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('<img [src]="u.avatar" [alt]="u.name">\n', "a.component.html"), []);

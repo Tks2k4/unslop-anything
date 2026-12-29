@@ -1499,6 +1499,18 @@ function isClassCard(name, attributes) {
     && utils.some((c) => c === "bg-card" || (/^shadow(?:-|$)/.test(c) && c !== "shadow-none"));
 }
 
+function isFlatCard(name, attributes) {
+  if(/border(?!-(?:0|none)(?![\w-]))|outlined|background|color|elevation-|shadow(?!-none)|(?<![\w-])bg-(?!transparent|card)/i.test(attributes)) {
+    return false;
+  }
+
+  const utils = ownUtilities(attributes);
+
+  return (/^(?:v-card|VCard|q-card|QCard)$/.test(name) && /(?:^|\s)flat(?=[\s/]|$)/.test(attributes))
+    || /(?:^|\s):?elevation=(?:\{\s*0\s*\}|["']0["'])/.test(attributes)
+    || (utils.some((c) => c === "border-0" || c === "border-none") && utils.includes("shadow-none"));
+}
+
 function isLayerOrChip(name, attributes) {
   if(/^(?:kbd|code)$|(?:Popover|Menu|Dropdown|Select|Combobox|Listbox|Tooltip|HoverCard|Dialog)\.?(?:Content|Items?|Options|Popup|Panel|Positioner|Trigger|Button)?$/.test(name)) {
     return true;
@@ -7924,13 +7936,14 @@ const rules = [
         // Nuxt UI's UCard / u-card and BootstrapVue's b-card / BCard nest the same way (#1081).
         const cardTags = "(Card\\.Root|Card|IonCard|ion-card|VCard|v-card|mat-card|QCard|q-card|ElCard|el-card|NCard|n-card|ACard|a-card|p-card|nz-card|sl-card|fast-card|FastCard|TCard|t-card|UCard|u-card|BCard|b-card)";
         const cardName = new RegExp(`^${cardTags}$`);
-        const isCard = (name, attributes) => cardName.test(name) || (isClassCard(name, attributes) && !isLayerOrChip(name, attributes));
+        const isCard = (name, attributes) => (cardName.test(name) && !isFlatCard(name, attributes)) || (isClassCard(name, attributes) && !isLayerOrChip(name, attributes));
         // useState<Card>() is a type argument, not a card: a name sits right before its "<".
         for (const m of matches(new RegExp(`(?<!\\w(?<!\\breturn))<${cardTags}(?=[\\s/>])`), code)) {
           if (budget.spent > SCAN_BUDGET) break;
           const end = budgetedTagEnd(code, m.index + m[0].length, budget);
           if (end === -1) continue;
-          if (/\/\s*$/.test(code.slice(m.index + m[0].length, end))) continue;
+          const attributes = code.slice(m.index + m[0].length, end);
+          if (/\/\s*$/.test(attributes) || isFlatCard(m[1], attributes)) continue;
           if (containsNestedTag(code, end + 1, m[1], isCard, budget)) hits.push(m.index);
         }
         // Plain HTML and Tailwind write the card as a class (#414): Bootstrap's card, or
