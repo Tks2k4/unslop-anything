@@ -951,12 +951,19 @@ function loadingDot(code, index, classes) {
     return true;
   }
 
+  const tag = ownerTag(code, index, true) ?? classes;
+  const animation = /(?<![\w$-])animation(?:Name|-name)?\s*:\s*["'`]?([^"'`;}\n]*)/.exec(tag);
+  const repeats = /^<(?:motion|m)\.[\s\S]*(?<![\w$])repeat\s*:\s*(?:Infinity|Number\.POSITIVE_INFINITY)(?![\w$])/.test(tag);
+  if(!/(?<![\w-])absolute(?![\w-])/.test(classes) && (resting(LOADING_CLASS) || LOADING_ANIMATION.test(animation?.[1] ?? "") || (repeats && /(?<![\w$])(?:y\s*:\s*\[|delay\s*:\s*[A-Za-z(])/.test(tag)))) {
+    return true;
+  }
+
   if(!resting("pulse")) {
     return false;
   }
 
   const delay = /\[animation-delay:[^\]\s]*\]|animation-delay\s*:|animationDelay\s*:/;
-  if(delay.test(ownerTag(code, index, true) ?? classes)) {
+  if(delay.test(tag)) {
     return true;
   }
 
@@ -2724,12 +2731,14 @@ function enclosingBlock(code, at) {
   return { selector: code.slice(from + start + 1, from + open).trim(), start: from + start + 1 };
 }
 
-const CONTROL_PART = /(?<![a-z])thumb(?![a-z])|(?:resize|drag|crop|flow|slider|range)[\w-]*handle|scrollbar|radio|checkbox|(?:clr|colou?rs?)[\w-]*(?:picker|panel|marker|cursor|slider)|sp-dragger|(?<![a-z])pag(?:ination|er)(?![a-z])|flex-control-nav|(?:slick|slide(?:r|show)?|carousel|swiper|splide|glide|gallery|owl)[\w-]*(?:(?:dot|bullet|page|pagination|indicator|control|nav)|[^,{}]*\.dots?(?![\w-]))/i;
+const LOADING_ANIMATION = /(?<![\w-])(?:spin|rotate|spinner-border)(?![\w-])|bounc|typing|loading/i;
+const LOADING_CLASS = String.raw`(?:[\w-]*(?:typing|loading|bounc)[\w-]*|\[(?:spin|rotate|[\w-]*(?:typing|loading|bounc))[^\]\s]*\])`;
+const CONTROL_OR_LOADER = /(?<![a-z])(?:typing|(?:pre)?load(?:ing|er)|spinner|thinking)|(?<![a-z])thumb(?![a-z])|(?:resize|drag|crop|flow|slider|range)[\w-]*handle|scrollbar|radio|checkbox|(?:clr|colou?rs?)[\w-]*(?:picker|panel|marker|cursor|slider)|sp-dragger|(?<![a-z])pag(?:ination|er)(?![a-z])|flex-control-nav|(?:slick|slide(?:r|show)?|carousel|swiper|splide|glide|gallery|owl)[\w-]*(?:(?:dot|bullet|page|pagination|indicator|control|nav)|[^,{}]*\.dots?(?![\w-]))/i;
 
-function insideControlPart(css, at) {
+function drawsControlOrLoader(css, at) {
   let block = enclosingBlock(css, at);
   for(let depth = 0; block && depth < 5; depth++) {
-    if(block.selector && block.selector.split(",").every((part) => CONTROL_PART.test(part))) {
+    if(block.selector && block.selector.split(",").every((part) => CONTROL_OR_LOADER.test(part))) {
       return true;
     }
 
@@ -7280,8 +7289,8 @@ const rules = [
           const rad = radiusRe.exec(around);
           if (!jsRound(rad && { 1: rad[2], 2: rad[3], 3: rad[4] }, w)) continue;
           // a spinner is small and round too, like animate-spin below
-          const anim = /(?<![\w$-])["']?animation(?:Name)?["']?\s*:\s*(?:(["'`])([^"'`\n]*)\1|([\w$.]+))/.exec(own);
-          if(anim && /(?<![\w-])spin(?![\w-])/.test(anim[2] ?? anim[3])) {
+          const anim = /(?<![\w$-])["']?animation(?:Name)?["']?\s*:\s*(?:["'`]([^"'`\n]*)|([\w$.]+))/.exec(own);
+          if(anim && LOADING_ANIMATION.test(anim[1] ?? anim[2])) {
             continue;
           }
 
@@ -7296,10 +7305,6 @@ const rules = [
         const templateHead = String.raw`(?:[^\x60\n$]|\$(?!\{)){0,300}`;
         const dotSize = String.raw`\b(?:[wh]|size)-(?:1|1\.5|2|2\.5|3)\b`;
         for (const m of matches(new RegExp(String.raw`["'\x60][^"'\x60\n]*${dotSize}[^"'\x60\n]*["'\x60]|\x60${templateHead}${dotSize}${templateHead}\$\{`), code)) {
-          if(loadingDot(code, m.index, m[0])) {
-            continue;
-          }
-
           // As in the @apply branch below: a fraction (w-1/2, size-2/3) is a share of the parent,
           // not a small size, and min-w-2 / max-h-2 only bound the size, so neither supplies a dimension.
           const dim = "(?:1|1\\.5|2|2\\.5|3)(?![\\w./])";
@@ -7307,7 +7312,7 @@ const rules = [
           const both = new RegExp(`(?<![\\w-])(?:tw-)?w-${dim}`).test(own) && new RegExp(`(?<![\\w-])(?:tw-)?h-${dim}`).test(own);
           // A spinner is small and round too, but it is a loading indicator, not a status dot.
           if (/(?<![\w-])(?:tw-)?animate-spin(?![\w-])/.test(own)) continue;
-          if (/(?<![\w-])(?:tw-)?rounded-full(?![\w-])/.test(own) && (both || new RegExp(`(?<![\\w-])(?:tw-)?size-${dim}`).test(own)) && !insideSelectionIndicator(code, m.index)) hits.push(m.index);
+          if (/(?<![\w-])(?:tw-)?rounded-full(?![\w-])/.test(own) && (both || new RegExp(`(?<![\\w-])(?:tw-)?size-${dim}`).test(own)) && !insideSelectionIndicator(code, m.index) && !loadingDot(code, m.index, m[0])) hits.push(m.index);
         }
         // Arbitrary Tailwind sizes: w-[6px] h-[6px] and size-[8px] with rounded-full.
         // The lookbehind keeps min-w-[8px] and max-h-[8px] from supplying a dimension.
@@ -7333,7 +7338,7 @@ const rules = [
         const c = m[0];
         if (!/(?<![\w-])(?:tw-)?rounded-full(?![\w-])/.test(c) || /(?<![\w-])(?:tw-)?animate-spin(?![\w-])/.test(c)) continue;
         // a rule for a slider or switch thumb, or a radio's checked mark, styles a control part
-        if(insideControlPart(code, m.index)) {
+        if(drawsControlOrLoader(code, m.index)) {
           continue;
         }
 
@@ -7419,11 +7424,15 @@ const rules = [
             if (r.open !== undefined) around = r;
             const w = measure(effective(r.text, "width") ?? effective(r.text, "inline-size"));
             if (!small(w)) continue;
+            if(LOADING_ANIMATION.test((effective(r.text, "animation") ?? effective(r.text, "animation-name"))?.raw ?? "")) {
+              continue;
+            }
+
             const hDecl = effective(r.text, "height") ?? effective(r.text, "block-size");
             const aspect = effective(r.text, "aspect-ratio");
             const square = hDecl ? measure(hDecl) === w : (aspect && /^1(?:\s*\/\s*1)?$/i.test(aspect.raw));
             if (!square) continue;
-            if (round(effective(r.text, "border-radius"), w) && !(r.open === undefined ? insideSelectionIndicator(css, m.index) : insideControlPart(css, m.index + 1))) hits.push(offset + m.index + m[0].search(/width|inline-size/i));
+            if (round(effective(r.text, "border-radius"), w) && !(r.open === undefined ? insideSelectionIndicator(css, m.index) : drawsControlOrLoader(css, m.index + 1))) hits.push(offset + m.index + m[0].search(/width|inline-size/i));
           }
         };
         if (styleBlocks) {

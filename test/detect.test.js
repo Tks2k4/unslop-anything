@@ -17953,6 +17953,48 @@ test("status-dot ignores Tailwind spinners (animate-spin), which are loading ind
   assert.strictEqual(dots('export const D = () => <span className="w-3 h-3 rounded-full my-animate-spin bg-green-500" />;'), 1);
 });
 
+test("status-dot leaves typing dots and spinners with an animation of their own alone", () => {
+  const lines = (src, file = "chat.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "status-dot").map((f) => f.line);
+  const round = "width: 8px; height: 8px; border-radius: 50%;";
+  for(const selector of [".typing-indicator span", ".typing-dots .dot", ".loading-dot", ".loader > div", ".btn .spinner", ".chat-thinking i"]) {
+    assert.deepStrictEqual(lines(`${selector} { ${round} background: #94a3b8; }\n`), [], selector);
+  }
+  assert.deepStrictEqual(lines(`.dot { ${round} background: #94a3b8; animation: bounce 1.4s infinite ease-in-out both; }\n.dot:nth-child(2) { animation-delay: 0.2s; }\n`), []);
+  assert.deepStrictEqual(lines(`.sync { ${round} border: 2px solid #94a3b8; border-top-color: transparent; animation: spin 0.8s linear infinite; }\n`), []);
+  assert.deepStrictEqual(lines(`.sync { ${round} animation-name: rotate; animation-duration: 1s; }\n`), []);
+  for(const css of [
+    `.online-dot { ${round} background: #22c55e; animation: blink 2s ease infinite; }`,
+    `.live { ${round} background: #22c55e; animation: pulse 2s infinite; }`,
+    `.download-dot { ${round} background: #22c55e; }`,
+    `.uploaded::before { ${round} background: #22c55e; }`,
+  ]) {
+    assert.deepStrictEqual(lines(`${css}\n`), [1], css);
+  }
+  const dot = (animation) => `<i style={{ width: 8, height: 8, borderRadius: "50%", animation: ${animation} }} />\n`;
+  assert.deepStrictEqual(lines(dot("`bounce 1.4s ${i * 0.16}s infinite`"), "Chat.tsx"), []);
+  assert.deepStrictEqual(lines(dot('"pulse 2s infinite"'), "Chat.tsx"), [1]);
+  const typing = "transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }}";
+  for(const src of [
+    '<span className="h-2 w-2 animate-[bounce_1.4s_ease-in-out_0.2s_infinite] rounded-full bg-zinc-400" />',
+    '<span className="size-[6px] rounded-full bg-zinc-400 motion-safe:animate-[bounce_1s_infinite]" />',
+    '<div className="h-2 w-2 rounded-full bg-zinc-400 animate-typing-dot" />',
+    '<span className="size-3 rounded-full border-2 border-t-transparent animate-[spin_0.8s_linear_infinite]" />',
+    '<span className="h-2 w-2 rounded-full bg-zinc-400" style={{ animation: "typing 1.4s infinite", animationDelay: "0.2s" }} />',
+    `<motion.span className="h-2 w-2 rounded-full bg-zinc-400" animate={{ y: [0, -4, 0] }} ${typing} />`,
+    `<motion.span className="h-2 w-2 rounded-full bg-zinc-400" animate={{ opacity: [0.3, 1, 0.3] }} ${typing.replace("Infinity", "Number.POSITIVE_INFINITY")} />`,
+  ]) {
+    assert.deepStrictEqual(lines(`${src}\n`, "Chat.tsx"), [], src);
+  }
+  for(const src of [
+    '<span className="h-2 w-2 rounded-full bg-green-500 animate-[ping_2s_infinite]" />',
+    '<span className="h-2 w-2 rounded-full bg-green-500 hover:animate-[bounce_1s_infinite]" />',
+    '<motion.span className="h-2 w-2 rounded-full bg-green-500" animate={{ scale: [1, 1.4, 1] }} transition={{ duration: 2, repeat: Infinity }} />',
+    '<motion.div className="absolute h-1 w-1 rounded-full bg-cyan-400" animate={{ y: [0, -30, 0] }} transition={{ repeat: Infinity, delay: p.delay }} />',
+  ]) {
+    assert.deepStrictEqual(lines(`${src}\n`, "Live.tsx"), [1], src);
+  }
+});
+
 test("status-dot reads the important marker on a loading dot's animation", () => {
   const lines = (src, file = "Typing.svelte") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "status-dot").map((f) => f.line);
   // before or after the class
