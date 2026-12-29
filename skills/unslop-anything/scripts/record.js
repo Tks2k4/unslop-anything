@@ -830,6 +830,23 @@ function railsTarget(method, args, hasBlock) {
 // the parameters of a Kotlin lambda: { checked -> vm.set(checked) }, { view, on: Boolean -> ... }
 const KOTLIN_PARAMS = /^\s*(?:[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?(?:,\s*[A-Za-z_]\w*\s*(?::\s*[\w.?]+\s*)?)*)?->/;
 
+const callsTo = (names) => names.map((name) => name.replace(/\$/g, "\\$&").replace(/\(\)/g, "\\s*\\(\\s*\\)").split(".").join("\\s*\\.\\s*")).join("|");
+const OPENS_PATH = new RegExp(
+  `(?<![\\w$.]|\\.\\s+)(?:window\\s*\\.\\s*)?(?:${callsTo([
+    ...["Response.redirect", "FlowRouter.go", "highway.redirect", "page.redirect", "smoothState.load", "$.mobile.changePage", "up.visit"],
+    ...["setLocation", "InAppBrowser.open", "cordova.InAppBrowser.open", "nw.Shell.openExternal", "nw.Window.open", "webview.loadURL"],
+    ...["browserHistory", "hashHistory", "memoryHistory", "createBrowserHistory()", "useRouter()"].flatMap((name) => [`${name}.push`, `${name}.replace`]),
+    "useNavigate()",
+  ])})\\s*\\(\\s*["'\`]([^"'\`\\s]+)["'\`](?=\\s*(?:as\\s[^,()]{1,80})?[,)])`,
+);
+const OPENS_OPTIONS = new RegExp(
+  `(?<![\\w$.]|\\.\\s+)(?:${callsTo([
+    ...["chrome.tabs.create", "chrome.tabs.update", "chrome.windows.create", "chrome.identity.launchWebAuthFlow"],
+    ...["browser.tabs.create", "browser.tabs.update", "browser.windows.create", "browser.identity.launchWebAuthFlow"],
+    ...["Browser.open", "Plugins.Browser.open", "Capacitor.Plugins.Browser.open", "SafariViewController.show", "up.render", "up.layer.open"],
+  ])})\\s*\\(\\s*(?:[^,{}()"'\`]+,\\s*)?\\{(?:[^{}]*,)?\\s*url\\s*:\\s*(["'\`])((?:(?!\\1)\\S)+)\\1(?!\\s*[+.])`,
+);
+
 function extract(text, file) {
   const stack = stackForFile(file);
   if (!stack) return [];
@@ -924,19 +941,8 @@ function extract(text, file) {
       add("link", dest[1], m.index);
     }
   });
-  // <iframe src="/login"> loads that page. A bound or concatenated src is not known.
-  each(/<iframe\s(?:[^<>"'{}]|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src\s*=\s*(?:(["'])([^"'\s<>{}]+)\1|\{\s*(["'])([^"'\s{}]+)\3\s*\})/, (m) => add("link", m[2] ?? m[4], m.index));
-  // <embed src="/login"> loads that page. A bound or concatenated src is not known.
-  each(/<embed\s(?:[^<>"'{}]|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src\s*=\s*(?:(["'])([^"'\s<>{}]+)\1|\{\s*(["'])([^"'\s{}]+)\3\s*\})/, (m) => add("link", m[2] ?? m[4], m.index));
-  // <object data="/login"> loads that page. A bound or concatenated data is not known.
-  each(/<object\s(?:[^<>"'{}]|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])data\s*=\s*(?:(["'])([^"'\s<>{}]+)\1|\{\s*(["'])([^"'\s{}]+)\3\s*\})/, (m) => add("link", m[2] ?? m[4], m.index));
-  // <frame src="/login"> loads that page. A bound or concatenated src is not known.
-  each(/<frame\s(?:[^<>"'{}]|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src\s*=\s*(?:(["'])([^"'\s<>{}]+)\1|\{\s*(["'])([^"'\s{}]+)\3\s*\})/, (m) => add("link", m[2] ?? m[4], m.index));
-  // Unpoly names a destination with up-href="/about".
-  // The string must be the whole URL, so a bound or concatenated value is not known.
+  each(/<(?:(?:iframe|frame|embed|webview)\s(?:[^<>"'{}]|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src|object\s(?:[^<>"'{}]|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])data)\s*=\s*(?:(["'])([^"'\s<>{}]+)\1|\{\s*(["'])([^"'\s{}]+)\3\s*\})/, (m) => add("link", m[2] ?? m[4], m.index));
   each(/(?<![\w:.-])up-href\s*=\s*(?:(["'`])([^"'`\s{}]+)\1|\{\s*(["'`])([^"'`\s{}]+)\3(?!\s*[+.]))/, (m) => add("link", m[2] ?? m[4], m.index));
-  // <webview src="/login"> loads that page. A bound or concatenated src is not known.
-  each(/<webview\s(?:[^<>"'{}]|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src\s*=\s*(?:(["'])([^"'\s<>{}]+)\1|\{\s*(["'])([^"'\s{}]+)\3\s*\})/, (m) => add("link", m[2] ?? m[4], m.index));
   // <turbo-frame src="/orders"> and <%= turbo_frame_tag "orders", src: orders_path %> load a page; a link names the frame it fills
   if(stack === "web") {
     each(/<turbo-frame\s(?:[^<>"']|"[^"]*"|'[^']*'){0,500}?(?<![\w:.-])src\s*=\s*(["'])([^"'\s<>{}]+)\1/, (m) => add("link", m[2], m.index));
@@ -963,7 +969,7 @@ function extract(text, file) {
   // #1775: a bound string literal, [routerLink]="'/settings'", is the plain path, as [formControlName] reads it;
   // an expression like "base + '/edit'" is not
   each(/(?<![\w:-])\[routerLink\]\s*=\s*(?:"\s*'([^'\s{}]+)'\s*"|'\s*"([^"\s{}]+)"\s*')/, (m) => add("link", m[1] ?? m[2], m.index));
-  each(/(?:\b(?:navigate|navigateByUrl|navigateTo|createUrlTree)|(?<![\w$])(?:\$?\w*[Rr]outer|navigation|history)\s*\??\.\s*(?:push|replace))\s*\(\s*\[?\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  each(/(?:\b(?:navigate|navigateByUrl|navigateTo|navigateRoot|createUrlTree)|(?<![\w$])(?:\$?\w*[Rr]outer|navigation|history)\s*\??\.\s*(?:push|replace))\s*\(\s*\[?\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   // Inertia visits a page with router.visit, Inertia.visit and this.$inertia.visit.
   // The string must be the whole URL, so "/users/" + id records nothing, and
   // another object's visit (supervisor.visit) is not Inertia's.
@@ -990,123 +996,9 @@ function extract(text, file) {
   // Electron opens a page with shell.openExternal("https://...").
   // The string must be the whole URL, so a path built from parts records nothing.
   each(/(?<![\w$])shell\s*\.\s*openExternal\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  // The Fetch API redirects with Response.redirect("/login") or a full URL.
-  // A member call (res.redirect) is Express and stays out, and the path must be
-  // the whole argument, so "/account/" + id records nothing.
-  each(/(?<![\w$.]|\.\s+)Response\s*\.\s*redirect\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  // Ionic NavController.navigateRoot("/home") is a page change.
-  // The string must be the whole URL, so "/users/" + id records nothing.
-  each(/(?<![\w$])navigateRoot\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
-  // Unpoly moves the page with up.visit("/about").
-  // The string must be the whole URL, so "/users/" + id records nothing, and
-  // another object's visit is not Unpoly's.
-  each(/(?<![\w$.]|\.\s+)up\s*\.\s*visit\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  // jQuery Mobile changes the page with $.mobile.changePage("/login").
-  // The string must be the whole URL, so "/users/" + id records nothing.
-  each(/(?<![\w$.]|\.\s+)\$\s*\.\s*mobile\s*\.\s*changePage\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  // wouter navigates with setLocation("/about").
-  // The string must be the whole URL, so "/users/" + id records nothing,
-  // and another object's setLocation is not wouter's.
-  each(/(?<![\w$.]|\.\s+)setLocation\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  // Unpoly loads a page with up.render({ url: "/about" }).
-  // The string must be the whole URL, so "/users/" + id records nothing,
-  // and another object's render is not Unpoly's.
-  each(/(?<![\w$.]|\.\s+)up\s*\.\s*render\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
-  // Next.js pages router navigates with useRouter().push("/about").
-  // The string must be the whole URL, so "/users/" + id records nothing.
-  each(/(?<![\w$.]|\.\s+)useRouter\s*\(\s*\)\s*\.\s*(?:push|replace)\s*\(\s*\[?\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
-  // Meteor's FlowRouter.go("/about") changes the page.
-  // The string must be the whole URL, so "/users/" + id records nothing,
-  // and another object's go is not FlowRouter's.
-  each(/(?<![\w$.]|\.\s+)FlowRouter\s*\.\s*go\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  // Unpoly opens a layer with up.layer.open({ url: "/about" }).
-  // The string must be the whole URL, so "/users/" + id records nothing,
-  // and another object's layer.open is not Unpoly's.
-  each(/(?<![\w$.]|\.\s+)up\s*\.\s*layer\s*\.\s*open\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
-  // React Router navigates with useNavigate()("/about").
-  // The string must be the whole URL, so "/users/" + id records nothing.
-  each(/(?<![\w$.]|\.\s+)useNavigate\s*\(\s*\)\s*\(\s*\[?\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
-  // Highway.js redirects with highway.redirect("/about").
-  // The string must be the whole URL, so "/users/" + id records nothing,
-  // and another object's redirect is not Highway's.
-  each(/(?<![\w$.]|\.\s+)highway\s*\.\s*redirect\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  // Unpoly replaces a target with up.replace(".main", "/about").
-  // The string must be the whole URL, so "/users/" + id records nothing,
-  // and another object's replace is not Unpoly's.
+  each(OPENS_PATH, (m) => add("link", m[1], m.index));
+  each(OPENS_OPTIONS, (m) => add("link", m[2], m.index));
   each(/(?<![\w$.]|\.\s+)up\s*\.\s*replace\s*\(\s*["'`][^"'`]+["'`]\s*,\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  // jquery-smooth-state loads a page with smoothState.load("/about").
-  // The string must be the whole URL, so "/users/" + id records nothing,
-  // and another object's load is not smooth-state's.
-  each(/(?<![\w$.]|\.\s+)smoothState\s*\.\s*load\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  // React Router v2/v3 navigates with browserHistory.push("/about").
-  // The string must be the whole URL, so "/users/" + id records nothing,
-  // and another object's push is not browserHistory's.
-  each(/(?<![\w$.]|\.\s+)browserHistory\s*\.\s*(?:push|replace)\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
-  // React Router v2/v3 navigates with hashHistory.push("/about").
-  // The string must be the whole URL, so "/users/" + id records nothing,
-  // and another object's push is not hashHistory's.
-  each(/(?<![\w$.]|\.\s+)hashHistory\s*\.\s*(?:push|replace)\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
-  // page.js redirects with page.redirect("/about").
-  // The string must be the whole URL, so "/users/" + id records nothing,
-  // and another object's redirect (res.redirect) is not page.js.
-  each(/(?<![\w$.]|\.\s+)page\s*\.\s*redirect\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  // React Router v2/v3 navigates with memoryHistory.push("/about").
-  // The string must be the whole URL, so "/users/" + id records nothing,
-  // and another object's push is not memoryHistory's.
-  each(/(?<![\w$.]|\.\s+)memoryHistory\s*\.\s*(?:push|replace)\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
-  // history package navigates with createBrowserHistory().push("/about").
-  // The string must be the whole URL, so "/users/" + id records nothing.
-  each(/(?<![\w$.]|\.\s+)createBrowserHistory\s*\(\s*\)\s*\.\s*(?:push|replace)\s*\(\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
-  // Capacitor's Browser.open({ url: "https://..." }) opens a page.
-  // The string must be the whole URL, so a path built from parts records nothing.
-  each(/(?<![\w$])Browser\s*\??\.\s*open\s*\(\s*\{(?:[^{}]*?,\s*)*\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
-  // Cordova opens a page with InAppBrowser.open("https://...").
-  // The string must be the whole URL, so a path built from parts records nothing.
-  each(/(?<![\w$])(?:cordova\s*\.\s*)?InAppBrowser\s*\.\s*open\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  // Chrome extensions open a tab with chrome.tabs.create({ url: "https://..." }).
-  // The string must be the whole URL, so a path built from parts records nothing,
-  // and another object's tabs.create is not Chrome's.
-  each(/(?<![\w$.]|\.\s+)chrome\s*\.\s*tabs\s*\.\s*create\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
-  // Firefox extensions open a tab with browser.tabs.create({ url: "https://..." }).
-  // The string must be the whole URL, so a path built from parts records nothing,
-  // and another object's tabs.create is not the WebExtensions API.
-  each(/(?<![\w$.]|\.\s+)browser\s*\.\s*tabs\s*\.\s*create\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
-  // Chrome extensions open a window with chrome.windows.create({ url: "https://..." }).
-  // The string must be the whole URL, so a path built from parts records nothing,
-  // and another object's windows.create is not Chrome's.
-  each(/(?<![\w$.]|\.\s+)chrome\s*\.\s*windows\s*\.\s*create\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
-  // Chrome extensions navigate a tab with chrome.tabs.update({ url: "https://..." }).
-  // The string must be the whole URL, so a path built from parts records nothing,
-  // and another object's tabs.update is not Chrome's.
-  each(/(?<![\w$.]|\.\s+)chrome\s*\.\s*tabs\s*\.\s*update\s*\(\s*(?:[^,{}()"']+,\s*)?\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
-  // Firefox extensions open a window with browser.windows.create({ url: "https://..." }).
-  // The string must be the whole URL, so a path built from parts records nothing,
-  // and another object's windows.create is not the WebExtensions API.
-  each(/(?<![\w$.]|\.\s+)browser\s*\.\s*windows\s*\.\s*create\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
-  // Firefox extensions navigate a tab with browser.tabs.update({ url: "https://..." }).
-  // The string must be the whole URL, so a path built from parts records nothing,
-  // and another object's tabs.update is not the WebExtensions API.
-  each(/(?<![\w$.]|\.\s+)browser\s*\.\s*tabs\s*\.\s*update\s*\(\s*(?:[^,{}()"']+,\s*)?\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
-  // Cordova SafariViewController.show({ url: "https://..." }) opens that page.
-  // The string must be the whole URL, so a path built from parts records nothing,
-  // and another object's show is not SafariViewController's.
-  each(/(?<![\w$.]|\.\s+)SafariViewController\s*\.\s*show\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
-  // NW.js opens a page with nw.Shell.openExternal("https://...").
-  // The string must be the whole URL, so a path built from parts records nothing,
-  // and another object's openExternal is not NW.js.
-  each(/(?<![\w$.]|\.\s+)nw\s*\.\s*Shell\s*\.\s*openExternal\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  // NW.js opens a window with nw.Window.open("https://...").
-  // The string must be the whole URL, so a path built from parts records nothing,
-  // and another object's Window.open is not NW.js.
-  each(/(?<![\w$.]|\.\s+)nw\s*\.\s*Window\s*\.\s*open\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  // Electron loads a page with webview.loadURL("https://...").
-  // The string must be the whole URL, so a path built from parts records nothing,
-  // and another object's loadURL is not a webview's.
-  each(/(?<![\w$.]|\.\s+)webview\s*\.\s*loadURL\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
-  // Chrome extensions open an OAuth page with chrome.identity.launchWebAuthFlow({ url: "https://..." }).
-  // The string must be the whole URL, so a path built from parts records nothing,
-  // and another object's launchWebAuthFlow is not Chrome's.
-  each(/(?<![\w$.]|\.\s+)chrome\s*\.\s*identity\s*\.\s*launchWebAuthFlow\s*\(\s*\{(?:[^{}]*,)?\s*url\s*:\s*(["'`])((?:(?!\1)\S)+)\1(?!\s*[+.])/, (m) => add("link", m[2], m.index));
   each(/(?<![\w$.]|\.\s+)(?:navigate|redirect)\s*\(\s*\{\s*(?:to|pathname)\s*:\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   // React Navigation also takes StackActions.push("Order"), navigation.popTo("Cart") and <Link screen="Help">
   if(stack === "js") {
