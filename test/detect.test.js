@@ -12555,6 +12555,33 @@ test("focus-removed sees a ring whose color is mixed with transparent", () => {
   }
 });
 
+test("focus-removed accepts a background or an underline that comes with the focus", () => {
+  const lines = (src, file = "menu.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  for(const [src, file] of [
+    [".item:hover, .item:focus { outline: none; background-color: #eff6ff; }\n"],
+    [".item { outline: none; background: #fff; }\n.item:focus { background: var(--hover); }\n"],
+    [".item { background: #fff; }\n.item:focus-visible { outline: 0; background: #eff6ff; }\n"],
+    ["a { outline: none; }\na:focus { text-decoration: underline; }\n"],
+    [".item {\n  outline: none;\n  &:focus { background: $hover; }\n}\n", "menu.scss"],
+    [".item:focus { @apply outline-none bg-blue-50; }\n"],
+    ["const Item = styled.li`\n  outline: none;\n  &:focus { background: ${({ theme }) => theme.hover}; }\n`;\n", "Menu.tsx"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  for(const [src, line = 1] of [
+    [".item:focus { outline: none; background: none; }\n"],
+    [".item:focus { outline: none; background-color: transparent; }\n"],
+    [".item:focus { outline: none; background-size: cover; }\n"],
+    [".item:focus { outline: none; text-decoration: none; }\n"],
+    [".item:focus { @apply outline-none bg-transparent; }\n"],
+    [".field { background: #fff; }\n.field:focus { outline: none; background: #FFF; }\n", 2],
+    [".item { outline: none; }\n.item:hover { background: #eff6ff; }\n"],
+  ]) {
+    assert.deepStrictEqual(lines(src), [line], src);
+  }
+});
+
 test("focus-removed takes an outline or a border kept in a variable as the focus style", () => {
   const flags = (src, file = "field.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").length;
   for(const [focus, file] of [

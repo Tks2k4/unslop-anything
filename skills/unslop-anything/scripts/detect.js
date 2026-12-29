@@ -10913,10 +10913,31 @@ const rules = [
         zeroWidth.lastIndex = at;
         return drawsOutline(code.slice(at + 1, end), zeroWidth.test(code));
       };
+      const backgroundOf = (css) => {
+        const value = [...css.matchAll(/(?<![\w-])background(?:-color|-image)?\s*:([^;]*)/gi)].pop()?.[1];
+        return value?.replace(/!important/i, "").trim().toLowerCase();
+      };
+      const restingBackgrounds = new Map();
+      for (const r of cssRules) {
+        const background = /background/i.test(r.body) && backgroundOf(r.body);
+        if (!background) continue;
+        for (const s of r.parts) {
+          if (!s.includes(":focus") && !pointerState(s)) restingBackgrounds.set(focusTarget(s), background);
+        }
+      }
+      const changesBackground = (rule) => {
+        if(/(?<![\w-])text-decoration(?:-line)?\s*:[^;]*\bunderline\b|@apply\s[^;]*(?<=\s)(?:bg-(?!none|transparent)[\w-]|underline(?![\w-]))/i.test(rule.body)) {
+          return true;
+        }
+
+        const background = backgroundOf(rule.body);
+        return !!background && !/^(?:none|transparent|inherit|initial|unset|revert|0)(?![\w-])/.test(background) &&
+          rule.parts.every((s) => restingBackgrounds.get(focusTarget(s)) !== background);
+      };
       const replacesOutline = (rule) =>
         rule.parts.some((s) => s.includes(":focus")) &&
         rule.parts.every((s) => s.includes(":focus") || pointerState(s)) &&
-        drawsFocusIndicator(rule.body, mixins);
+        (drawsFocusIndicator(rule.body, mixins) || changesBackground(rule));
       // A rule that only removes the outline does not provide a replacement
       // :focus-visible style for itself or another rule (#618).
       const unreplacedRemovalRules = new Set();
@@ -10946,7 +10967,7 @@ const rules = [
       };
       for (const r of cssRules) {
         if (unreplacedRemovalRules.has(r)) continue;
-        const draws = r.parts.some((s) => s.includes(":focus")) && (drawsFocusIndicator(r.body, mixins) || drawsOutline(r.body));
+        const draws = r.parts.some((s) => s.includes(":focus")) && (drawsFocusIndicator(r.body, mixins) || drawsOutline(r.body) || changesBackground(r));
         for (const s of r.parts) {
           const wrapper = draws && /^(.*):focus-within[^\s>+~]*$/s.exec(s);
           if (wrapper) {
@@ -11030,7 +11051,7 @@ const rules = [
         const sel = code.slice(code.lastIndexOf("}", open) + 1, open);
         const applied = [...code.slice(open + 1, close === -1 ? undefined : close).matchAll(/@apply\b([^;{}]*)/g)].map((a) => a[1]).join(" ");
         if (keepsFocusStyle(applied) || keepsOwnRing(m[0]) || splitCssValue(sel, ",").every(pointerState)) continue;
-        if (/:focus/.test(sel) && /(?<![\w:-])(?:tw-)?(?:ring|border|shadow|outline)-(?!none\b|0\b|hidden\b|offset)/.test(applied)) continue;
+        if (/:focus/.test(sel) && /(?<![\w:-])(?:tw-)?(?:(?:ring|border|shadow|outline|bg)-(?!none\b|0\b|hidden\b|transparent\b|offset)|underline(?![\w-]))/.test(applied)) continue;
         hits.push(m.index + at);
       }
       return hits;
