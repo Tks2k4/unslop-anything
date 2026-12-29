@@ -11069,7 +11069,8 @@ const rules = [
       const keepsOwnRing = (classes) => classes.split(/[\s"'`]+/)
         .filter((name) => /(?<![\w/-])(?:tw-)?outline-(?:none|hidden|0)(?![\w./-])/.test(name))
         .every((name) => pointerVariant.test(name) || partVariant.test(name));
-      const scriptFocusedTag = (tag) =>
+      const popupTag = /^<(?:\w+\.)*(?:\w*(?:Popup|Positioner|Dialog|Modal|Drawer|Sheet|Popover)|\w*(?:Dialog|Modal|Drawer|Sheet|Popover|HoverCard|Tooltip|Menu|Menubar|Select|Combobox)(?:Primitive)?\.?(?:Sub)?Content|\w*Menu\.?Items|\w*(?:Listbox|Combobox)\.?Options|\w*(?:Popover|Dialog)\.?Panel)(?![\w.:-])(?!.*(?<![\w-])tabindex\s*=\s*(?:\{\s*)?["']?0)/is;
+      const scriptFocusedTag = (tag) => popupTag.test(tag) ||
         /^<(?:motion\.)?(?:main|div|section|article|aside|header|footer|nav|form|fieldset|figure|ul|ol|dl|p|span|h[1-6]|dialog)(?![\w.:-])/.test(tag) &&
         /(?<![\w-])(?:(?::|v-bind:)?tabindex|\[(?:attr\.)?tabindex\])\s*=\s*(?:\{\s*)?["']?\s*-1\b/i.test(tag) &&
         !/(?:(?<![\w-])role\s*=\s*\{|(?::|v-bind:|\[attr\.)role\b|(?<![\w-])role\s*=\s*["'](?:button|checkbox|combobox|gridcell|link|menuitem\w*|option|radio|row|searchbox|slider|spinbutton|switch|tab|textbox|treeitem)["'])/.test(tag) &&
@@ -11077,7 +11078,7 @@ const rules = [
       const scriptFocused = (selector) => {
         const subject = /[^\s>+~]*$/.exec(selector.trim())[0];
         return /^(?:html|body|main|article|section|h[1-6]|p|form|dialog)(?![\w-])(?!.*tabindex=["']?0)/i.test(subject) ||
-          /^[^:]*\.(?![\w-]*(?:close|open|show|btn|button|trigger|toggle|link))[\w-]*(?:dialog|modal|offcanvas)(?:[-_]*(?:content|panel|container|wrapper|body|box|inner|window))?(?![\w-])/i.test(subject);
+          /^[^:]*\.(?![\w-]*(?:close|open|show|btn|button|trigger|toggle|link|has-|with-))[\w-]*(?:dialog|modal|offcanvas|popup|popover|positioner|drawer)(?:[-_]*(?:content|panel|container|wrapper|body|box|inner|window))?(?![\w-])/i.test(subject);
       };
       const pointerState = (selector) => /:(?:hover|active)(?![\w-])/.test(selector.replace(/:(?:not|is|where)\([^()]*\)/g, ""));
       // The last `<` before the match, walked forward as the matches ascend, and the tag it opens. A long call

@@ -6417,6 +6417,16 @@ test("focus-removed leaves an element that only a script can focus alone", () =>
     // Bootstrap's own rules
     [".modal { outline: 0; }\n.modal-content { outline: 0; }\n.offcanvas { outline: 0; }\n", "modal.css"],
     [".AlertDialogContent:focus { outline: none; }\n", "dialog.css"],
+    // the popups of Base UI, Radix, Vaul, Headless UI and React Aria, as their docs style them
+    ['<Menu.Positioner className="outline-hidden" sideOffset={8}>{popup}</Menu.Positioner>\n', "Menu.tsx"],
+    ['<PopoverPrimitive.Popup className={cn("rounded-md border outline-none", className)} />\n', "Popover.tsx"],
+    ['<Dialog.Content className="fixed rounded-md bg-white focus:outline-none">{children}</Dialog.Content>\n', "Dialog.tsx"],
+    ['<DropdownMenuSubContent class="border outline-none"><slot /></DropdownMenuSubContent>\n', "Menu.vue"],
+    ['<Drawer.Content className="fixed bottom-0 bg-gray-100 outline-none">{children}</Drawer.Content>\n', "Drawer.tsx"],
+    ['<MenuItems anchor="bottom end" className="rounded-xl border p-1 focus:outline-none">{items}</MenuItems>\n', "Menu.tsx"],
+    ['<Listbox.Options className="absolute mt-1 focus:outline-none">{options}</Listbox.Options>\n', "Select.tsx"],
+    ['<Popover className="rounded-xl border outline-0">{children}</Popover>\n', "Popover.tsx"],
+    [".Positioner { outline: 0; }\n.MenuPopup { outline: 0; border: 1px solid #111; }\n.react-aria-Popover { outline: none; }\n", "menu.css"],
   ]) {
     assert.deepStrictEqual(lines(src, file), [], src);
   }
@@ -6435,6 +6445,13 @@ test("focus-removed leaves an element that only a script can focus alone", () =>
     ["main a:focus { outline: none; }\n", "app.css"],
     [".modal-close { outline: 0; }\n", "modal.css"],
     [".open-modal:focus { outline: 0; }\n", "modal.css"],
+    ['<Tabs.Content value="a" className="p-5 outline-none">{children}</Tabs.Content>\n', "Tabs.tsx"],
+    ['<Popover.Trigger className="outline-none">Open</Popover.Trigger>\n', "Popover.tsx"],
+    ['<DialogClose className="outline-none">Close</DialogClose>\n', "Dialog.tsx"],
+    ['<MenuItem className="outline-none">Copy</MenuItem>\n', "Menu.tsx"],
+    ['<DrawerContent tabIndex={0} className="outline-none">{children}</DrawerContent>\n', "Drawer.tsx"],
+    [".popup-link { outline: 0; }\n", "menu.css"],
+    [".has-popup { outline: 0; }\n", "menu.css"],
   ]) {
     assert.deepStrictEqual(lines(src, file), [1], src);
   }
