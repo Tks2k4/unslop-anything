@@ -3301,10 +3301,12 @@ function insideLoadingBlock(code, index) {
   return false;
 }
 
+const ARIA_BUSY = String.raw`(?<![\w.-])(?:\[attr\.aria-busy\]|:?aria-busy)(?:\s*=\s*(?:"(?!\s*false\s*")[^"]+"|'(?!\s*false\s*')[^']+'|\{(?!\s*false\s*\})[^{}]+\})|(?=[\s/>]))`;
+
 function insideLoadingFallback(code, index) {
   const from = Math.max(0, index - 1500);
   const jsx = String.raw`<(?![\w.]*Error)[A-Z][\w.]*\s[^<>]*?(?<![\w-])fallback\s*=\s*\{\s*\(?\s*(?=<[A-Za-z>])|(?:(?<![\w$.])(?:loading|pendingComponent)\s*:\s*\(\s*\)\s*=>\s*(?:\{\s*return\b)?|\bfunction\s+HydrateFallback\s*\(\s*\)\s*\{\s*return\b)\s*\(?\s*(?=<[A-Za-z>])`;
-  const opens = new RegExp(String.raw`${jsx}|(<template\s[^<>]*?(?:#|v-slot:)fallback(?=[\s=>]))|(@(?:placeholder|loading)\s*(?:\([^(){}]*\)\s*)?\{)|(\{#await\s(?:(?!\s(?:then|catch)\s)[^{}]){1,200}\})`, "g");
+  const opens = new RegExp(String.raw`${jsx}|(<template\s[^<>]*?(?:#|v-slot:)fallback(?=[\s=>])|<[A-Za-z][\w.:-]*\s[^<>]*?${ARIA_BUSY})|(@(?:placeholder|loading)\s*(?:\([^(){}]*\)\s*)?\{)|(\{#await\s(?:(?!\s(?:then|catch)\s)[^{}]){1,200}\})`, "g");
   for(const m of code.slice(from, index).matchAll(opens)) {
     const start = from + m.index;
     const body = start + m[0].length;
@@ -3545,7 +3547,7 @@ function isSkeletonPulse(code, m, file, call) {
   // A wrapper announced to assistive tech as loading (Flowbite's skeleton and many hand-written
   // ones, #1095): role="status" or aria-busy="true", with the gray bars as children.
   if (/(?:^|\s)role\s*=\s*(?:"status"|'status')/i.test(owner)) return true;
-  if (/(?:^|\s)aria-busy\s*=\s*(?:"true"|'true')/i.test(owner)) return true;
+  if (new RegExp(ARIA_BUSY).test(owner)) return true;
   // In a {...} value only its string literals are values: n < skeletonCount ? ... is a condition,
   // and so is a literal compared with ===, !==, == or != (page === "skeleton" ? ...).
   for (const a of matches(/(?:^|\s)(?:data-slot|className|class)\s*=\s*("[^"]*"|'[^']*'|\{[^}]*\})/i, owner)) {
@@ -3684,7 +3686,7 @@ function ownerTag(code, index, raw = false) {
         return own;
       }
       for (const [s, e] of expressions) {
-        if (/(?:^|\s)(?:data-slot|className|class)\s*=\s*\{$/.test(win.slice(Math.max(open, s - 40), s))) continue;
+        if (/(?:^|\s)(?:data-slot|className|class|aria-busy)\s*=\s*\{$/.test(win.slice(Math.max(open, s - 40), s))) continue;
         own = own.slice(0, s - open) + " ".repeat(e - s) + own.slice(e - open);
       }
       return own;

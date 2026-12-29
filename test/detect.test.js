@@ -16027,6 +16027,27 @@ test("decorative-pulse and reduced-motion leave a role=status or aria-busy skele
   assert.deepStrictEqual(rules('<div className="h-4 w-32 rounded bg-gray-200 animate-pulse" />\n'), []);
 });
 
+test("decorative-pulse and reduced-motion read aria-busy as each framework writes it", () => {
+  const rules = (src, file = "a.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule).filter((r) => r === "decorative-pulse" || r === "reduced-motion");
+  for(const busy of ["aria-busy={true}", "aria-busy", "aria-busy={isLoading}", "aria-busy={!data}"]) {
+    assert.deepStrictEqual(rules(`<div ${busy} className="animate-pulse rounded bg-blue-100"><p>a</p></div>\n`), [], busy);
+  }
+
+  assert.deepStrictEqual(rules('<template>\n  <div :aria-busy="loading" class="h-4 animate-pulse bg-blue-100"></div>\n</template>\n', "A.vue"), []);
+  assert.deepStrictEqual(rules('<div [attr.aria-busy]="loading()" class="h-4 animate-pulse bg-blue-100"></div>\n', "a.component.html"), []);
+  assert.deepStrictEqual(rules('<section aria-busy="true">\n  <p>a</p>\n  <div className="h-4 animate-pulse bg-blue-100" />\n</section>\n'), []);
+
+  const dot = ["decorative-pulse", "reduced-motion"];
+  const live = '<span className="size-2 animate-pulse rounded-full bg-green-500" />';
+  assert.deepStrictEqual(rules('<div aria-busy={false} className="animate-pulse bg-blue-100"><p>a</p></div>\n'), dot);
+  assert.deepStrictEqual(rules('<div data-aria-busy={true} className="animate-pulse bg-blue-100"><p>a</p></div>\n'), dot);
+  assert.deepStrictEqual(rules('<div icon={<Icon aria-busy={true} />} className="animate-pulse bg-blue-100"><p>a</p></div>\n'), dot);
+  assert.deepStrictEqual(rules('<div [attr.aria-busy]="false" class="h-4 animate-pulse bg-blue-100"></div>\n', "a.component.html"), dot);
+  assert.deepStrictEqual(rules(`<section aria-busy="true"><p>a</p></section>\n${live}\n`), dot);
+  assert.deepStrictEqual(rules(`<section aria-busy="false">\n  ${live}\n</section>\n`), dot);
+  assert.deepStrictEqual(rules(`<div role="status">\n  ${live} All systems normal\n</div>\n`), dot);
+});
+
 test("decorative-pulse and reduced-motion leave a pulse on a wrapper around gray bars alone", () => {
   const rules = (src, file = "a.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule).filter((r) => r === "decorative-pulse" || r === "reduced-motion");
   const bars = '<div class="size-10 rounded-full bg-gray-200"></div>\n  <div class="flex-1 space-y-6 py-1">\n    <div class="h-2 rounded bg-gray-200"></div>\n  </div>\n';
