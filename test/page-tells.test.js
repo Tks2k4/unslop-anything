@@ -71,6 +71,31 @@ test("hover-no-focus counts a focus style from a mixin, @apply, a utility class 
   }
 });
 
+test("hover-no-focus leaves a hover that looks like the control at rest alone", () => {
+  for(const [src, file] of [
+    ["a,\na:visited,\na:hover {\n  color: #1976d2;\n  text-decoration: none;\n}\n", "a.css"],
+    ["a:active,\na:hover {\n  outline: 0;\n}\n", "a.css"],
+    ["a:hover { outline-width: 0; }\n", "a.css"],
+    ["a { color: var(--accent); }\na:hover { color: var(--accent); }\n", "a.css"],
+    [".btn.primary { color: #fff; background: #111; }\n.btn.primary:hover { color: #fff; }\n", "a.css"],
+    [".nav-link {\n  color: inherit;\n  text-decoration: none;\n  &:hover { text-decoration: none; }\n}\n", "a.scss"],
+  ]) {
+    assert.deepStrictEqual(linesFor("hover-no-focus", src, file), [], src);
+  }
+
+  for(const [src, file, line] of [
+    ["a, a:visited { color: #1976d2; }\na:hover { color: #115293; }\n", "a.css", 2],
+    ["a, .btn:hover { color: #1976d2; }\n", "a.css", 1],
+    ["a:hover { outline: 0; color: #115293; }\n", "a.css", 1],
+    ["a { color: #111; }\na:hover { color: #111; opacity: 0.8; }\n", "a.css", 2],
+    [".nav a { color: #111; }\n.menu a:hover { color: #111; }\n", "a.css", 2],
+    ["a { color: #111; }\na:hover { color: #111; }\n.btn:hover { background: #222; }\n", "a.css", 3],
+    [".nav-link {\n  color: #111;\n  span { color: #222; }\n  &:hover { color: #222; }\n}\n", "a.scss", 4],
+  ]) {
+    assert.deepStrictEqual(linesFor("hover-no-focus", src, file), [line], src);
+  }
+});
+
 test("hover-no-focus counts opacity and background-image on a control (issue #1201)", () => {
   assert.deepStrictEqual(linesFor("hover-no-focus", ".btn:hover { opacity: 0.8; }\n", "buttons.css"), [1]);
   assert.deepStrictEqual(linesFor("hover-no-focus", ".btn:hover { background-image: linear-gradient(#4f46e5, #4338ca); }\n", "buttons.css"), [1]);
