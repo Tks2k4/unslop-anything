@@ -843,8 +843,8 @@ const OPENS_OPTIONS = new RegExp(
   `(?<![\\w$.]|\\.\\s+)(?:${callsTo([
     ...["chrome.tabs.create", "chrome.tabs.update", "chrome.windows.create", "chrome.identity.launchWebAuthFlow"],
     ...["browser.tabs.create", "browser.tabs.update", "browser.windows.create", "browser.identity.launchWebAuthFlow"],
-    ...["Browser.open", "Plugins.Browser.open", "Capacitor.Plugins.Browser.open", "SafariViewController.show", "swup.loadPage", "up.render", "up.layer.open"],
-  ])})\\s*\\(\\s*(?:[^,{}()"'\`]+,\\s*)?\\{(?:[^{}]*,)?\\s*url\\s*:\\s*(["'\`])((?:(?!\\1)\\S)+)\\1(?!\\s*[+.])`,
+    ...["Browser.open", "Plugins.Browser.open", "Capacitor.Plugins.Browser.open", "SafariViewController.show", "swup.loadPage", "up.render", "up.navigate", "up.layer.open"],
+  ])})\\s*\\(\\s*(?:(?:[^,{}()"'\`]+|"[^"\n]*"|'[^'\n]*'),\\s*)?\\{(?:[^{}]*,)?\\s*url\\s*:\\s*(["'\`])((?:(?!\\1)\\S)+)\\1(?!\\s*[+.])`,
 );
 
 function extract(text, file) {
@@ -969,7 +969,7 @@ function extract(text, file) {
   // #1775: a bound string literal, [routerLink]="'/settings'", is the plain path, as [formControlName] reads it;
   // an expression like "base + '/edit'" is not
   each(/(?<![\w:-])\[routerLink\]\s*=\s*(?:"\s*'([^'\s{}]+)'\s*"|'\s*"([^"\s{}]+)"\s*')/, (m) => add("link", m[1] ?? m[2], m.index));
-  each(/(?:\b(?:navigate|navigateByUrl|navigateTo|navigateRoot|navigateBack|createUrlTree)|(?<![\w$])(?:\$?\w*[Rr]outer|navigation|history)\s*\??\.\s*(?:push|replace))\s*\(\s*\[?\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  each(/(?:(?<!\bup\s{0,3}\.\s{0,3})\b(?:navigate|navigateByUrl|navigateTo|navigateRoot|navigateBack|createUrlTree)|(?<![\w$])(?:\$?\w*[Rr]outer|navigation|history)\s*\??\.\s*(?:push|replace))\s*\(\s*\[?\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   // Inertia visits a page with router.visit, Inertia.visit and this.$inertia.visit.
   // The string must be the whole URL, so "/users/" + id records nothing, and
   // another object's visit (supervisor.visit) is not Inertia's.

@@ -1243,6 +1243,15 @@ test("record reads navigateBack as a link", () => {
   assert.deepStrictEqual(links('this.nav.back();\n'), []);
 });
 
+test("record reads up.render and up.navigate with a target", () => {
+  const links = (src, file = "nav.ts") => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('up.render(".list", { url: "/orders" });\n'), ["/orders"]);
+  assert.deepStrictEqual(links('up.navigate({ url: "/about", history: true });\n'), ["/about"]);
+  assert.deepStrictEqual(links('up.navigate(".main", { url: "/help" });\n'), ["/help"]);
+  assert.deepStrictEqual(links('up.render(".list", { content: html });\n'), []);
+  assert.deepStrictEqual(links('up.render(".list", { url: "/users/" + id });\n'), []);
+});
+
 test("record reads parent and top location as a link", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('parent.location = "/login";\n', "nav.ts"), ["/login"]);
