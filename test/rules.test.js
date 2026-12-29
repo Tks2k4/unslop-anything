@@ -1331,6 +1331,30 @@ test("decorative-numbering flags 01 and 02 labels on feature cards, not real ste
   ]) assert.ok(!flags("decorative-numbering", src, file), src);
 });
 
+test("decorative-numbering reads an Angular @for loop, a Blade @foreach and 0{{ i + 1 }}", () => {
+  const card = (number) => `  <span>${number}</span>\n  <h3>{{ item.title }}</h3>\n`;
+  for(const [src, file] of [
+    [`@for (item of features; track item.id; let i = $index) {\n${card("0{{ i + 1 }}")}}\n`, "features.component.html"],
+    [`@for (item of features; track item.id) {\n${card("0{{ $index + 1 }}")}}\n`, "features.component.html"],
+    [`@for (item of features(); track item.id) {\n${card("{{ ($index + 1).toString().padStart(2, '0') }}")}}\n`, "features.component.html"],
+    [`@for (item of features; track $index) {\n${card("{{ $index + 1 | number: '2.0-0' }}")}}\n`, "features.component.html"],
+    [`<div v-for="(item, i) in features">\n${card("0{{ i + 1 }}")}</div>\n`, "Features.vue"],
+    [`@foreach ($features as $item)\n${card("0{{ $loop->iteration }}")}@endforeach\n`, "features.blade.php"],
+    [`@foreach ($page->features as $i => $item)\n${card("{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}")}@endforeach\n`, "features.blade.php"],
+  ]) {
+    assert.deepStrictEqual(linesFor("decorative-numbering", src, file), [2], src);
+  }
+
+  for(const [src, file] of [
+    [`@for (step of steps; track step.id) {\n${card("0{{ $index + 1 }}")}}\n`, "setup.component.html"],
+    [`@for (item of tracks; track item.id) {\n${card("0{{ $index + 1 }}")}}\n`, "album.component.html"],
+    [`@for (item of features; track item.id) {\n${card("{{ $index + 1 | number }}")}}\n`, "features.component.html"],
+    [`@foreach ($chapters as $item)\n${card("0{{ $loop->iteration }}")}@endforeach\n`, "book.blade.php"],
+  ]) {
+    assert.deepStrictEqual(linesFor("decorative-numbering", src, file), [], src);
+  }
+});
+
 test("decorative-numbering leaves a list in a real order alone, such as tracks, days or bookingSteps", () => {
   const list = (name) => `export const List = () => ${name}.map((item, i) => (\n  <div key={item.id}>\n    <span>{String(i + 1).padStart(2, "0")}</span>\n    <h3>{item.title}</h3>\n  </div>\n));\n`;
   for(const name of ["album.tracks", "songs", "playlist", "queue", "days", "trip.weeks", "standings", "exercises", "bookingSteps"]) {
