@@ -1019,6 +1019,35 @@ test("edge-stripe leaves a loading spinner alone", () => {
   }
 });
 
+test("edge-stripe leaves a raised button and an underlined field in a stylesheet alone, as in markup", () => {
+  const raised = "border-radius: 8px; border-bottom: 4px solid #1d4ed8;";
+  for(const [src, file] of [
+    [`.btn { padding: 12px 24px; background: #3b82f6; ${raised} }\n`, "app.css"],
+    [`button { ${raised} }\n`, "app.css"],
+    [`.hero .cta-button.large { ${raised} }\n`, "app.css"],
+    [`.primaryBtn, .btn-ghost { ${raised} }\n`, "Button.module.css"],
+    [`.btn {\n  color: #fff;\n  &-primary { ${raised} }\n}\n`, "app.scss"],
+    [`input[type="email"], form textarea, .field select { padding: 12px; background: #eee; border-bottom: 3px solid #1d4ed8; }\n`, "app.css"],
+    [".btn { @apply rounded-lg border-b-4 border-blue-700 px-4; }\n", "app.css"],
+    [`const Go = styled.button\`${raised}\`;\n`, "Go.tsx"],
+    ['const s = StyleSheet.create({ button: { borderBottomWidth: 4, borderBottomColor: "#1d4ed8", borderRadius: 12 } });\n', "Go.tsx"],
+    [`.button { border-radius: 8px; position: relative; }\n.button::after { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #1d4ed8; }\n`, "app.css"],
+  ]) {
+    assert.ok(!flags("edge-stripe", src, file), src);
+  }
+
+  for(const src of [
+    `.btn-row .plan { ${raised} }\n`,
+    `.btn, .plan { ${raised} }\n`,
+    `.buttonless { ${raised} }\n`,
+    `button.open + .panel { ${raised} }\n`,
+    `.plan:not(.btn) { ${raised} }\n`,
+    `.grid a { ${raised} }\n`,
+  ]) {
+    assert.ok(flags("edge-stripe", src, "app.css"), src);
+  }
+});
+
 test("narrated-ui reads an escaped apostrophe or one written as an HTML entity", () => {
   const lines = (src, file = "pricing.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "narrated-ui").map((f) => f.line);
   assert.deepStrictEqual(lines("<p>Below, you&apos;ll find our pricing.</p>\n"), [1]);

@@ -5662,6 +5662,14 @@ function tailwindBox(tokens) {
 const EDGE_QUIET_FILE = /alert|callout|toast|banner|notice|admonition|timeline|quote/i;
 const EDGE_QUIET_SELECTOR = /blockquote|\bq\b|\btd\b|\bth\b|\btr\b|table|\bli\b|\bhr\b|:focus|:hover|:active|:checked|\.active|active\b|selected|current|aria-|\bnav|menu|tab|timeline|alert|callout|toast|admonition|quote|notice/i;
 
+function edgeQuietSubject(selectors) {
+  return splitCssValue(selectors, ",").every((selector) => {
+    const subject = selector.replace(/\([^()]*\)/g, "").split(/[\s>+~]+/).pop();
+
+    return /^(?:button|input|textarea|select)(?![\w-])|[.#][\w-]*(?:[Bb]tn|[Bb]utton)(?![a-z])/.test(subject);
+  });
+}
+
 // A CSS color value that carries a hue: a saturated hex or color function, a named color that
 // is not a neutral, or a custom property named for an accent. Unknown values count as neutral.
 function huedCssColor(value) {
@@ -12895,7 +12903,7 @@ const rules = [
           if (close === -1 || open + close < m.index) continue;
           const decls = jsStyleDeclarations(object.slice(1, close - 1));
           if (thickHuedSides(decls).length !== 1 || !cssCardBox(decls)) continue;
-          if (/(?:active|current|selected|focused|pressed)\w*\s*:\s*$/i.test(code.slice(Math.max(0, open - 40), open))) continue;
+          if (/(?:active|current|selected|focused|pressed|button|btn)\w*\s*:\s*$/i.test(code.slice(Math.max(0, open - 40), open))) continue;
           if (quietOwner(m.index)) continue;
           hits.push(m.index);
         }
@@ -13018,7 +13026,7 @@ const rules = [
         const sheetText = blankComments(sheet.text, "css");
         for (const rule of styleRules(sheetText, true)) {
           const selector = [...(rule.parents || []), rule.prelude].join(" ");
-          if (!selector || selector.startsWith("@") || EDGE_QUIET_SELECTOR.test(selector)) continue;
+          if (!selector || selector.startsWith("@") || EDGE_QUIET_SELECTOR.test(selector) || edgeQuietSubject(nestedSelector(rule))) continue;
           // The rule's own declarations, without the rules nested in it: a
           // card that also nests &:hover still draws its own stripe.
           const segments = rule.ranges.map(([start, end]) => [start, sheetText.slice(start, end)]);
@@ -13059,7 +13067,7 @@ const rules = [
           }
           const host = own.slice(0, end);
           const box = boxes.get(host)?.decls ?? boxes.get(own)?.decls;
-          if (box && cssCardBox(box)) hits.push(at);
+          if (box && cssCardBox(box) && !edgeQuietSubject(host)) hits.push(at);
         }
       }
       return hits.sort((a, b) => a - b);
