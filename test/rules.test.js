@@ -1048,6 +1048,32 @@ test("edge-stripe leaves a raised button and an underlined field in a stylesheet
   }
 });
 
+test("edge-stripe leaves the brand bar of a page header, a footer or the body alone", () => {
+  const bar = "border-top: 6px solid #0b6; padding: 24px; background: #111;";
+  for(const [src, file] of [
+    ['<footer className="border-t-4 border-indigo-600 bg-gray-900 px-4 py-8">Contact</footer>', "Footer.tsx"],
+    ['<body class="border-t-4 border-indigo-600 bg-white p-4">', "index.html"],
+    [`<header style="${bar.replace("top", "bottom")}">Docs</header>`, "index.html"],
+    ['<footer style={{ borderTop: "6px solid #0b6", padding: 24, background: "#111" }}>Contact</footer>', "Footer.tsx"],
+    [`footer { ${bar} }\n`, "app.css"],
+    [`.site-footer, #footer { ${bar} }\n`, "app.css"],
+    ["body { @apply border-t-4 border-indigo-600 bg-white p-4; }\n", "app.css"],
+    [`const Footer = styled.footer\`${bar}\`;\n`, "Footer.tsx"],
+  ]) {
+    assert.ok(!flags("edge-stripe", src, file), src);
+  }
+
+  for(const [src, file] of [
+    ['<header className="rounded-t-xl border-t-4 border-indigo-600 bg-white p-4">Pro</header>', "Plan.tsx"],
+    ['<main className="border-l-4 border-indigo-600 bg-white p-4">Pro</main>', "Plan.tsx"],
+    [`footer .plan { ${bar} }\n`, "app.css"],
+    [`.card-header { ${bar} }\n`, "app.css"],
+    [`.header { ${bar} border-radius: 12px; }\n`, "app.css"],
+  ]) {
+    assert.ok(flags("edge-stripe", src, file), src);
+  }
+});
+
 test("narrated-ui reads an escaped apostrophe or one written as an HTML entity", () => {
   const lines = (src, file = "pricing.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "narrated-ui").map((f) => f.line);
   assert.deepStrictEqual(lines("<p>Below, you&apos;ll find our pricing.</p>\n"), [1]);

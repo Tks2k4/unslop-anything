@@ -5662,12 +5662,25 @@ function tailwindBox(tokens) {
 const EDGE_QUIET_FILE = /alert|callout|toast|banner|notice|admonition|timeline|quote/i;
 const EDGE_QUIET_SELECTOR = /blockquote|\bq\b|\btd\b|\bth\b|\btr\b|table|\bli\b|\bhr\b|:focus|:hover|:active|:checked|\.active|active\b|selected|current|aria-|\bnav|menu|tab|timeline|alert|callout|toast|admonition|quote|notice/i;
 
-function edgeQuietSubject(selectors) {
+const PAGE_PART = /^(?:html|body|main|header|footer|[.#](?:(?:site|page|main|app|global)-{1,2})?(?:header|footer))(?![\w-])/;
+
+function edgeQuietSubject(selectors, bar) {
   return splitCssValue(selectors, ",").every((selector) => {
     const subject = selector.replace(/\([^()]*\)/g, "").split(/[\s>+~]+/).pop();
+    if(bar && PAGE_PART.test(subject)) {
+      return true;
+    }
 
     return /^(?:button|input|textarea|select)(?![\w-])|[.#][\w-]*(?:[Bb]tn|[Bb]utton)(?![a-z])/.test(subject);
   });
+}
+
+function pageBar(decls) {
+  return /^(?:top|bottom|block-)/.test(thickHuedSides(decls)[0] ?? "") && !decls.some(([prop]) => prop === "border-radius");
+}
+
+function tailwindPageBar(tokens, stripe) {
+  return /border-[tb]-/.test(stripe) && !tokens.some((t) => /^(?:[\w-]+:)*rounded/.test(t));
 }
 
 // A CSS color value that carries a hue: a saturated hex or color function, a named color that
@@ -12857,10 +12870,14 @@ const rules = [
     find({ code, stack, file }) {
       if (EDGE_QUIET_FILE.test(path.basename(file))) return [];
       const hits = [];
-      const quietOwner = (index) => {
+      const quietOwner = (index, bar) => {
         const tag = ownerTag(code, index);
         if (!tag) return false;
         const name = /^<([\w.:-]+)/.exec(tag)?.[1] ?? "";
+        if(bar && PAGE_PART.test(name)) {
+          return true;
+        }
+
         return EDGE_QUIET_TAG.test(name) || /\srole\s*=\s*["'{]*\s*["']?(?:alert|status|note|tab|menuitem)\b/.test(tag) || /\saria-current\s*=/.test(tag);
       };
       // styled-components, Emotion and styled-jsx write CSS in a template string, so js reads the
@@ -12884,13 +12901,13 @@ const rules = [
           const lead = code.slice(Math.max(0, start - 80), m.index);
           const tail = code.slice(m.index + m[0].length, m.index + m[0].length + 40);
           if (/(?:\?|&&|\|\|)\s*$/.test(lead) || /^\s*:/.test(tail) || /(?:active|current|selected|open|checked)\w*\s*[:=]\s*$/i.test(lead)) continue;
-          if (quietOwner(m.index) || tokens.includes("alert")) continue;
+          if (quietOwner(m.index, tailwindPageBar(tokens, stripe)) || tokens.includes("alert")) continue;
           hits.push(m.index + 1 + Math.max(0, m[1].indexOf(stripe)));
         }
         // Inline styles: style="border-left: 4px solid ..." and React's style={{ borderLeft: "4px solid ..." }}.
         for (const m of matches(/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/, code)) {
           const decls = cssDeclarations(m[1] ?? m[2]);
-          if (thickHuedSides(decls).length === 1 && cssCardBox(decls) && !quietOwner(m.index)) hits.push(m.index + 1);
+          if (thickHuedSides(decls).length === 1 && cssCardBox(decls) && !quietOwner(m.index, pageBar(decls))) hits.push(m.index + 1);
         }
         // A JS style object: style={{ ... }}, or a StyleSheet.create entry with borderLeftWidth and borderLeftColor.
         const objects = new Set();
@@ -12904,7 +12921,7 @@ const rules = [
           const decls = jsStyleDeclarations(object.slice(1, close - 1));
           if (thickHuedSides(decls).length !== 1 || !cssCardBox(decls)) continue;
           if (/(?:active|current|selected|focused|pressed|button|btn)\w*\s*:\s*$/i.test(code.slice(Math.max(0, open - 40), open))) continue;
-          if (quietOwner(m.index)) continue;
+          if (quietOwner(m.index, pageBar(decls))) continue;
           hits.push(m.index);
         }
         // #1413: Chakra UI takes the stripe as style props: <Box borderLeft="4px solid" borderColor="purple.500" borderRadius="lg">.
@@ -13026,13 +13043,13 @@ const rules = [
         const sheetText = blankComments(sheet.text, "css");
         for (const rule of styleRules(sheetText, true)) {
           const selector = [...(rule.parents || []), rule.prelude].join(" ");
-          if (!selector || selector.startsWith("@") || EDGE_QUIET_SELECTOR.test(selector) || edgeQuietSubject(nestedSelector(rule))) continue;
+          if (!selector || selector.startsWith("@") || EDGE_QUIET_SELECTOR.test(selector)) continue;
           // The rule's own declarations, without the rules nested in it: a
           // card that also nests &:hover still draws its own stripe.
           const segments = rule.ranges.map(([start, end]) => [start, sheetText.slice(start, end)]);
           const decls = segments.flatMap(([, body]) => cssDeclarations(body));
           const sides = thickHuedSides(decls);
-          if (sides.length === 1 && cssCardBox(decls)) {
+          if (sides.length === 1 && cssCardBox(decls) && !edgeQuietSubject(nestedSelector(rule), pageBar(decls))) {
             const side = new RegExp(`border-${sides[0]}`);
             const found = segments.map(([start, body]) => [start, body.search(side)]).find(([, at]) => at !== -1);
             hits.push(sheet.offset + (found ? found[0] + found[1] : rule.start));
@@ -13046,7 +13063,7 @@ const rules = [
               const raw = m[1].split(/\s+/).filter(Boolean);
               const tokens = bareTailwindTokens(raw);
               const stripe = tailwindStripe(tokens);
-              if (!stripe || !tailwindBox(tokens)) continue;
+              if (!stripe || !tailwindBox(tokens) || edgeQuietSubject(nestedSelector(rule), tailwindPageBar(tokens, stripe))) continue;
               // the class as written, md:!border-l-4, so the finding lands on its line
               hits.push(sheet.offset + start + m.index + m[0].indexOf(raw[tokens.indexOf(stripe)]));
             }
