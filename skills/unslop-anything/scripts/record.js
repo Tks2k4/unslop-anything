@@ -336,6 +336,29 @@ function declaredBody(code, at) {
   return arrow + body.replace(/^\s*(["'])(?:worklet|use \w+)\1[\s;]*/, "");
 }
 
+const STATE = /^(?:React\s*\.\s*)?(?:shallowRef|ref|use(?:Ref|State|Memo)|computed|(?:linkedS|createS|s)ignal|createMemo|derived|\$derived|\$state|atom)(?![\w$])/;
+
+function assignedHandler(code, at) {
+  const body = declaredBody(code, at);
+  if(body !== null) {
+    return body;
+  }
+
+  const text = code.slice(at, at + BRACE_LIMIT);
+  const end = statementEnd(text);
+  const value = text.slice(0, end === -1 ? text.length : end).replace(/[\s;]+$/, "");
+  if(/^[A-Za-z_$][\w$]*(?:\??\.[\w$]+)*$/.test(value)) {
+    return /^(?:true|false)$/.test(value) ? null : value;
+  }
+
+  const called = /^(?:await\s+)?([A-Za-z_$][\w$.?]*)\s*(?:<[^()]{0,200}>\s*)?\(/.exec(value)?.[1] ?? "";
+  if(!/^[A-Za-z_$(!]/.test(value) || STATE.test(value) || /\.(?:every|filter|find\w*|includes|map|reduce|some)$/.test(called)) {
+    return null;
+  }
+
+  return /=>|(?<![\w$])(?:function(?![\w$])|on[A-Z])/.test(value) || /callback|debounce|event|handle|listener|submit|throttle/i.test(called) ? value : null;
+}
+
 // Lit binds an event to a template expression, @click=${this.save} or @click="${this.save}"
 function pastTemplateSign(code, at) {
   const sign = /^["']?\$(?=\{)/.exec(code.slice(at, at + 3));
@@ -1240,7 +1263,9 @@ function extract(text, file) {
   if (stack === "js" || stack === "web") each(handlerAttr, (m) => {
     const at = m.index + m[0].length;
     const start = pastTemplateSign(code, at);
-    const value = start === at ? declaredBody(code, at) ?? valueAfter(code, at) : litValue(code, start);
+    const isAssigned = /^on[A-Z]/.test(m[1]) && (/\b(?:const|let|var|private|protected|public|readonly|static|override)\s+$/.test(code.slice(Math.max(0, m.index - 40), m.index)) || (/\s=|=\s/.test(m[0]) && !/["'`{]/.test(code[at])));
+    const plain = isAssigned ? assignedHandler(code, at) : declaredBody(code, at) ?? valueAfter(code, at);
+    const value = start === at ? plain : litValue(code, start);
     const name = value == null ? null : callee(value.trim().replace(FLAG, ""));
     if (name && !/^(?:undefined|null)$/.test(name)) add("handler", `${m[1]} ${name}`, m.index);
   });

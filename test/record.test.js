@@ -930,6 +930,34 @@ const onSize: number = 4;
 function Row({ onPick = () => {} }: { onPick: () => void }) {}`, "Row.tsx"), ["handler onOpen open", "handler onPick pick"]);
 });
 
+test("record keeps a flag such as onSale out of the handlers", () => {
+  assert.deepStrictEqual(values(`const onSale = product.price < product.oldPrice;
+const onScreen = useElementVisibility(card);
+const onHome = pathname === "/"
+const onDrawerOpen = ref(false);
+const onTrial = computed(() => plan.value === "trial");
+const onRoad = orders.some((order) => order.sent);
+const onLabel = "On";
+const onEvent = { addListener: (fn) => listeners.push(fn) };
+let onTop = true;
+onTop = window.scrollY < 10;
+const onColor = stateColor(state, "on");
+class Globe { private onView = false; readonly onMove = { add: (fn) => fn }; }
+function Row({ onPick = noop, size }) {}`, "Card.tsx"), []);
+  assert.deepStrictEqual(values(`const onSubmit = handleSubmit((data) => send(data));
+const onSearch = debounce(search, 300)
+const onMapClick = useNativeEvent(onClick);
+const onClose = props.onClose;
+const onSave = save
+const onScroll = smooth ? () => glide() : undefined;
+const onLoad = props.onLoad ?? noop;
+card.onSelect = select;`, "Form.tsx"), [
+    "handler onClose props.onClose", "handler onLoad props.onLoad", "handler onMapClick useNativeEvent", "handler onSave save",
+    "handler onScroll glide", "handler onSearch debounce", "handler onSubmit handleSubmit",
+  ]);
+  assert.deepStrictEqual(values("<button onClick=save()>Save</button>", "form.html"), ["handler onClick save"]);
+});
+
 test("record ignores Angular-looking text inside a regex literal (issue #1801)", () => {
   assert.deepStrictEqual(values("const pattern = /{ redirectTo: 'orders' }/;", "app.routes.ts"), []);
 });
