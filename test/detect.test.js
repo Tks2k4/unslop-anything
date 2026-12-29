@@ -8033,6 +8033,26 @@ test("placeholder-label accepts FieldLabel, FormLabel and InputLabel wrapping an
   assert.deepStrictEqual(rulesFor('<FormLabel>Email</FormLabel>\n<Input placeholder="you@example.com" />\n'), ["placeholder-label"]);
 });
 
+test("placeholder-label accepts any label component that names the input's id or wraps the input", () => {
+  const lines = (src, file = "Form.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "placeholder-label").map((f) => f.line);
+  const input = '<input id="city" placeholder="New York" />\n';
+
+  for(const name of ["StyledLabel", "Form.Label", "Styles.Label", "Label.Root", "styled.label"]) {
+    assert.deepStrictEqual(lines(`<${name} htmlFor="city">City</${name}>\n${input}`), [], name);
+    assert.deepStrictEqual(lines(`<${name}>City ${input}</${name}>\n`), [], name);
+    assert.deepStrictEqual(lines(`<${name} htmlFor="town">City</${name}>\n${input}`), [2], name);
+    assert.deepStrictEqual(lines(`<${name}>City</${name}>\n${input}`), [2], name);
+  }
+
+  assert.deepStrictEqual(lines('<Field.Label for="city">City</Field.Label>\n<Input id="city" placeholder="New York" />\n', "Form.svelte"), []);
+  assert.deepStrictEqual(lines(`<nz-form-label nzFor="city">City</nz-form-label>\n${input}`, "form.component.html"), []);
+  assert.deepStrictEqual(lines(`<Text as="label" htmlFor="city">City</Text>\n${input}`), []);
+  assert.deepStrictEqual(lines(`<Typography component="label" htmlFor="city">City</Typography>\n${input}`), []);
+  assert.deepStrictEqual(lines(`<Text htmlFor="city">City</Text>\n${input}`), [2]);
+  assert.deepStrictEqual(lines(`<Text title="as label" htmlFor="city">City</Text>\n${input}`), [2]);
+  assert.deepStrictEqual(lines(`<LabelGroup htmlFor="city">City</LabelGroup>\n${input}`), [2]);
+});
+
 test("placeholder-label accepts a wrapper that draws the label and names the input's id", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "placeholder-label").map((f) => f.line);
   assert.deepStrictEqual(lines('<SettingField label={$i18n.t("Public key")} forId="public-key">\n  <textarea id="public-key" placeholder="Paste the key"></textarea>\n</SettingField>\n', "Key.svelte"), []);

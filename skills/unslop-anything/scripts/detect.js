@@ -12662,13 +12662,19 @@ const rules = [
       // Ranges wrapped in a <label>...</label> (or <Label>...</Label>) pair, and htmlFor/for ids.
       // The opening tag is read to its real end, so `className={n < 1 ? ...}` does not cut it.
       const wrapped = [];
-      for (const m of matches(/<([lL]abel|FieldLabel|FormLabel|InputLabel)(?=[\s/>])/, code)) {
+      const labelCloses = new Map();
+      for (const m of matches(/<([lL]abel|[A-Z][\w.]*Label|Label\.Root|[a-z][\w.-]*[-.]label)(?=[\s/>])/, code)) {
         const tagClose = tagEnd(code, m.index + m[0].length);
         const openTag = code.slice(m.index, tagClose === -1 ? undefined : tagClose);
-        const forAttr = /\s:?(?:htmlFor|for)\s*=\s*("[^"]+"|'[^']+'|\{(?:[^{}]|\{[^{}]*\})+\})/.exec(openTag);
+        const forAttr = /\s:?(?:htmlFor|for|nzFor)\s*=\s*("[^"]+"|'[^']+'|\{(?:[^{}]|\{[^{}]*\})+\})/.exec(openTag);
         if (forAttr) labelledBy.add(labelKey(forAttr[1]));
-        if (tagClose === -1 || code[tagClose - 1] === "/") continue;
-        const close = code.indexOf(`</${m[1]}>`, tagClose + 1);
+        if (tagClose === -1 || code[tagClose - 1] === "/" || /(?:float(?:ing)?|ifta)-?label$/i.test(m[1])) continue;
+        let close = labelCloses.get(m[1]) ?? 0;
+        if(close !== -1 && close <= tagClose) {
+          close = code.indexOf(`</${m[1]}>`, tagClose + 1);
+          labelCloses.set(m[1], close);
+        }
+
         if (close !== -1) wrapped.push([m.index, close]);
       }
       // Angular Material's <mat-form-field> wires a <mat-label> to the control
@@ -12772,7 +12778,8 @@ const rules = [
         const tag = code.slice(m.index, tagClose);
         const target = ownTagAttribute(tag, /\s(?:htmlFor|forId|for)\s*=\s*("[^"]+"|'[^']+'|\{(?:[^{}]|\{[^{}]*\})+\})/);
         const label = target && ownTagAttribute(tag, /(?<=\s)(v-bind:|:)?label\s*=\s*/);
-        if(label && hasLabelValue(tag.slice(label.index + label[0].length), label[1])) {
+        const drawnAsLabel = target && ownTagAttribute(tag, /\s(?:as|component)\s*=\s*\{?\s*["']label["']/);
+        if(drawnAsLabel || (label && hasLabelValue(tag.slice(label.index + label[0].length), label[1]))) {
           labelledBy.add(labelKey(target[1]));
         }
       }
@@ -12835,6 +12842,9 @@ const rules = [
       };
       const hits = [];
       const budget = { spent: 0 };
+      wrapped.sort((a, b) => a[0] - b[0]);
+      let nextWrapped = 0;
+      let wrappedUntil = -1;
       // Include Angular ARIA bindings (issue #638) and label props on UI components.
       const labelAttr = /(?:(?:v-bind:|:)?aria-label(?:ledby)?|\[attr\.aria-label(?:ledby)?\]|((?:v-bind:|:)?label))\s*=/y;
       // shadcn/ui's <Input> and <Textarea> render a bare <input>/<textarea> (issue #495).
@@ -12878,7 +12888,14 @@ const rules = [
         if (ownTagAttribute(attrs, /\s\[(?:attr\.)?id\]\s*=/)) continue;
         const id = ownTagAttribute(attrs, /[\s:]id\s*=\s*("[^"]+"|'[^']+'|\{(?:[^{}]|\{[^{}]*\})+\})/);
         if (id && labelledBy.has(labelKey(id[1]))) continue;
-        if (wrapped.some(([start, close]) => m.index > start && m.index < close)) continue;
+        for(; nextWrapped < wrapped.length && wrapped[nextWrapped][0] < m.index; nextWrapped++) {
+          wrappedUntil = Math.max(wrappedUntil, wrapped[nextWrapped][1]);
+        }
+
+        if(m.index < wrappedUntil) {
+          continue;
+        }
+
         hits.push(m.index);
       }
       return hits;
