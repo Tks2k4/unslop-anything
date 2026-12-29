@@ -2963,6 +2963,7 @@ function styleRules(css, includeOuter = false) {
       const rule = open.pop();
       if (rule && (rule.leaf || includeOuter)) {
         const conditions = open
+          .filter((block) => block.prelude.startsWith("@"))
           .map((block) => block.prelude.replace(/\s+/g, " "))
           // A container name and the text of a style query are case-sensitive.
           .map((prelude) => prelude.replace(/((?<=^@container )(?!not )[\w-]+(?= |$)|(?<=\bstyle)\([^()]*\))|[A-Z]+/gi, (text, keep) => keep || text.toLowerCase()))
@@ -2992,6 +2993,7 @@ function styleRules(css, includeOuter = false) {
 // file cannot stall the scan or exhaust memory (issue #1180).
 const MAX_NESTED_SELECTORS = 256;
 const MAX_NESTED_SELECTOR_CHARS = 16384;
+const MAX_NESTED_PARENTS = 64;
 
 // Resolve a rule's selector against the rules it is nested in (SCSS, Less
 // and plain CSS nesting): `&` stands for the parent selector, otherwise the
@@ -3000,7 +3002,7 @@ const MAX_NESTED_SELECTOR_CHARS = 16384;
 function nestedSelector(rule) {
   const expand = (child, parent) => (child.includes("&") ? child.replaceAll("&", parent) : `${parent} ${child}`);
   let selectors = splitCssValue(rule.prelude, ",").map((s) => s.trim());
-  for (const parent of [...(rule.parents || [])].reverse()) {
+  for (const parent of (rule.parents || []).slice(-MAX_NESTED_PARENTS).reverse()) {
     const parts = splitCssValue(parent, ",").map((p) => p.trim());
     // Expanding this parent would exceed the bound: stop here and keep
     // the selectors expanded so far. Dropping outer parents can only
@@ -10766,12 +10768,12 @@ const rules = [
             })) : []),
           ];
       for (const sheet of pulseSheets) {
-        for (const m of matches(/(?<![^{};])[^{};]*\{([^{}]*)\}/, sheet.text)) {
-          const body = m[1];
-          const selector = m[0].slice(0, m[0].indexOf("{"));
-          if (!hasDecorativeLoop(selector, body)) continue;
+        const css = maskNesting(sheet.text);
+        for (const rule of styleRules(css, true).sort((a, b) => a.at - b.at)) {
+          const body = rule.ranges.map(([start, end]) => css.slice(start, end)).join(";");
+          if (!/animation/i.test(body) || !hasDecorativeLoop(nestedSelector(rule), body)) continue;
           // A <style jsx>{`...`} block leaves the opening backtick in the first selector.
-          hits.push(sheet.offset + m.index + Math.max(0, m[0].search(/[^\s`]/)));
+          hits.push(sheet.offset + rule.at + Math.max(0, rule.prelude.search(/[^\s`]/)));
         }
       }
       return hits;

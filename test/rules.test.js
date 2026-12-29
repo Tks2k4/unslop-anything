@@ -277,6 +277,7 @@ const hostile = [
   ["glass-everywhere", "swift", repeat('"a"', 600000) + repeat("Material.thin ", 140000)],
   ["reduced-motion", "js", repeat("'a\\", 150000)],
   ["decorative-pulse", "css", repeat("@apply ", 300000), "app.css"],
+  ["decorative-pulse", "css", ".badge { animation: rise 1s; ".repeat(5000) + "}".repeat(5000), "app.scss"],
   ["reduced-motion", "css", repeat("@apply ", 300000), "app.css"],
   ["focus-removed", "css", repeat("@apply ", 300000), "app.css"],
   ["heavy-weight", "css", repeat("@apply ", 300000), "app.css"],

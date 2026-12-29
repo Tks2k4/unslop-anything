@@ -13838,6 +13838,22 @@ test("decorative-pulse flags animate-bounce and looping CSS keyframe badges, not
   assert.deepStrictEqual(pulse(".badge { animation: VAR(--animate-ping); }\n", "a.css"), ["decorative-pulse"]);
 });
 
+test("decorative-pulse reads nested rules with their parents", () => {
+  const lines = (src, file = "a.scss") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "decorative-pulse").map((f) => f.line);
+  assert.deepStrictEqual(lines(".skeleton {\n  height: 1rem;\n  &__line { animation: pulse 1.5s infinite; }\n}\n"), []);
+  assert.deepStrictEqual(lines(".loader {\n  span { animation: bounce 1.4s infinite; }\n}\n"), []);
+  assert.deepStrictEqual(lines(".is-loading {\n  @media (min-width: 40rem) { animation: pulse 1s infinite; }\n}\n"), []);
+
+  assert.deepStrictEqual(lines(".badge {\n  animation: pulse 2s infinite;\n  &:hover { color: red; }\n}\n"), [1]);
+  assert.deepStrictEqual(lines(".badge {\n  &:hover { color: red; }\n  animation: pulse 2s infinite;\n}\n"), [1]);
+  assert.deepStrictEqual(lines(".badge {\n  animation: pulse 2s infinite;\n  @media (width > 40rem) { padding: 1rem; }\n}\n", "a.css"), [1]);
+  assert.deepStrictEqual(lines(".badge { animation: pulse #{$time} infinite; }\n"), [1]);
+  assert.deepStrictEqual(lines(".card {\n  .dot { animation: pulse 2s infinite; }\n  .loader { animation: pulse 2s infinite; }\n}\n.badge { animation: pulse 2s infinite; }\n"), [2, 5]);
+  assert.deepStrictEqual(lines("const Badge = styled.span`\n  animation: pulse 2s infinite;\n  &:hover { color: red; }\n`;\n", "Badge.tsx"), [1]);
+  assert.deepStrictEqual(lines("<template><b class=\"badge\"></b></template>\n<style scoped>\n.badge {\n  animation: pulse 2s infinite;\n  span { color: red; }\n}\n</style>\n", "Badge.vue"), [3]);
+  assert.deepStrictEqual(lines(".badge {\n  animation: pulse 2s infinite;\n  &:hover { animation-iteration-count: 1; }\n  animation-iteration-count: 1;\n}\n"), []);
+});
+
 test("rules skip commented-out CSS and markup in template literals that hold them, as in a stylesheet or an HTML file", () => {
   const found = (src, file = "card.ts") => scanSource(src, file, { kind: "web" }).map((f) => `${f.rule}:${f.line}`);
   const commented = (css) => `const styles = css\`\n  .ok { color: red; }\n  /*\n  ${css}\n  */\n\`;\n`;
