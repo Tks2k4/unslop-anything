@@ -13038,6 +13038,15 @@ const rules = [
       // Dutch, Polish, Turkish and Russian too; \b does not know Cyrillic, so that one uses lookarounds (#1437).
       // JSX and HTML text often spells the apostrophe as an entity: Something&apos;s gone wrong
       const apostrophe = String.raw`(?:['\u2019]|&(?:apos|rsquo|#0{0,3}39|#0{0,3}8217|#[xX]0{0,3}27|#[xX]0{0,3}2019);)`;
+      const nextStep = new RegExp([
+        String.raw`(?<!\b(?:to|while|when)\s)\b(?:make\s+sure|report(?:ing)?\s+(?:this|it|the|to)|(?:head|return)\s+(?:back\s+)?(?:home|to)|(?:e-?mail|call|tell)\s+us|let\s+us\s+know|get\s+in\s+touch)\b`,
+        String.raw`(?<!\b(?:to|not|cannot|t)\s)\b(?:try|use|choose|select|pick|create|start|enter|upload|request)\s+(?:another|an?\s+(?:new|different|smaller|shorter|valid))\b`,
+        String.raw`(?<!\b(?:to|not|cannot|t)\s)\b(?:submit|open|file|raise)\s+an?\s+(?:support\s+)?(?:ticket|issue|bug)\b`,
+        String.raw`\btry\s+(?:again\s+(?:by|with|using|from|on)|(?!again\b)[\w-]+ing\b(?![^.]*\bagain\b))`,
+        String.raw`\byou\s+can\s+(?:(?!try\s+again\b|retry\b)\w|[^.]*\sor\s)`,
+        String.raw`\byou(?:${apostrophe}ll|\s+will)?\s+need\s+to\b`,
+        String.raw`(?:\bwe${apostrophe}ll|\bwill)\s+(?:be\s+retried|retry|try\s+again)\b`,
+      ].join("|"), "i");
       for (const m of matches(new RegExp(String.raw`\b(?:wh)?oops\b|something(?:\s+went|\s+has\s+gone|${apostrophe}s\s+gone)(?:\s+(?:very|so|[a-z]+ly))?\s+wrong|\boh\s+no\b|\buh(?:-|\s+)?oh\b|\ban\s+(?:unexpected\s+|unknown\s+)?error\s+(?:has\s+)?occurred\b|\balgo\s+(?:sali[oó]|ha\s+salido)\s+mal\b|\bse\s+ha\s+producido\s+un\s+error\b|\betwas\s+ist\s+schief(?:ge)?laufen\b|\bein\s+fehler\s+ist\s+aufgetreten\b|\balgo\s+deu\s+errado\b|\bqualcosa\s+è\s+andato\s+storto\b|\bune\s+erreur\s+est\s+survenue\b|\ber\s+is\s+iets\s+misgegaan\b|\bcoś\s+poszło\s+nie\s+tak\b|\bbir\s+şeyler\s+ters\s+gitti\b|(?<![а-яё])что-то\s+пошло\s+не\s+так(?![а-яё])|\bquelque\s+chose\s+s${apostrophe}est\s+mal\s+pass[ée](?![a-z])|出错了|发生错误(?!时)|出现了一个错误|エラーが発生しました|問題が発生しました|(?<=[>"'\`{]\s{0,3})There(?:\s+(?:was|has\s+been)|${apostrophe}s\s+been)\s+(?:a\s+problem|an\s+error)\b|(?<=[>"'\`{]\s{0,3})Something\s+odd\s+happened\b`, "i"), code)) {
         // Skip internal messages in log calls and error constructors.
         if (insideLogCall(code, m.index, stack)) continue;
@@ -13067,7 +13076,7 @@ const rules = [
         let end = m.index + m[0].length;
         while (end < code.length && end - m.index < 300 && !edge(end)) end++;
         const around = `${code.slice(start, m.index)} ${code.slice(m.index + m[0].length, end)}`;
-        if (answered.test(around) || answeredOther.test(around)) continue;
+        if (answered.test(around) || nextStep.test(around) || answeredOther.test(around)) continue;
         hits.push(m.index);
       }
       return hits;

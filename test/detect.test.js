@@ -1057,6 +1057,45 @@ test("oops-error skips messages that give a cause or a next step (issue #536)", 
   assert.deepStrictEqual(oops('const title = "Oops!"; const hint = "Check your connection.";\n', "a.ts"), [1]);
 });
 
+test("oops-error takes any next step the user can act on as an answer", () => {
+  const oops = (src, file = "ErrorState.tsx") => scanSource(src, file).filter((f) => f.rule === "oops-error").map((f) => f.line);
+  for(const step of [
+    "Make sure the file is smaller than 10 MB.",
+    "Try a different address.",
+    "Try another card.",
+    "If the problem persists, try reloading the app.",
+    "If the problem persists, try re-linking your account.",
+    "You can try again or head back home.",
+    "You can keep editing what you have so far.",
+    "You&apos;ll need to export it from the web app.",
+    "Create a new link to share with others.",
+    "Try again by scanning the code.",
+    "Please report this bug on our forum.",
+    "Please submit a ticket.",
+    "Return to the home page.",
+    "Let us know if it keeps happening.",
+    "We'll try again in a minute.",
+  ]) {
+    assert.deepStrictEqual(oops("<p>Something went wrong. " + step + "</p>\n"), [], step);
+  }
+
+  for(const step of [
+    "Please try again.",
+    "Please try again later.",
+    "Please try submitting again.",
+    "You can try again.",
+    "We are working to make sure this never happens again.",
+    "Sorry about that!",
+  ]) {
+    assert.deepStrictEqual(oops("<p>Something went wrong. " + step + "</p>\n"), [1], step);
+  }
+
+  // the failed action is not the way out
+  assert.deepStrictEqual(oops('toast("An error occurred while trying to create a new project.");\n', "a.ts"), [1]);
+  assert.deepStrictEqual(oops('toast("An error occurred while reporting the post.");\n', "a.ts"), [1]);
+  assert.deepStrictEqual(oops('toast("An error occurred, we could not create a new project.");\n', "a.ts"), [1]);
+});
+
 test("oops-error reads a dead end that wraps onto the next line", () => {
   const oops = (src, file = "ErrorState.tsx") => scanSource(src, file).filter((f) => f.rule === "oops-error").map((f) => f.line);
   // Prettier breaks long JSX text at any space
