@@ -3428,7 +3428,7 @@ const LOADING_ANIMATION_NAME = /(?:^|[-_])(?:spin|loader|loading|skeleton|shimme
 function motionLoops(code, file) {
   const hits = [];
   let readTo = -1;
-  for(const m of matches(/<motion\.[\w-]+(?=[\s/>])/, code)) {
+  for(const m of matches(/<m(?:otion)?\.[\w-]+(?=[\s/>])/, code)) {
     if(m.index < readTo) {
       continue;
     }
@@ -3436,7 +3436,8 @@ function motionLoops(code, file) {
     const end = tagEnd(code, m.index + m[0].length);
     readTo = end === -1 ? code.length : end;
     const tag = code.slice(m.index, readTo);
-    if(!/\brepeat\s*:\s*Infinity\b/.test(tag) || !/\b(?:scale|opacity|y)\s*:\s*\[/.test(tag)) {
+    const turnsBack = /\brepeatType\s*:\s*["'`](?:reverse|mirror)["'`]/.test(tag) && /(?<![\w-])animate\s*=\s*\{\s*\{[^{}]*?\b(?:scale|opacity|y)\s*:/.test(tag);
+    if(!/\brepeat\s*:\s*Infinity\b/.test(tag) || !(turnsBack || /\b(?:scale|opacity|y)\s*:\s*\[/.test(tag))) {
       continue;
     }
 

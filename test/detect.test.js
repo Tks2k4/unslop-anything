@@ -16789,6 +16789,21 @@ test("decorative-pulse leaves a Motion skeleton with a tw- prefixed neutral colo
   assert.deepStrictEqual(lines('<motion.div className="tw-size-3 tw-rounded-full tw-bg-purple-500" animate={{ scale: [1, 1.4, 1] }} transition={{ repeat: Infinity }} />\n'), [1]);
 });
 
+test("decorative-pulse reads Motion's pulse on an m element and one that turns back with repeatType", () => {
+  const lines = (src, file = "Badge.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "decorative-pulse").map((f) => f.line);
+  assert.deepStrictEqual(lines("<m.span animate={{ scale: [1, 1.1, 1] }} transition={{ repeat: Infinity }}>New</m.span>\n"), [1]);
+  assert.deepStrictEqual(lines('<motion.span animate={{ scale: 1.1 }} transition={{ duration: 1, repeat: Infinity, repeatType: "reverse" }}>New</motion.span>\n'), [1]);
+  assert.deepStrictEqual(lines('<motion.span\n  initial={{ opacity: 1 }}\n  animate={{ opacity: 0.4 }}\n  transition={{ repeat: Infinity, repeatType: "mirror" }}\n>New</motion.span>\n'), [1]);
+  assert.deepStrictEqual(lines("<motion.span animate={{ y: 6, transition: { repeat: Infinity, repeatType: 'reverse' } }}>Scroll</motion.span>\n"), [1]);
+
+  assert.deepStrictEqual(lines("<motion.span animate={{ scale: 1.1 }} transition={{ repeat: 1, repeatType: \"reverse\" }}>New</motion.span>\n"), []);
+  assert.deepStrictEqual(lines("<motion.svg animate={{ rotate: 360 }} transition={{ repeat: Infinity }} />\n"), []);
+  assert.deepStrictEqual(lines('<motion.svg initial={{ opacity: 1 }} animate={{ rotate: 20 }} transition={{ repeat: Infinity, repeatType: "reverse" }} />\n'), []);
+  assert.deepStrictEqual(lines('<m.div className="h-4 bg-gray-200" animate={{ opacity: 0.5 }} transition={{ repeat: Infinity, repeatType: "reverse" }} />\n'), []);
+  assert.deepStrictEqual(lines('{isLoading && <m.span animate={{ scale: 1.1 }} transition={{ repeat: Infinity, repeatType: "reverse" }} />}\n'), []);
+  assert.deepStrictEqual(lines("<m.Provider value={{ scale: [1, 2], repeat: 2 }} />\n"), []);
+});
+
 test("decorative-pulse reads a Motion loop's loading state the way it reads a Tailwind pulse's", () => {
   const lines = (src, file = "a.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "decorative-pulse").map((f) => f.line);
   const loop = 'animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.5, repeat: Infinity }}';
