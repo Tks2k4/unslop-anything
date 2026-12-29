@@ -7203,6 +7203,36 @@ test("unverified-claim flags social proof without a number (issue #402)", () => 
   assert.deepStrictEqual(rulesFor("<p>Join thousands of userspace</p>\n"), []);
 });
 
+test("unverified-claim reads industry leaders, leading companies and teams worldwide", () => {
+  const lines = (src) => scanSource(src, "Hero.tsx", { kind: "web" }).filter((f) => f.rule === "unverified-claim").map((f) => f.line);
+  for(const src of [
+    "<p>Trusted by industry leaders</p>\n",
+    "<h2>Trusted by Leading Brands</h2>\n",
+    "<p>Trusted by the leading law firms</p>\n",
+    "<p>Used by leading companies</p>\n",
+    "<p>Trusted by Fortune 500 companies</p>\n",
+    "<p>Trusted by innovative companies</p>\n",
+    "<p>Loved by teams worldwide</p>\n",
+    "<p>Trusted by teams and founders around the world</p>\n",
+    "<p>Used by designers across the globe</p>\n",
+    "<p>Used by the world&apos;s most innovative companies</p>\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [1], src);
+  }
+
+  for(const src of [
+    "<p>Trusted by your browser</p>\n",
+    "<p>Trusted by default everywhere in this workspace</p>\n",
+    "<p>Used by the leading column</p>\n",
+    "<p>Used by leading zeros in the invoice number</p>\n",
+    "<p>Signed with a key trusted by top-level authorities</p>\n",
+    "<p>Used by teams to plan a release</p>\n",
+    "<p>Clocks are used by people around the clock</p>\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+});
+
 test("unverified-claim flags invented star ratings, not ratings built from data", () => {
   const rulesFor = (src) => scanSource(src, "a.tsx").map((f) => f.rule);
   // The issue's repro (#403): all three lines are hard-coded ratings.
