@@ -10124,7 +10124,10 @@ const rules = [
       // MUI and Chakra layout components (Box, Stack, Flex, Grid, Typography) render a div, p or span (#713),
       // and so do Chakra's HStack, VStack, Center and Text and Mantine's Group and Center (#1103).
       // A list or description list (an FAQ as <dt onClick>) is no more reachable than an <li> (#849).
-      for (const m of matches(CLICKABLE_BOX, code)) {
+      const named = [...drawn].filter(([, element]) => element !== "a" && (HTML_BOXES.includes(element) || reactNames.includes(element))).map(([name]) => name);
+      const boxes = named.length > 0 ? new RegExp(`${CLICKABLE_BOX.source}|${boxTag(named, "").source}`) : CLICKABLE_BOX;
+      const picked = named.length > 0 ? boxTag([...reactNames, ...named]) : REACT_BOX;
+      for (const m of matches(boxes, code)) {
         while (quotedIdx < quoted.length && quoted[quotedIdx][1] <= m.index) quotedIdx++;
         if (quotedIdx < quoted.length && m.index >= quoted[quotedIdx][0]) continue;
         if (budget.spent > SCAN_BUDGET) break;
@@ -10199,7 +10202,7 @@ const rules = [
         }
         // MUI `component` and Chakra `as` pick the element rendered: a button, or an anchor with href, is a real control (#713).
         if (
-          REACT_BOX.test(tag) &&
+          picked.test(tag) &&
           /\s(?:component|as)\s*=/.test(top) &&
           // A spread written after the target can override it, so the explicit
           // value no longer decides what renders (review of #1026).

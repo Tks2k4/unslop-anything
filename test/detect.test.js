@@ -10742,6 +10742,25 @@ test("clickable-div leaves a component alone when its own file shows it is a but
   assert.deepStrictEqual(rulesFor(use), ["clickable-div"]);
 });
 
+test("clickable-div reads a styled div under its own name", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  const use = "export const Home = () => <Row onClick={go}>Inbox</Row>;\n";
+  assert.deepStrictEqual(rulesFor("const Row = styled.div`padding: 8px;`;\n" + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('const Row = styled("li")({ padding: 8 });\n' + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("const Row = styled(motion.div)`padding: 8px;`;\n" + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("const Row = tw.div`p-2`;\n" + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("const Row = styled(Paper)(({ theme }) => ({ padding: theme.spacing(1) }));\n" + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("const Base = styled.div`padding: 8px;`;\nconst Row = styled(Base)`margin: 8px;`;\n" + use), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("const Row = styled.button`padding: 8px;`;\n" + use), []);
+  assert.deepStrictEqual(rulesFor("const Row = styled(OtherRow)`padding: 8px;`;\n" + use), []);
+  assert.deepStrictEqual(rulesFor("const Row = styled.div`padding: 8px;`;\nexport const Home = () => <Row as=\"button\" onClick={go}>Inbox</Row>;\n"), []);
+  assert.deepStrictEqual(rulesFor("const Row = styled.div`padding: 8px;`;\nexport const Home = () => <Row>Inbox</Row>;\n"), []);
+  assert.deepStrictEqual(rulesFor(use), []);
+});
+
 test("clickable-div flags click handlers on dl, dt, dd, ul and ol (issue #849)", () => {
   const linesFor = (src, file = "a.tsx") =>
     scanSource(src, file)
