@@ -12059,6 +12059,29 @@ test("focus-removed reads the ring that a separate :focus rule draws", () => {
   assert.deepStrictEqual(lines(".field { outline: none; }\n.search:focus { border-color: #2563eb; }\n"), [1]);
 });
 
+test("focus-removed reads the focus styles of nested rules", () => {
+  const lines = (src, file = "field.scss") =>
+    scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  const nested = ".field {\n  outline: none;\n  &:hover { color: #111; }\n  &:focus { border-color: #2563eb; }\n}\n";
+  for(const file of ["field.scss", "field.less", "field.css"]) {
+    assert.deepStrictEqual(lines(nested, file), [], file);
+  }
+
+  assert.deepStrictEqual(lines(`<style lang="scss" scoped>\n${nested}</style>\n`, "Field.vue"), []);
+  assert.deepStrictEqual(lines(".btn {\n  color: #111;\n  &:focus { outline: 0; box-shadow: 0 0 0 3px #2563eb; }\n}\n"), []);
+  assert.deepStrictEqual(lines(".btn {\n  &:focus { outline: 0; @include focus-ring($blue); }\n  &:hover { color: #111; }\n}\n"), []);
+  assert.deepStrictEqual(lines(".search {\n  &__input { outline: none; }\n  &__input:focus { border-color: $blue; }\n}\n"), []);
+  assert.deepStrictEqual(lines("@include b(field) {\n  @include e(inner) {\n    outline: none;\n    padding: 0 #{$gap};\n    &:focus { border-color: $blue; }\n  }\n}\n"), []);
+  // no focus style at all, or one for another element or for paper
+  assert.deepStrictEqual(lines(".field {\n  outline: none;\n  &:hover { border-color: #2563eb; }\n}\n"), [2]);
+  assert.deepStrictEqual(lines(".field {\n  &:focus { outline: none; }\n}\n"), [2]);
+  assert.deepStrictEqual(lines(".field {\n  outline: none;\n  &:hover { outline: 1px solid #2563eb; }\n}\n"), [2]);
+  assert.deepStrictEqual(lines(".card {\n  .field { outline: none; }\n  .link:focus { border-color: #2563eb; }\n}\n"), [2]);
+  assert.deepStrictEqual(lines(".field {\n  outline: none;\n  @media print {\n    &:focus { border-color: #2563eb; }\n  }\n}\n"), [2]);
+  assert.deepStrictEqual(lines(".field {\n  outline: none;\n  &:focus {\n    @media print { border-color: #2563eb; }\n  }\n}\n"), [2]);
+  assert.deepStrictEqual(lines("@include b(field) {\n  @include e(inner) { outline: none; }\n  @include e(link) {\n    &:focus { border-color: $blue; }\n  }\n}\n"), [2]);
+});
+
 test("focus-removed accepts a border shorthand or a single border side as the focus style", () => {
   const flags = (css) => scanSource(css, "focus.css", { kind: "web" }).filter((f) => f.rule === "focus-removed").length;
   for(const border of [

@@ -2604,6 +2604,10 @@ function nestsRules(css) {
   return false;
 }
 
+function maskNesting(css) {
+  return css.replace(/[#@]\{[^{}]*\}|@include(?=\s[^;{}]{0,200}\{)/g, (s) => (s === "@include" ? "& _inc_ " : "_".repeat(s.length)));
+}
+
 // The innermost rules of a stylesheet, each with the @media and @container
 // conditions around it. `@media screen` is no condition for a focus ring.
 // With includeOuter, also record the outer rules' own declaration ranges,
@@ -10455,67 +10459,80 @@ const rules = [
       // file (#496): a focus rule may draw its own ring, and a :focus-visible
       // rule only covers the element it styles. A removal anywhere else
       // (a JS style object, a styled template) keeps the file-wide check.
-      // So does a file that nests rules (SCSS, Less, CSS nesting), where a
-      // rule's own selector does not say which element it styles.
-      const sheets = stylesheets(code, stack);
+      // A file that nests rules (SCSS, Less, CSS nesting) keeps it as well.
+      const sheets = removals.length ? stylesheets(code, stack) : [];
+      const nested = sheets.some((sheet) => nestsRules(sheet.text) || /[;{}]\s*&/.test(sheet.text));
       const cssRules = [];
-      if (!sheets.some((sheet) => nestsRules(sheet.text))) {
-        for (const sheet of sheets) {
-          for (const r of styleRules(sheet.text)) {
-            cssRules.push({ ...r, parts: splitCssValue(r.prelude, ","), body: sheet.text.slice(r.start, r.end), start: sheet.offset + r.start, end: sheet.offset + r.end });
-          }
+      const blocks = [];
+      for (const sheet of sheets) {
+        const text = nested ? maskNesting(sheet.text) : sheet.text;
+        for (const r of styleRules(text, nested)) {
+          const atRule = nested && r.prelude.startsWith("@");
+          const ranges = r.ranges ?? [[r.start, r.end]];
+          const rule = {
+            ...r,
+            parts: splitCssValue(nested ? nestedSelector(atRule ? { ...r, prelude: "&" } : r) : r.prelude, ","),
+            conditions: atRule && /^@(?:media|container)\b/i.test(r.prelude) ? [...r.conditions, r.prelude] : r.conditions,
+            body: ranges.map(([from, to]) => sheet.text.slice(from, to)).join(" "),
+          };
+          cssRules.push(rule);
+          for (const [from, to] of ranges) blocks.push({ start: sheet.offset + from, end: sheet.offset + to, rule });
         }
       }
+      blocks.sort((a, b) => a.start - b.start);
       const mixins = new Map();
       for (const r of cssRules) {
         const name = r.prelude.replace(/^@mixin\s+/, "").replace(/\s*\([\s\S]*$/, "").trim();
         if (!mixins.has(name)) mixins.set(name, r.body);
       }
-      // Innermost rules do not overlap and come in source order, so the rule
-      // around a removal is found by binary search, keeping a long sheet linear.
-      const ruleAt = (at) => {
+      // The blocks of declarations do not overlap and come in source order, so the
+      // one around a removal is found by binary search, keeping a long sheet linear.
+      const blockAt = (at) => {
         let lo = 0;
-        let hi = cssRules.length;
+        let hi = blocks.length;
         while (lo < hi) {
           const mid = (lo + hi) >> 1;
-          if (cssRules[mid].start <= at) lo = mid + 1;
+          if (blocks[mid].start <= at) lo = mid + 1;
           else hi = mid;
         }
-        const r = cssRules[lo - 1];
-        return r && at < r.end ? r : undefined;
+        const block = blocks[lo - 1];
+        return block && at < block.end ? block : undefined;
       };
       // An outline set again after the removal wins in every state, when it
       // names a style: `outline: 2px` alone resets the style to none.
-      const restoresOutline = (at, end) => {
-        const tail = code.slice(at + 1, end);
-        const later = /(?<![\w-])outline\s*:\s*([^;]*)/i.exec(tail);
+      const drawsOutline = (css, zeroWidth = false) => {
+        const later = /(?<![\w-])outline\s*:\s*([^;]*)/i.exec(css);
         if (later && /\b(?:solid|dashed|dotted|double|groove|ridge|inset|outset|auto)\b/i.test(later[1]) && !/^(?:0+(?:\.0*)?|\.0+)(?:[a-z]+)?(?![\w.])|\btransparent\b/i.test(later[1])) return true;
-        const last = (re) => [...tail.matchAll(re)].pop();
+        const last = (re) => [...css.matchAll(re)].pop();
         const style = last(/(?<![\w-])outline-style\s*:\s*([^;]*)/gi);
         if (!style || !/\b(?:solid|dashed|dotted|double|groove|ridge|inset|outset|auto)\b/i.test(style[1])) return false;
         const width = last(/(?<![\w-])outline-width\s*:\s*([^;]*)/gi);
-        const zeroWidth = /outline\s*:\s*[0.]|outline-?width/iy;
-        zeroWidth.lastIndex = at;
-        if (width ? /^(?:0+(?:\.0*)?|\.0+)(?:[a-z]+)?(?![\w.])/.test(width[1].trim()) : zeroWidth.test(code)) return false;
+        if (width ? /^(?:0+(?:\.0*)?|\.0+)(?:[a-z]+)?(?![\w.])/.test(width[1].trim()) : zeroWidth) return false;
         const color = last(/(?<![\w-])outline-color\s*:\s*([^;]*)/gi);
         if (color && /\btransparent\b/i.test(color[1])) return false;
         return true;
+      };
+      const restoresOutline = (at, end) => {
+        const zeroWidth = /outline\s*:\s*[0.]|outline-?width/iy;
+        zeroWidth.lastIndex = at;
+        return drawsOutline(code.slice(at + 1, end), zeroWidth.test(code));
       };
       // A rule that only removes the outline does not provide a replacement
       // :focus-visible style for itself or another rule (#618).
       const unreplacedRemovalRules = new Set();
       for (const at of removals) {
-        const rule = ruleAt(at);
-        if (!rule) continue;
+        const block = blockAt(at);
+        if (!block) continue;
+        const { rule } = block;
         if (rule.parts.every((s) => s.includes(":focus")) && drawsFocusIndicator(rule.body, mixins)) continue;
-        if (restoresOutline(at, rule.end)) continue;
+        if (restoresOutline(at, block.end)) continue;
         unreplacedRemovalRules.add(rule);
       }
       // Each element a :focus-visible rule covers, or a :focus rule that draws something, with the conditions it needs.
       const visibleFor = new Map();
       for (const r of cssRules) {
         if (unreplacedRemovalRules.has(r)) continue;
-        const draws = r.prelude.includes(":focus") && (drawsFocusIndicator(r.body, mixins) || restoresOutline(r.start - 1, r.end));
+        const draws = r.parts.some((s) => s.includes(":focus")) && (drawsFocusIndicator(r.body, mixins) || drawsOutline(r.body));
         for (const s of r.parts) {
           const drawnOnFocus = draws && /(?<!:not\():focus(?![\w-])/.test(s) && !s.includes(":focus-visible");
           if (!drawnOnFocus && !/(?<!:not\():focus-visible/.test(s)) continue;
@@ -10535,8 +10552,9 @@ const rules = [
       const unfocusable = (s) => /^(?!@)(?:[^]*[\s>+~])?img(?:[.#][\w-]+)*$|::-moz-focus-inner$/i.test(s);
       const mentionsUnfocusable = /img|focus-inner/i.test(code);
       for (const at of removals) {
-        const rule = ruleAt(at);
-        if(rule?.parts.every(unfocusable)) {
+        const block = blockAt(at);
+        const rule = block?.rule;
+        if(rule?.parts.every(unfocusable) || (rule && nested && fileHasFocusVisible)) {
           continue;
         }
 
@@ -10561,7 +10579,7 @@ const rules = [
         // may a mixin it applies (`@include`, `@apply`, a Less `.ring()`). In a
         // rule for the resting state they are only the element's look.
         if (rule.parts.every((s) => s.includes(":focus")) && drawsFocusIndicator(rule.body, mixins)) continue;
-        if (restoresOutline(at, rule.end)) continue;
+        if (restoresOutline(at, block.end)) continue;
         // Each selector of a list needs its own replacement; only `:not(:focus-visible)` exempts itself (#618).
         // So does the focus-visible polyfill's own rule, `.js-focus-visible :focus:not(.focus-visible)`
         // or `:not([data-focus-visible-added])`: the polyfill marks keyboard focus with that class or
