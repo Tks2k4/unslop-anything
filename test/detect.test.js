@@ -11240,6 +11240,19 @@ test("glow-shadow checks each box-shadow layer independently so a neutral layer 
   for (const [src, file] of quiet) assert.deepStrictEqual(rulesFor(src, file), [], src);
 });
 
+test("glow-shadow ends a shadow at its closing brace or quote", () => {
+  const lines = (src, file = "a.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "glow-shadow").map((f) => f.line);
+  assert.deepStrictEqual(lines(".card{box-shadow:0 1px 3px #e5e7eb}.btn{background:#7c3aed}\n"), []);
+  assert.deepStrictEqual(lines(".card { text-shadow: 0 1px 2px #ddd } .link { color: #7c3aed }\n"), []);
+  assert.deepStrictEqual(lines('<div style="box-shadow: 0 1px 3px #ddd" class="card"><b style="color: blue">Pro</b></div>\n', "a.html"), []);
+  assert.deepStrictEqual(lines("<div style='box-shadow: 0 1px 3px #ddd'><b style='color: #7c3aed'>Pro</b></div>\n", "a.html"), []);
+  assert.deepStrictEqual(lines(".card{box-shadow:0 0 24px #7c3aed}.btn{color:#111}\n"), [1]);
+  assert.deepStrictEqual(lines('<div style="box-shadow: 0 0 24px #7c3aed"></div>\n', "a.html"), [1]);
+  assert.deepStrictEqual(lines(".card { box-shadow: 0 1px 2px rgba(#{$ink}, 0.2), 0 0 40px #7c3aed; }\n", "a.scss"), [1]);
+  assert.deepStrictEqual(lines('<div style="box-shadow: 0 1px 2px {{ line }}, 0 0 40px #7c3aed"></div>\n', "a.html"), [1]);
+  assert.deepStrictEqual(lines("const Card = styled.div`\n  box-shadow: 0 0 ${({ blur }) => blur}px #7c3aed;\n`;\n", "a.tsx"), [2]);
+});
+
 test("glow-shadow flags colored text-shadow, filter drop-shadow() and React Native textShadowColor, not neutral ones", () => {
   const glowLines = (src, file = "a.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "glow-shadow").map((f) => f.line);
   // Issue #199: a colored drop-shadow() in filter, also after another filter function.
