@@ -10875,6 +10875,27 @@ test("tracked-caps-label reads negated and functional selectors (issue #500)", (
   );
 });
 
+test("tracked-caps-label leaves a whole table head and a library's header cells alone, as it does th", () => {
+  const lines = (src, file = "Table.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "tracked-caps-label").map((f) => f.line);
+  const look = "text-xs uppercase tracking-wide";
+  for(const src of [
+    `<table>\n  <thead className="${look}">\n    <tr><th>Name</th></tr>\n  </thead>\n</table>\n`,
+    `<table>\n  <thead>\n    <tr className="${look}"><th>Name</th></tr>\n  </thead>\n</table>\n`,
+    `<TableHeader className="${look}">\n  <TableRow><TableHead>Name</TableHead></TableRow>\n</TableHeader>\n`,
+    `<Table.Thead>\n  <Table.Tr className="${look}"><Table.Th>Name</Table.Th></Table.Tr>\n</Table.Thead>\n`,
+    `<Table.Th className="${look}">Name</Table.Th>\n`,
+    `<Table.ColumnHeaderCell className="${look}">Name</Table.ColumnHeaderCell>\n`,
+    `<TableHeaderCell className="${look}">Name</TableHeaderCell>\n`,
+    `<div role="columnheader" className="${look}">Name</div>\n`,
+    '<TableHeaderCell className="text-xs tracking-widest">NAME</TableHeaderCell>\n',
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+
+  assert.deepStrictEqual(lines(`<table>\n  <thead><tr><th>Name</th></tr></thead>\n  <tbody><tr className="${look}"><td>Ada</td></tr></tbody>\n</table>\n`), [3]);
+  assert.deepStrictEqual(lines(`<Card.Header className="${look}">Overview</Card.Header>\n<header className="${look}">Overview</header>\n`), [1, 2]);
+});
+
 test("tracked-caps-label treats TableCell as a header only inside a header (issue #500)", () => {
   // A TableCell inside a thead is a column header, not an eyebrow.
   assert.deepStrictEqual(

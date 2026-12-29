@@ -3703,6 +3703,8 @@ function slidingThumb(code, index) {
 // or <TableHeader> tag before it is an opening one. A generic cell component (TableCell) is a
 // column header only in this context (#500). The tags are listed once, then looked up by binary
 // search, so a file full of cells stays linear.
+const TABLE_HEADER_CELL = /^(?:th|thead|Th|Thead|TableHead|TableHeader|TableColumn|TableColumnHeader|TableHead(?:er)?Cell|Table\.(?:Th|Thead|Head|Header|HeadCell|HeaderCell|ColumnHeader|ColumnHeaderCell))$/;
+
 function tableHeaderLookup(code, headerTag = "TableHeader") {
   let marks = null;
   const tagPattern = new RegExp(`<(\\/?)(?:thead|${headerTag})(?![\\w.:-])`, "g");
@@ -8970,7 +8972,10 @@ const rules = [
     fix: "Use sentence case in the body face, one step smaller, without letter spacing. Or delete the label and let the heading carry the section.",
     find({ code, stack }) {
       const hits = [];
-      const insideTableHeader = tableHeaderLookup(code);
+      const insideTableHeader = tableHeaderLookup(code, "TableHeader|Thead|Table\\.(?:Thead|Header)");
+      const headsColumn = (owner, name, index) => TABLE_HEADER_CELL.test(name)
+        || /\srole\s*=\s*["']columnheader["']/.test(owner)
+        || (/^(?:tr|TableRow|TableCell|Tr|Table\.(?:Tr|Row))$/.test(name) && insideTableHeader(index));
       let insideMuiTableHead = null;
       // `uppercase` and the tracking can sit in two strings of one cn() / clsx() call; the call
       // reports once, at its first uppercase string (issue #1143).
@@ -9007,10 +9012,12 @@ const rules = [
           // after </th> still report.
           const owner = ownerTag(code, m.index);
           const name = owner ? /^<([A-Za-z][\w:.-]*)/.exec(owner)?.[1] : null;
-          if (name && /^(?:th|TableHead)$/.test(name)) continue;
           // A TableCell is a column header only inside a header context
           // (<thead> or <TableHeader>); anywhere else it stays reportable.
-          if (name === "TableCell" && insideTableHeader(m.index)) continue;
+          if(name && headsColumn(owner, name, m.index)) {
+            continue;
+          }
+
           hits.push(m.index);
         }
       }
@@ -9024,8 +9031,7 @@ const rules = [
           if (call && splitCalls.has(call[0])) continue;
           const owner = ownerTag(code, m.index);
           const name = owner ? /^<([A-Za-z][\w:.-]*)/.exec(owner)?.[1] : null;
-          if (!name || /^(?:th|TableHead)$/.test(name) || /\/>$/.test(owner)) continue;
-          if (name === "TableCell" && insideTableHeader(m.index)) continue;
+          if (!name || /\/>$/.test(owner) || headsColumn(owner, name, m.index)) continue;
           const open = code.lastIndexOf(`<${name}`, m.index);
           if (open === -1 || code[open + owner.length - 1] !== ">") continue;
           const text = /^[^<{}]*/.exec(code.slice(open + owner.length))[0].trim();
