@@ -215,7 +215,7 @@ function pastSwiftCondition(body) {
 
 // index just past the statement at the start of `body`: a `;`, or a line end that does not
 // continue the expression, outside any bracket, string or regex; -1 when it runs past the limit
-function statementEnd(body) {
+function statementEnd(body, separator = ";") {
   const token = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|(?<=[=(,:?&|!] ?)\/(?![*/])(?:[^\\/[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\/|\s+|\S/g;
   const joins = /[=,.?:&|+*/<>-]$/;
   const continues = /^(?!\+\+|--)[=,.?:&|+*/-]/;
@@ -225,7 +225,7 @@ function statementEnd(body) {
   for(const m of text.matchAll(token)) {
     const part = m[0];
     const next = text.slice(m.index + part.length, m.index + part.length + 2);
-    if(depth === 0 && (part === ";" || (part.includes("\n") && /^\s/.test(part) && !joins.test(last) && !continues.test(next)))) {
+    if(depth === 0 && (part === separator || (part.includes("\n") && /^\s/.test(part) && !joins.test(last) && !continues.test(next)))) {
       return m.index + part.length;
     }
 
@@ -317,7 +317,7 @@ function declaredBody(code, at) {
 
   const from = at + open[0].length;
   const end = code[from] === "(" ? closeParen(code, from) : from + /^[\w$]+/.exec(code.slice(from, from + 200))[0].length;
-  const head = end === -1 ? null : /^\s*(?::(?:[^=;{}]|\{[^{}]*\}(?=\s*[>|&,\]=]))*?)?(?:=>\s*|(?=\{(?![^{}]*\}\s*[>|&,\]=])))/.exec(code.slice(end, end + 300));
+  const head = end === -1 ? null : /^\s*(?:(?=\{)|(?::(?:[^=;{}]|\{[^{}]*\}(?=\s*[>|&,\]=]))*?)?(?:=>\s*|(?=\{(?![^{}]*\}\s*[>|&,\]=]))))/.exec(code.slice(end, end + 300));
   if(!head) {
     return null;
   }
@@ -336,27 +336,39 @@ function declaredBody(code, at) {
   return arrow + body.replace(/^\s*(["'])(?:worklet|use \w+)\1[\s;]*/, "");
 }
 
+function unclosedParens(code) {
+  let until = 0;
+
+  return (at) => {
+    if(code[at] === "(" && at >= until && closeParen(code, at) === -1) {
+      until = at + 4000;
+    }
+
+    return at < until;
+  };
+}
+
 const STATE = /^(?:React\s*\.\s*)?(?:shallowRef|ref|use(?:Ref|State|Memo)|computed|(?:linkedS|createS|s)ignal|createMemo|derived|\$derived|\$state|atom)(?![\w$])/;
 
-function assignedHandler(code, at) {
+function assignedHandler(code, at, separator) {
   const body = declaredBody(code, at);
   if(body !== null) {
     return body;
   }
 
-  const text = code.slice(at, at + BRACE_LIMIT);
-  const end = statementEnd(text);
-  const value = text.slice(0, end === -1 ? text.length : end).replace(/[\s;]+$/, "");
+  const text = code.slice(at, at + 400);
+  const end = statementEnd(text, separator);
+  const value = code.slice(at, at + (end < 400 ? end : BRACE_LIMIT)).replace(/[\s;,]+$/, "");
   if(/^[A-Za-z_$][\w$]*(?:\??\.[\w$]+)*$/.test(value)) {
     return /^(?:true|false)$/.test(value) ? null : value;
   }
 
   const called = /^(?:await\s+)?([A-Za-z_$][\w$.?]*)\s*(?:<[^()]{0,200}>\s*)?\(/.exec(value)?.[1] ?? "";
-  if(!/^[A-Za-z_$(!]/.test(value) || STATE.test(value) || /\.(?:every|filter|find\w*|includes|map|reduce|some)$/.test(called)) {
+  if(!/^(?!(?:async|function|new)\b)[A-Za-z_$(!]/.test(value) || STATE.test(value) || /\.(?:every|filter|find\w*|includes|map|reduce|some)$/.test(called)) {
     return null;
   }
 
-  return /=>|(?<![\w$])(?:function(?![\w$])|on[A-Z])/.test(value) || /callback|debounce|event|handle|listener|submit|throttle/i.test(called) ? value : null;
+  return /=>|(?<![\w$])(?:function(?![\w$])|on[A-Z])/.test(value) || /\.bind$|callback|debounce|event|handle|listener|submit|throttle/i.test(called) ? value : null;
 }
 
 // Lit binds an event to a template expression, @click=${this.save} or @click="${this.save}"
@@ -822,6 +834,18 @@ function isMenuEntry(code, at) {
   return /(?<![\w$.-])(?:label|name|text|title)\s*:/.test(own);
 }
 
+function isObjectLiteral(code, open, end) {
+  const before = code.slice(Math.max(0, open - 200), open);
+  const after = code.slice(end + 1, end + 201);
+  if(!/(?:[([,:?]|(?<![=!<>])=\s*\{?|&&|\|\||\?\?|\breturn)\s*$/.test(before) || /(?:\btype\s+[\w$]+\s*(?:<[^{}]*>\s*)?=|\b(?:computed|methods|props|watch)\s*:)\s*$/.test(before)) {
+    return false;
+  }
+
+  const isPattern = /^\s*(?:=(?![=>])|\)\s*(?::\s*[A-Za-z][\w$.<>[\]|& ]*)?(?:=>|\{))/.test(after) || (/^\s*:/.test(after) && !/\?\s*$/.test(before));
+
+  return !isPattern;
+}
+
 // the arguments of a Ruby call, split at the commas outside brackets and strings
 function rubyArguments(text) {
   const args = [""];
@@ -1260,8 +1284,13 @@ function extract(text, file) {
   const handlerNames = String.raw`phx-(?:click|click-away|submit|change|blur|focus|keydown|keyup|window-keydown|window-keyup)(?![\w-])|on[A-Z]\w*\$?|@[a-z][\w.:-]*|v-on:[a-z][\w.-]*|x-on:[a-z][\w.:-]*|${wire}|on:[a-z][\w|]*|\([a-z][\w.]*\)`;
   const declaredType = String.raw`(?:(?<=\b(?:const|let|var)\s+[\w$]+)\s*:\s*(?:[^=;{}]|=>|\{[^{}]*\}){1,300}?(?=\s*=[^=>]))?`;
   const handlerAttr = new RegExp(String.raw`(?<![\w.:-])(${stack === "web" ? `${handlerNames}|on[a-z]{4,}` : handlerNames})${declaredType}\s*=\s*`);
+  const isOpenAssignment = unclosedParens(code);
   if (stack === "js" || stack === "web") each(handlerAttr, (m) => {
     const at = m.index + m[0].length;
+    if(isOpenAssignment(at)) {
+      return;
+    }
+
     const start = pastTemplateSign(code, at);
     const isAssigned = /^on[A-Z]/.test(m[1]) && (/\b(?:const|let|var|private|protected|public|readonly|static|override)\s+$/.test(code.slice(Math.max(0, m.index - 40), m.index)) || (/\s=|=\s/.test(m[0]) && !/["'`{]/.test(code[at])));
     const plain = isAssigned ? assignedHandler(code, at) : declaredBody(code, at) ?? valueAfter(code, at);
@@ -1617,6 +1646,41 @@ function extract(text, file) {
       linkExpressions.push([m.index, m.index + m[0].length]);
       add("link", m[1], m.index);
     });
+  }
+  if(stack === "js" || stack === "web") {
+    const pairs = [...(js?.ends ?? braceEnds(markup))].sort((a, b) => a[0] - b[0]);
+    const isOpenProperty = unclosedParens(markup);
+    const around = [];
+    let next = 0;
+    each(/(?<![\w$.-])(?:(on(?:[A-Z]\w*)?(?:Action|Cancel|Change|Checked|Click|Close|Confirm|Dismiss|Drop|KeyDown|KeyUp|Ok|Press|Select|Submit|Tap|Toggle))|command|handler)\s*(?::\s*|(?=\())/, (m) => {
+      for(; next < pairs.length && pairs[next][0] < m.index; next++) {
+        while(around.length && around.at(-1)[1] < pairs[next][0]) {
+          around.pop();
+        }
+
+        around.push(pairs[next]);
+      }
+
+      while(around.length && around.at(-1)[1] < m.index) {
+        around.pop();
+      }
+
+      const isProperty = /[{,]\s*(?:async\s+)?$/.test(markup.slice(Math.max(0, m.index - 300), m.index));
+      if(!isProperty || !around.length || inJsOpaque(m.index) || !isObjectLiteral(markup, ...around.at(-1)) || (!m[1] && !isMenuEntry(markup, m.index))) {
+        return;
+      }
+
+      const at = m.index + m[0].length;
+      if(isOpenProperty(at)) {
+        return;
+      }
+
+      const value = m[1] && m[0].includes(":") ? assignedHandler(markup, at, ",") : declaredBody(markup, at);
+      const name = value && callee(value.replace(FLAG, ""));
+      if(name && !/^(?:any|boolean|never|null|string|typeof|undefined|unknown|void)$|(?:^|\.)[A-Z][\w$]*$/.test(name)) {
+        add("handler", `${m[1] ?? m[0].match(/^\w+/)[0]} ${name}`, m.index);
+      }
+    }, markup);
   }
   // React runs a function from <form action={createPost}> and <button formAction={remove}>;
   // on other components an action is often an element

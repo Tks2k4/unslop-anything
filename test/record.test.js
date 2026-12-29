@@ -1015,6 +1015,42 @@ button.addEventListener("click", async () => {
   assert.deepStrictEqual(values(`<script>input.addEventListener("input", search)</script>`, "index.html"), ["handler input search"]);
 });
 
+test("record reads the handlers a menu, an alert or a toast takes in an object", () => {
+  assert.deepStrictEqual(values(`const items = [
+  { label: "Rename", icon: "i-pencil", onSelect: () => rename(chat.id) },
+  { label: "Delete", onSelect: remove },
+  { label: "Copy", onSelect() { copy(url); toast.add({ title: "Copied" }); } },
+  { label: "Export", onClick: async () => { await exportAll(); }, icon },
+  { label: "New", command: () => create() },
+];
+Alert.alert("Delete?", "", [{ text: "Cancel" }, { text: "Delete", onPress: () => destroy(id) }]);
+Modal.confirm({ title: "Sure?", async onOk() { await leave(); }, onCancel: close });
+toast("Archived", { action: { label: "Undo", onClick: undo } });
+const cell = done ? h(Check) : h(Button, { onClick: (e) => { e.stopPropagation(); finish(row); } });
+const table = <Table rowSelection={{ onChange: (keys) => pickRows(keys) }} />;`, "Menu.tsx"), [
+    "handler command create", "handler onCancel close", "handler onChange pickRows", "handler onClick exportAll", "handler onClick finish", "handler onClick undo",
+    "handler onOk leave", "handler onPress destroy", "handler onSelect copy", "handler onSelect remove", "handler onSelect rename",
+  ]);
+  assert.deepStrictEqual(values(`<script setup>
+const items = [{ label: 'Log out', onSelect: logout }]
+</script>
+<template><UButton :items="[{ label: 'Pin', onSelect: () => pin(id) }]" /></template>`, "Menu.vue"), ["handler onSelect logout", "handler onSelect pin"]);
+  assert.deepStrictEqual(values(`interface Props { onSelect: (id: string) => void; onClose: () => void }
+type Row = { onClick: Handler; onPress?: () => void };
+function Menu({ onSelect: pick, onClose }: { onSelect: () => void, onClose: Close }) {}
+const { onChange: change } = props;
+const args = { onClick: undefined, onChange: () => {}, onSelect: null, onPress: jest.fn() };
+useMutation({ mutationFn: save, onSuccess: () => refresh(), onError: report });
+const tasks = { command: () => build(), handler: serve };
+const example = "{ onClick: save }";
+class Table { onSelect(id) { pick(id); } }`, "Menu.tsx"), []);
+  assert.deepStrictEqual(values("<script>\nexport default { methods: { onSelect(id) { pick(id); } }, props: { onClose: Function } }\n</script>", "Menu.vue"), []);
+
+  const started = Date.now();
+  for (const src of ["const onSave = (".repeat(50000), "{ onClick: ( }, ".repeat(50000), '{ label: "a", onSelect: () => pick(id) },\n'.repeat(10000)]) extract(src, "menu.ts");
+  assert.ok(Date.now() - started < 2000, "many handlers in objects should not stall record");
+});
+
 test("record names the handler of a Lit event binding", () => {
   const src = "const view = html`<button @click=${this._save}>Save</button>\n" +
     '<x-menu @item-picked="${(e) => this.pick(e.detail)}"></x-menu>\n' +
