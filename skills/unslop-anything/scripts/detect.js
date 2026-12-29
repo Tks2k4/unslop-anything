@@ -13379,6 +13379,10 @@ function scanSource(text, file, options = {}) {
     code = blankResourceMetadata(code);
   }
 
+  if(/\.strings$/i.test(file)) {
+    code = code.replace(/(?<!\\)"(?:[^"\\]|\\.)*"(?=\s*=\s*")/g, (m) => m.replace(/[^\n]/g, " "));
+  }
+
   // Issue #752: a file that declares the android namespace is Android whatever its root tag, read with comments blanked.
   if (stack === "xml" && !/<(?:LinearLayout|ConstraintLayout|TextView|FrameLayout|RelativeLayout|MaterialCardView|CardView|manifest|application|shape|gradient|resources|androidx\.|android\.support\.|com\.google\.android\.material\.)/.test(text) && !/xmlns:android\s*=\s*["']http:\/\/schemas\.android\.com\/apk\/res\/android["']/.test(code)) return [];
   const starts = lineStarts(text);

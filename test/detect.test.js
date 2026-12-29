@@ -739,6 +739,24 @@ test("no rule reads MediaWiki's qqq message documentation as copy", () => {
   assert.deepStrictEqual(rulesFor(note, "Wikipedia/Localizations/xqqq.lproj/Localizable.strings"), ["oops-error"]);
 });
 
+test("the copy rules read the text of a .strings line, not its key", () => {
+  const lines = (src, file = "de.lproj/Localizable.strings") => scanSource(src, file, { kind: "mobile" }).map((f) => `${f.rule}:${f.line}`);
+  for(const src of [
+    '"There was a problem" = "Die Datei ist zu gro\u00df.";\n',
+    '"Oops!" = "Die Datei ist zu gro\u00df.";\n',
+    '"Almost done \u2014 one more step" = "Fast fertig";\n',
+    '"Choose a topic from the list below." = "Thema w\u00e4hlen";\n',
+    '"Say \\"Hi, Sam\\" to all in one place" = "Hallo sagen";\n',
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+
+  // the text itself still reports, also when it repeats the key
+  assert.deepStrictEqual(lines('"Oops!" = "Oops!";\n"a" = "Etwas ist schiefgelaufen";\n'), ["oops-error:1", "oops-error:2"]);
+  assert.deepStrictEqual(lines('"note" = "Type \\"Oops\\" = \\"Error\\"";\n'), ["oops-error:1"]);
+  assert.deepStrictEqual(lines('{"strings": {"Oops! Something went wrong.": {"localizations": {}}}}\n', "Localizable.xcstrings"), ["oops-error:1"]);
+});
+
 test("emoji-icon reads Flutter .arb, iOS .strings and .xcstrings", () => {
   const rulesFor = (src, file) => scanSource(src, file, { kind: "mobile" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor('{"tagline": "\u{1F680} Fast deploys"}\n', "lib/l10n/app_en.arb"), ["emoji-icon"]);
