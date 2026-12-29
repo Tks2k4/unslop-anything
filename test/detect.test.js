@@ -3196,6 +3196,31 @@ test("slop-gradient flags SwiftUI MeshGradient (issue #375)", () => {
   assert.deepStrictEqual(lines("Rectangle().fill(MeshGradient(width: 2, height: 2, points: [...], colors: [.blue, .cyan, .teal]))\n", "a.swift"), []);
 });
 
+test("slop-gradient leaves flat fills and shapes drawn with hard stops alone", () => {
+  const lines = (src, file = "a.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "slop-gradient").map((f) => f.line);
+  for (const value of [
+    "linear-gradient(#7c3aed, #7c3aed) no-repeat 0 100% / 0 2px",
+    "linear-gradient(90deg, #7c3aed 50%, transparent 50%)",
+    "repeating-linear-gradient(90deg, #7c3aed 0 10px, transparent 10px 20px)",
+    "linear-gradient(#7c3aed22 1px, transparent 1px), linear-gradient(90deg, #7c3aed22 1px, transparent 1px)",
+    "linear-gradient(to right, #7c3aed 0%, #7c3aed 40%, #e5e7eb 40%, #e5e7eb 100%)",
+    "conic-gradient(#7c3aed 0 40%, #f59e0b 0 70%, #e5e7eb 0)",
+    "radial-gradient(circle at 96% 10%, #7c3aed 0 5%, transparent 5.2%)",
+    "linear-gradient(90deg, #7c3aed 50%, white 50%, black)",
+  ]) assert.deepStrictEqual(lines(`.a { background: ${value}; }\n`), [], value);
+  assert.deepStrictEqual(lines("<input type=\"range\" style={{ background: `linear-gradient(to right, #7c3aed ${(value / max) * 100}%, #e5e7eb ${(value / max) * 100}%)` }} />\n", "A.tsx"), []);
+  assert.deepStrictEqual(lines('<div className="bg-[linear-gradient(90deg,#7c3aed_50%,transparent_50%)]" />\n', "A.tsx"), []);
+  assert.deepStrictEqual(lines(":root { --tint: #7c3aed; }\n.a { background: linear-gradient(var(--tint), var(--tint)); }\n"), []);
+  for (const value of [
+    "linear-gradient(90deg, #7c3aed, transparent)",
+    "linear-gradient(90deg, #7c3aed 30%, #ec4899 70%)",
+    "linear-gradient(90deg, white 50%, #7c3aed 50%, #ec4899)",
+    "radial-gradient(#7c3aed 40%, transparent 60%)",
+    "linear-gradient(#7c3aed 1rem, transparent 2rem)",
+    "linear-gradient(#7c3aed, #7c3aed), linear-gradient(90deg, #8b5cf6, #ec4899)",
+  ]) assert.deepStrictEqual(lines(`.a { background: ${value}; }\n`), [1], value);
+});
+
 test("slop-gradient reads CSS named colors in the slop band (issue #163)", () => {
   const rulesFor = (src) => scanSource(src, "a.css").map((f) => f.rule).filter((r) => r === "slop-gradient");
   for (const name of ["rebeccapurple", "mediumpurple", "blueviolet", "darkviolet", "darkorchid", "mediumorchid", "hotpink", "deeppink", "mediumvioletred", "RebeccaPurple"]) {

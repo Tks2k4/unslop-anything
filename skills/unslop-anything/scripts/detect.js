@@ -4412,6 +4412,32 @@ function gradientScope(text, start, name) {
   return scope;
 }
 
+function blendedStops(scope, isSlop) {
+  if(!/^(?:linear|radial|conic)-gradient\(/i.test(scope)) {
+    return scope;
+  }
+
+  const flat = scope.slice(scope.indexOf("(") + 1, -1).replace(/\$\{[^{}]*\}/g, (part) => part.replace(/\s+/g, ""));
+  const position = /^(?:-?[\d.]+(?:%|[a-z]+)?|calc\(.*\)|\$\{[^{}]*\}(?:%|[a-z]+))$/i;
+  const stops = splitCssValue(flat, ",").map((piece) => {
+    const tokens = cssTokens(piece);
+    const at = tokens.findIndex((token) => !position.test(token));
+
+    return { piece, color: tokens[at], positions: tokens.filter((token, i) => i !== at) };
+  }).filter((stop) => stop.color && !/^(?:to|from|at|in|circle|ellipse|closest|farthest|top|right|bottom|left|center)\b/i.test(stop.color));
+  const isHard = (from, to) => from !== undefined && to !== undefined
+    && (from === to || /^0(?:%|[a-z]+)?$/i.test(to) || ["%", "px", "deg"].some((unit) => from.endsWith(unit) && to.endsWith(unit) && Math.abs(parseFloat(to) - parseFloat(from)) <= 1));
+  const ret = new Set();
+  for(let i = 1; i < stops.length; i++) {
+    const [a, b] = [stops[i - 1], stops[i]];
+    if(a.color !== b.color && (!isHard(a.positions[a.positions.length - 1], b.positions[0]) || (isSlop(a.color) && isSlop(b.color)))) {
+      ret.add(a.piece).add(b.piece);
+    }
+  }
+
+  return [...ret].join(" ");
+}
+
 // ---------- rules ----------
 // Each rule gets ctx { code, stack, file } and returns indexes into code.
 
@@ -5939,14 +5965,14 @@ const rules = [
           stops = stops.replace(/var\([^()]*\)|_/g, (part) => (part === "_" ? " " : part));
         }
 
-        if (isSlop(stops) || (props.size && stops.includes("var(") && isSlop(resolveCssVars(stops, props)))) hits.push(m.index);
+        if (isSlop(blendedStops(stops, isSlop)) || (props.size && stops.includes("var(") && isSlop(blendedStops(resolveCssVars(stops, props), isSlop)))) hits.push(m.index);
       }
       if([...props.values()].some((value) => /gradient\(/i.test(value))) {
         const slopProps = new Map();
         const holdsSlop = (name) => {
           if(!slopProps.has(name)) {
             const value = resolveCssVars(`var(--${name})`, props);
-            slopProps.set(name, /gradient\(/i.test(value) && isSlop(value));
+            slopProps.set(name, [...matches(/(?:linear|radial|conic)-gradient(?=\()/i, value)].some((m) => isSlop(blendedStops(gradientScope(value, m.index, m[0]), isSlop))));
           }
 
           return slopProps.get(name);
