@@ -2196,6 +2196,18 @@ function insideRatingInput(entry) {
   return inside;
 }
 
+function continuesSizeRange(code, index, text) {
+  const size = /^([\d,.]+)\s*(?:([kKmM])\+?|\+)\s/.exec(text);
+  if(!size) {
+    return false;
+  }
+
+  const count = (digits, unit = "") => Number(digits.replace(/,/g, "")) * ({ k: 1000, m: 1000000 }[unit.toLowerCase()] ?? 1);
+  const ends = matches(/(?:\d\s*[kKmM]?\s*(?:[-–—]|&[nm]dash;)|\bto)\s*(\d[\d,.]*)([kKmM]?)\b/, code.slice(Math.max(0, index - 600), index));
+
+  return [...ends].some((end) => [0, 1].includes(count(size[1], size[2]) - count(end[1], end[2])));
+}
+
 // A star label paired with a value of the same count is an option of a rating filter or
 // picker, not a claim: { value: 5, label: "★★★★★" } or { label: "★★★★", rating: 4 }.
 function isStarOption(code, start, run) {
@@ -10133,6 +10145,10 @@ const rules = [
       for (const m of matches(re, code)) {
         // A count that follows "up to" is a plan limit, not a claim (#716).
         if (/^[\d,.]+\s*(?:[kKmM]\+?|\+)\s/.test(m[0]) && /\bup\s+to\s*$/i.test(code.slice(Math.max(0, m.index - 12), m.index))) continue;
+        if(continuesSizeRange(code, m.index, m[0])) {
+          continue;
+        }
+
         if(/^[★⭐]/.test(m[0]) && isStarOption(code, m.index, m[0])) {
           continue;
         }

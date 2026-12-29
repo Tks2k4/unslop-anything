@@ -7203,6 +7203,21 @@ test("unverified-claim flags social proof without a number (issue #402)", () => 
   assert.deepStrictEqual(rulesFor("<p>Join thousands of userspace</p>\n"), []);
 });
 
+test("unverified-claim leaves the last choice of a list of sizes alone", () => {
+  const lines = (src, file = "Signup.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "unverified-claim").map((f) => f.line);
+  for(const [src, file] of [
+    ['const SIZES = ["1-10 people", "11-200 people", "201-500 people", "500+ people"];\n'],
+    ['const sizes = [\n  { value: "51-1000", label: "51 to 1,000 members" },\n  { value: "1001+", label: "1,001+ members" },\n];\n'],
+    ["<option>100&ndash;999 students</option>\n<option>1k+ students</option>\n", "signup.html"],
+    ["<li>Up to 50 members</li>\n<li>50+ members</li>\n", "pricing.html"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  assert.deepStrictEqual(lines("<p>Replies in 10-20 minutes</p>\n<p>500+ customers</p>\n"), [2]);
+  assert.deepStrictEqual(lines("<p>Teams of 100-500 people</p>\n<p>Trusted by 500+ teams</p>\n"), [2]);
+});
+
 test("unverified-claim reads industry leaders, leading companies and teams worldwide", () => {
   const lines = (src) => scanSource(src, "Hero.tsx", { kind: "web" }).filter((f) => f.rule === "unverified-claim").map((f) => f.line);
   for(const src of [
