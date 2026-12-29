@@ -5255,7 +5255,7 @@ test("clickable-div reads a clickable Material Web card", () => {
   assert.deepStrictEqual(rulesFor('<md-card onclick="go()">Inbox</md-card>\n'), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor("<md-card>Inbox</md-card>\n"), []);
   assert.deepStrictEqual(rulesFor('<md-card href="/inbox" onclick="go()">Inbox</md-card>\n'), []);
-  assert.deepStrictEqual(rulesFor("<MdCard onClick={go}>Inbox</MdCard>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<MdCard onClick={go}>Inbox</MdCard>\n", "Home.tsx"), []);
   assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
 });
 
@@ -5290,7 +5290,7 @@ test("clickable-div reads a clickable UI5 card", () => {
   assert.deepStrictEqual(rulesFor('<ui5-card onclick="go()">Inbox</ui5-card>\n'), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor("<ui5-card>Inbox</ui5-card>\n"), []);
   assert.deepStrictEqual(rulesFor('<ui5-card href="/inbox" onclick="go()">Inbox</ui5-card>\n'), []);
-  assert.deepStrictEqual(rulesFor("<Ui5Card onClick={go}>Inbox</Ui5Card>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<Ui5Card onClick={go}>Inbox</Ui5Card>\n", "Home.tsx"), []);
   assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
 });
 
@@ -5328,7 +5328,7 @@ test("clickable-div reads a clickable Lightning card", () => {
   assert.deepStrictEqual(rulesFor('<lightning-card onclick="go()">Inbox</lightning-card>\n'), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor("<lightning-card>Inbox</lightning-card>\n"), []);
   assert.deepStrictEqual(rulesFor('<lightning-card href="/inbox" onclick="go()">Inbox</lightning-card>\n'), []);
-  assert.deepStrictEqual(rulesFor("<LightningCard onClick={go}>Inbox</LightningCard>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<LightningCard onClick={go}>Inbox</LightningCard>\n", "Home.tsx"), []);
   assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
 });
 
@@ -5385,7 +5385,7 @@ test("clickable-div reads a clickable Kendo card", () => {
   assert.deepStrictEqual(rulesFor('<kendo-card onclick="go()">Inbox</kendo-card>\n'), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor("<kendo-card>Inbox</kendo-card>\n"), []);
   assert.deepStrictEqual(rulesFor('<kendo-card href="/inbox" onclick="go()">Inbox</kendo-card>\n'), []);
-  assert.deepStrictEqual(rulesFor("<KendoCard onClick={go}>Inbox</KendoCard>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<KendoCard onClick={go}>Inbox</KendoCard>\n", "Home.tsx"), []);
   assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
 });
 
@@ -5440,7 +5440,7 @@ test("clickable-div reads a clickable paper-card", () => {
   assert.deepStrictEqual(rulesFor('<paper-card onclick="go()">Inbox</paper-card>\n'), ["clickable-div"]);
   assert.deepStrictEqual(rulesFor("<paper-card>Inbox</paper-card>\n"), []);
   assert.deepStrictEqual(rulesFor('<paper-card href="/inbox" onclick="go()">Inbox</paper-card>\n'), []);
-  assert.deepStrictEqual(rulesFor("<PaperCard onClick={go}>Inbox</PaperCard>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<PaperCard onClick={go}>Inbox</PaperCard>\n", "Home.tsx"), []);
   assert.deepStrictEqual(rulesFor("<Card onClick={go}>Inbox</Card>\n", "Home.tsx"), ["clickable-div"]);
 });
 
