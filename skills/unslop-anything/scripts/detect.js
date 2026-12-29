@@ -4699,7 +4699,25 @@ const REAL_CONTROL = [
   [/^<(?:VanCell|van-cell)\b/, /[\s:](?:(?:href|to|url)\s*=|(?:is-link|isLink|clickable)(?=[\s=\/>]))/],
   [/^<(?:ListGroupItem|ListGroup\.Item|BListGroupItem|b-list-group-item)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=|[\s:](?:action|button)(?=[\s=\/>])/],
   [/^<(?:NzListItem|nz-list-item)\b/, /(?:^|[\s{:[])(?:href|attr\.href|routerLink|nzHref|to)\]?\s*=/],
-  [/^<(?:NListItem|n-list-item|AListItem|a-list-item|TListItem|t-list-item|VCard|v-card|UCard|u-card|BCard|b-card)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<(?:IonRow|ion-row)\b/, /(?:^|[\s{:[])(?:href|attr\.href|routerLink|router-link|to)\]?\s*=/],
+  [/^<(?:VRow|v-row)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<(?:MdCard|md-card)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<(?:FluentCard|fluent-card)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<(?:Ui5Card|ui5-card)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<(?:VAlert|v-alert)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<(?:IonCol|ion-col)\b/, /(?:^|[\s{:[])(?:href|attr\.href|routerLink|router-link|to)\]?\s*=/],
+  [/^<(?:LightningCard|lightning-card)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<(?:VCol|v-col)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<(?:QBanner|q-banner)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<(?:ElCol|el-col)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<(?:KendoCard|kendo-card)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<(?:NAlert|n-alert)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<(?:ElAlert|el-alert)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<(?:PaperCard|paper-card)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<(?:CalciteTile|calcite-tile)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<(?:AAlert|a-alert)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<(?:NListItem|n-list-item|AListItem|a-list-item|TListItem|t-list-item|VCard|v-card|VSheet|v-sheet|UCard|u-card|BCard|b-card)\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
+  [/^<cds-tile\b/, /(?:^|[\s{:[])(?:href|attr\.href|to)\]?\s*=/],
 ];
 // `tag` in the Vue libraries and `as` in Nuxt UI and React Bootstrap pick the element these render.
 const PICKS_ELEMENT = /^<(?:VCard|v-card|QCard|q-card|NCard|n-card|UCard|u-card|BCard|b-card|ListGroupItem|ListGroup\.Item|BListGroupItem|b-list-group-item)\b/;
@@ -10034,6 +10052,48 @@ const rules = [
       // A tiny text link is often an inline <small> or <strong> with the handler on it, which the
       // browser does not focus either. A clickable <Card> or <Paper> renders a div too, and so do the rows
       // and cards of the component libraries below, unless a prop turns them into a control (REAL_CONTROL).
+      // Carbon's <cds-tile> is a box; without href it is not a control.
+      // Calcite's <calcite-card> is a box; a click handler does not make it a control.
+      // Vaadin's <vaadin-card> is a box; a click handler does not make it a control.
+      // Spectrum's <sp-card> is a box; a click handler does not make it a control.
+      // Vuetify's <v-sheet> is a box; without to or href it is not a control.
+      // Element Plus's <el-row> is a layout box; a click handler does not make it a control.
+      // Ionic's <ion-text> is a box of copy; a click handler does not make it a control.
+      // MUI's CardHeader is a heading box, not a button.
+      // MUI's AccordionDetails is the panel body, not the summary control.
+      // MUI's TableBody is a tbody, not a control.
+      // Ionic's ion-row is a layout box.
+      // Vuetify's v-row is a layout box.
+      // Material Web's md-card is a card box.
+      // MUI's CardContent is the body box, not a button.
+      // MUI's TableCell is a td, not a control.
+      // Fluent UI's fluent-card is a card box.
+      // SAP UI5's ui5-card is a card box.
+      // Vuetify's v-alert is a box, not a button.
+      // Ionic's ion-col is a layout box.
+      // MUI's CardMedia is a media box, not a button.
+      // Salesforce Lightning's lightning-card is a card box.
+      // Vuetify's v-col is a layout box.
+      // Quasar's q-banner is a box, not a button.
+      // MUI's CardFooter is a footer box, not a button.
+      // MUI's Alert is a box, not a button.
+      // Element Plus's el-col is a layout box.
+      // Kendo's kendo-card is a card box.
+      // MUI's TableHead is a thead, not a control.
+      // Naive UI's n-alert is a box, not a button.
+      // Chakra and Mantine Wrap is a layout box.
+      // Ionic's ion-label is text, not a button.
+      // Element Plus's el-alert is a box, not a button.
+      // Polymer's paper-card is a card box.
+      // Tamagui's YStack is a layout box.
+      // Tamagui's XStack is a layout box.
+      // Mantine's SimpleGrid is a layout box.
+      // MUI's TableContainer is a box around a table.
+      // MUI's CardActions is a footer box, not a button.
+      // Ionic's ion-note is text, not a button.
+      // Calcite's calcite-tile is a tile box.
+      // Ant Design Vue's a-alert is a box, not a button.
+      // MUI's Toolbar is a bar, not a button.
       const budget = { spent: 0 };
       const quoted = [];
       let quotedIdx = 0;
@@ -10045,7 +10105,7 @@ const rules = [
       // MUI and Chakra layout components (Box, Stack, Flex, Grid, Typography) render a div, p or span (#713),
       // and so do Chakra's HStack, VStack, Center and Text and Mantine's Group and Center (#1103).
       // A list or description list (an FAQ as <dt onClick>) is no more reachable than an <li> (#849).
-      for (const m of matches(/<(?:div|span|li|ul|ol|dl|dt|dd|td|th|tr|img|a|article|section|h[1-6]|p|header|footer|figure|aside|main|nav|address|small|strong|em|b|i|svg|picture|video|canvas|bdo|bdi|data|ruby|dfn|u|tfoot|tbody|thead|caption|s|table|legend|q|pre|output|object|fieldset|figcaption|mark|code|time|blockquote|abbr|cite|kbd|samp|sub|sup|del|ins|Box|Stack|HStack|VStack|Center|Text|Group|Flex|Grid|Typography|Card|Paper|Avatar|Chip|VanCard|van-card|Card\.Root|FastCard|fast-card|BCard|b-card|PCard|p-card|TCard|t-card|UCard|u-card|NzCard|nz-card|mat-card|sl-card|ACard|a-card|NCard|n-card|NzListItem|nz-list-item|TListItem|t-list-item|ElCard|el-card|VCard|v-card|QCard|q-card|TableRow|IonCard|ion-card|ListGroupItem|ListGroup\.Item|BListGroupItem|b-list-group-item|VanCell|van-cell|AListItem|a-list-item|NListItem|n-list-item|ElMenuItem|el-menu-item|IonItem|ion-item|ListItem|List\.Item|Card\.Body|Tabs\.Tab|Menu\.Item|Accordion\.Item)(?=[\s/>])/, code)) {
+      for (const m of matches(/<(?:div|span|li|ul|ol|dl|dt|dd|td|th|tr|img|a|article|section|h[1-6]|p|header|footer|figure|aside|main|nav|address|small|strong|em|b|i|svg|picture|video|canvas|bdo|bdi|data|ruby|dfn|u|tfoot|tbody|thead|caption|s|table|legend|q|pre|output|object|fieldset|figcaption|mark|code|time|blockquote|abbr|cite|kbd|samp|sub|sup|del|ins|Box|Stack|HStack|VStack|Center|Text|Group|Flex|Grid|Typography|Card|Paper|Avatar|Chip|Toolbar|AAlert|a-alert|CalciteTile|calcite-tile|IonNote|ion-note|CardActions|TableContainer|SimpleGrid|XStack|YStack|PaperCard|paper-card|ElAlert|el-alert|IonLabel|ion-label|Wrap|NAlert|n-alert|TableHead|KendoCard|kendo-card|ElCol|el-col|Alert|CardFooter|QBanner|q-banner|VCol|v-col|LightningCard|lightning-card|CardMedia|IonCol|ion-col|VAlert|v-alert|Ui5Card|ui5-card|FluentCard|fluent-card|TableCell|CardContent|MdCard|md-card|VRow|v-row|IonRow|ion-row|TableBody|AccordionDetails|CardHeader|IonText|ion-text|ElRow|el-row|VSheet|v-sheet|sp-card|vaadin-card|calcite-card|cds-tile|VanCard|van-card|Card\.Root|FastCard|fast-card|BCard|b-card|PCard|p-card|TCard|t-card|UCard|u-card|NzCard|nz-card|mat-card|sl-card|ACard|a-card|NCard|n-card|NzListItem|nz-list-item|TListItem|t-list-item|ElCard|el-card|VCard|v-card|QCard|q-card|TableRow|IonCard|ion-card|ListGroupItem|ListGroup\.Item|BListGroupItem|b-list-group-item|VanCell|van-cell|AListItem|a-list-item|NListItem|n-list-item|ElMenuItem|el-menu-item|IonItem|ion-item|ListItem|List\.Item|Card\.Body|Card\.Header|Tabs\.Tab|Menu\.Item|Accordion\.Item)(?=[\s/>])/, code)) {
         while (quotedIdx < quoted.length && quoted[quotedIdx][1] <= m.index) quotedIdx++;
         if (quotedIdx < quoted.length && m.index >= quoted[quotedIdx][0]) continue;
         if (budget.spent > SCAN_BUDGET) break;
@@ -10116,7 +10176,7 @@ const rules = [
         }
         // MUI `component` and Chakra `as` pick the element rendered: a button, or an anchor with href, is a real control (#713).
         if (
-          /^<(?:Box|Stack|HStack|VStack|Center|Text|Group|Flex|Grid|Typography|Card|Paper|Avatar|Chip|Card\.Root|TableRow|ListItem)\b/.test(tag) &&
+          /^<(?:Box|Stack|HStack|VStack|Center|Text|Group|Flex|Grid|Typography|Card|Paper|Avatar|Chip|Card\.Root|TableRow|ListItem|Toolbar|CardActions|TableContainer|SimpleGrid|XStack|YStack|Wrap|TableHead|Alert|CardFooter|CardMedia|TableCell|CardContent|TableBody|AccordionDetails|CardHeader)\b/.test(tag) &&
           /\s(?:component|as)\s*=/.test(top) &&
           // A spread written after the target can override it, so the explicit
           // value no longer decides what renders (review of #1026).
