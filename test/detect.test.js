@@ -18854,6 +18854,9 @@ test("invented-stat skips a select option whose label repeats its value", () => 
   const lines = (src) => scanSource(src, "constants.js").filter((f) => f.rule === "invented-stat").map((f) => f.line);
   const sizes = 'export const COMPANY_SIZE_OPTIONS = [\n  { value: "500+", label: "500+" },\n  { value: "10k+", label: "10k +" },\n  { label: "10k+", value: "10k+" },\n  { "value": "1M+", "label": "1M+" },\n  { value: "50%", meta: {}, label: "50%" },\n];\n';
   assert.deepStrictEqual(lines(sizes), []);
+  // Vuetify names the label title, Ant Design's table filters name it text
+  assert.deepStrictEqual(lines('const sizes = [\n  { title: "500+", value: "500+" },\n  { text: "50%", value: "50%" },\n  { value: "10k+", name: "10k+" },\n];\n'), []);
+  assert.deepStrictEqual(lines('const stats = [\n  { title: "Teams", text: "In 40 countries", value: "500+" },\n];\n'), [2]);
   // a stat tile's label names what was counted, so it is still read
   assert.deepStrictEqual(lines('const stats = [\n  { label: "Reviews", value: "1.2k" },\n  { value: "98%", label: "Uptime" },\n];\n'), [2, 3]);
   assert.deepStrictEqual(lines('const stats = [\n  { value: "98%", label: "98% uptime" },\n  { value: "500+" },\n];\n'), [2, 3]);

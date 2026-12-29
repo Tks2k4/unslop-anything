@@ -1836,10 +1836,10 @@ function isOptionValue(code, at, text) {
     own = own.replace(/\{[^{}]*\}|\[[^[\]]*\]/g, "");
   }
 
-  const label = /(?<![\w$-])(["']?)label\1\s*:\s*(["'`])([^"'`\n]*)\2\s*(?:,|$)/.exec(own);
   const flat = (str) => str.replace(/\s+/g, "");
 
-  return label !== null && flat(label[3]) === flat(text);
+  return [...matches(/(?<![\w$-])(["']?)(?:label|title|text|name)\1\s*:\s*(["'`])([^"'`\n]*)\2\s*(?:,|$)/, own)]
+    .some((label) => flat(label[3]) === flat(text));
 }
 
 // an apostrophe may be escaped (Don\'t in Android and single-quoted strings) or an entity (Don&apos;t in JSX)
