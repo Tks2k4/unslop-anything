@@ -8710,36 +8710,47 @@ const rules = [
       }
       if (/(?<![\w-])(?:strokeWidth|stroke-width|absoluteStrokeWidth)(?![\w-])/.test(strokes)) return [];
       // Nuxt UI and Iconify name the same icons as strings: "i-lucide-zap", "lucide:shield-check" (#653).
-      const iconify = /^(?:i-lucide-|lucide:)(zap|rocket|shield|shield-check|trending-up|target|award|layers|cpu)$/;
-      const feature = /^(?:Lucide)?(Zap|Rocket|Shield|ShieldCheck|TrendingUp|Target|Award|Layers|Cpu)(?:Icon)?$/;
+      const iconify = /(?:^lucide:|(?<!\S)(?:i-lucide[-:]|icon-\[lucide--))([\w-]+)\]?(?!\S)/g;
+      const feature = /^(?:Lucide|Lu)?(Zap|Rocket|Shield|ShieldCheck|TrendingUp|Target|Award|Layers|Cpu)(?:Icon)?$/;
       // The same names come in through require() in a CommonJS or transpiled file.
-      const iconPkg = "(?:lucide-(?:react|react-native|vue-next|svelte|angular|preact|solid)|@lucide\\/(?:vue|svelte|astro))";
+      const iconPkg = "(?:lucide(?:-(?:react|react-native|vue-next|svelte|angular|preact|solid))?|@lucide\\/(?:vue|svelte|astro|solid|angular)|react-icons\\/lu)";
       const re = new RegExp(
         `\\bimport\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?\\{([^{}]*)\\}\\s*from\\s*["']${iconPkg}["']` +
         `|\\b(?:const|let|var)\\s+\\{([^}]*)\\}\\s*=\\s*require\\s*\\(\\s*["']${iconPkg}["']\\s*\\)`,
       );
       const names = new Set();
       let first = -1;
+      const count = (name, at) => {
+        const base = feature.exec(name)?.[1];
+        if(base) {
+          names.add(base);
+          first = first === -1 ? at : Math.min(first, at);
+        }
+      };
       for (const m of matches(re, code)) {
         for (const specifier of (m[1] ?? m[2]).split(",")) {
-          const name = /^\s*(?:type\s+)?([\w$]+)/.exec(specifier)?.[1];
-          const base = name && feature.exec(name)?.[1];
-          if (base) {
-            names.add(base);
-            if (first === -1 || m.index < first) first = m.index;
-          }
+          count(/^\s*(?:type\s+)?([\w$]+)/.exec(specifier)?.[1] ?? "", m.index);
         }
       }
       for (const literal of stringLiterals(code, stack)) {
-        const name = iconify.exec(literal.contents)?.[1];
-        if (!name) continue;
-        names.add(pascal(name));
-        if (first === -1 || literal.start < first) first = literal.start;
+        for(const [, name] of literal.contents.matchAll(iconify)) {
+          count(pascal(name), literal.start);
+        }
       }
+
+      const single = /\bimport\s+[\w$]+\s+from\s*["'](?:(?:lucide-[\w-]+|@lucide\/\w+)\/(?:dist\/esm\/)?icons|~icons\/lucide)\/([\w-]+)|<i(?:con)?-lucide-([\w-]+)(?=[\s/>])|<(?:lucide-(?:icon|angular)|(?:i|span)-lucide)\s(?:[^<>]{0,300}?\s)?name\s*=\s*["']([\w-]+)["']/;
+      for(const m of matches(single, code)) {
+        count(pascal(m[1] ?? m[2] ?? m[3]), m.index);
+      }
+
+      const all = new RegExp(`\\bimport\\s+\\*\\s+as\\s+(\\w+)\\s+from\\s*["']${iconPkg}["']`).exec(code);
+      for(const m of all ? matches(new RegExp(`(?<![\\w$.])${all[1]}\\.(\\w+)`), code) : []) {
+        count(m[1], all.index);
+      }
+
       // Lucide's own HTML and CDN form, <i data-lucide="zap"> (issue #833).
       for (const [index, name] of dataLucide) {
-        names.add(name);
-        if (first === -1 || index < first) first = index;
+        count(name, index);
       }
       return names.size >= 3 ? [first] : [];
     },

@@ -14718,6 +14718,36 @@ test("default-lucide counts Lucide icons named as Iconify strings (issue #653)",
   assert.deepStrictEqual(lucideLines(others), []);
 });
 
+test("default-lucide counts Lucide icons by their own import path, icon class, tag, and namespace", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "default-lucide").map((f) => f.line);
+  const three = (write) => ["zap", "rocket", "shield-check"].map(write).join("\n") + "\n";
+  const pascal = (name) => name.replace(/(?:^|-)([a-z])/g, (_, c) => c.toUpperCase());
+  for(const path of ["@lucide/svelte/icons/", "lucide-svelte/icons/", "lucide-react/icons/", "lucide-react/dist/esm/icons/", "@lucide/solid/icons/", "~icons/lucide/"]) {
+    assert.deepStrictEqual(lines(`<script>\n${three((name) => `import ${pascal(name)} from "${path}${name}";`)}</script>\n`, "Features.svelte"), [2], path);
+    assert.deepStrictEqual(lines(`<script>\nimport X from "${path}x";\nimport ZapOff from "${path}zap-off";\nimport Zap from "${path}zap";\nimport Rocket from "${path}rocket";\n</script>\n`, "Nav.svelte"), [], path);
+  }
+
+  assert.deepStrictEqual(lines(three((name) => `<i class="i-lucide-${name} text-2xl" />`), "Features.vue"), [1]);
+  assert.deepStrictEqual(lines(three((name) => `<i class="size-6 i-lucide:${name}" />`), "Features.vue"), [1]);
+  assert.deepStrictEqual(lines(three((name) => `<span className="icon-[lucide--${name}] size-6" />`), "Features.tsx"), [1]);
+  assert.deepStrictEqual(lines(three((name) => `<i-lucide-${name} class="size-6" />`), "Features.vue"), [1]);
+  assert.deepStrictEqual(lines('<i class="i-lucide-zap" />\n<i class="i-lucide-plug-zap" />\n<i class="i-lucide-rocket" />\n<i class="i-tabler-shield" />\n', "Nav.vue"), []);
+
+  assert.deepStrictEqual(lines(three((name) => `<lucide-icon [size]="18" name="${name}"></lucide-icon>`), "features.component.html"), [1]);
+  assert.deepStrictEqual(lines(three((name) => `<lucide-angular name="${name}" class="size-6"></lucide-angular>`), "features.component.html"), [1]);
+  assert.deepStrictEqual(lines(three((name) => `<lucide-icon name="${name}" [strokeWidth]="1.5"></lucide-icon>`), "features.component.html"), []);
+  assert.deepStrictEqual(lines(three((name) => `<app-badge name="${name}"></app-badge>`), "features.component.html"), []);
+
+  assert.deepStrictEqual(lines('import { LuZap, LuRocket, LuShieldCheck } from "react-icons/lu";\n', "Features.tsx"), [1]);
+  assert.deepStrictEqual(lines('import { FiZap, FiTarget, FiShield } from "react-icons/fi";\n', "Features.tsx"), []);
+  assert.deepStrictEqual(lines('import { createIcons, Zap, Rocket, ShieldCheck } from "lucide";\ncreateIcons({ icons: { Zap, Rocket, ShieldCheck } });\n', "main.js"), [1]);
+  assert.deepStrictEqual(lines('import { LucideZap, LucideRocket, LucideShieldCheck } from "@lucide/angular";\n', "features.component.ts"), [1]);
+
+  assert.deepStrictEqual(lines('import * as Icons from "lucide-react";\nexport const items = [Icons.Zap, Icons.Rocket, Icons.ShieldCheck];\n', "Features.tsx"), [1]);
+  assert.deepStrictEqual(lines('import * as Icons from "lucide-react";\nexport const items = [Icons.Zap, Icons.ZapOff, Icons.Menu, Tags.Rocket, Tags.Shield];\n', "Features.tsx"), []);
+  assert.deepStrictEqual(lines('import * as Icons from "./icons";\nexport const items = [Icons.Zap, Icons.Rocket, Icons.ShieldCheck];\n', "Features.tsx"), []);
+});
+
 test("default-lucide counts Lucide icons named in data-lucide attributes (issue #833)", () => {
   const lucideLines = (src, file = "index.html") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "default-lucide").map((f) => f.line);
   const cdn = '<script src="https://unpkg.com/lucide@latest"></script>\n<ul>\n  <li><i data-lucide="zap"></i> Fast</li>\n  <li><i data-lucide="shield-check"></i> Secure</li>\n  <li><i data-lucide="rocket"></i> Ships today</li>\n</ul>\n<script>lucide.createIcons();</script>\n';
