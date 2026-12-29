@@ -7750,6 +7750,21 @@ test("placeholder-label reads Headless UI's Field wrapper (issue #1878 sibling)"
   assert.deepStrictEqual(rulesFor('<Input placeholder="a@b.c" />\n'), ["placeholder-label"]);
 });
 
+test("placeholder-label reads an input made with styled.input in the same file", () => {
+  const lines = (src) => scanSource(src, "Signup.tsx", { kind: "web" }).filter((f) => f.rule === "placeholder-label").map((f) => f.line);
+
+  for(const made of ["styled.input``", "styled.textarea``", 'styled("input")``', "styled.input<{ wide: boolean }>``", 'chakra("input")', "tw.input``", "styled(motion.input)``"]) {
+    assert.deepStrictEqual(lines(`const Email = ${made};\n<Email placeholder="you@example.com" />\n`), [2], made);
+    assert.deepStrictEqual(lines(`const Email = ${made};\n<Email aria-label="Email" placeholder="you@example.com" />\n`), [], made);
+    assert.deepStrictEqual(lines(`const Email = ${made};\n<label htmlFor="email">Email</label>\n<Email id="email" placeholder="you@example.com" />\n`), [], made);
+  }
+
+  assert.deepStrictEqual(lines('const Email = styled.input.attrs({ "aria-label": "Email" })``;\n<Email placeholder="you@example.com" />\n'), []);
+  assert.deepStrictEqual(lines('const Row = styled.label``;\nconst Email = styled.input``;\n<Row>\n  Email\n  <Email placeholder="you@example.com" />\n</Row>\n'), []);
+  assert.deepStrictEqual(lines('const Row = styled.div``;\nconst Email = styled.input``;\n<Row>\n  Email\n  <Email placeholder="you@example.com" />\n</Row>\n'), [5]);
+  assert.deepStrictEqual(lines('const Email = styled.div``;\n<Email placeholder="you@example.com" />\n'), []);
+});
+
 test("placeholder-label reads the label of a React Aria, Primer or Radix field", () => {
   const lines = (src, file = "Form.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "placeholder-label").map((f) => f.line);
 
@@ -7768,6 +7783,8 @@ test("placeholder-label reads the label of a React Aria, Primer or Radix field",
   assert.deepStrictEqual(lines(radix("<Form.Label>City</Form.Label>")), []);
   assert.deepStrictEqual(lines(radix("<Form.Message>City</Form.Message>")), [4]);
   assert.deepStrictEqual(lines(radix("<label>City</label>")), [4]);
+  assert.deepStrictEqual(lines('<FormField name="city">\n  <FormLabel>City</FormLabel>\n  <Form.Control asChild>\n    <input placeholder="New York" />\n  </Form.Control>\n</FormField>\n'), []);
+  assert.deepStrictEqual(lines('<FormField name="city">\n  <FormLabel>City</FormLabel>\n  <input placeholder="New York" />\n</FormField>\n'), [3]);
 });
 
 test("placeholder-label reads Mantine's Input.Wrapper (issue #1878 sibling)", () => {

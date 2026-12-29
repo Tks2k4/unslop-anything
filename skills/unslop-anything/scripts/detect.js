@@ -12646,7 +12646,15 @@ const rules = [
       // MUI and Fluent UI's TextField and Vuetify's v-text-field render a bare <input> too
       // Element Plus, Quasar, Ant Design Vue, Naive UI and PrimeVue expose input components (issue #1765).
       const vueInputNames = "el-input|ElInput|q-input|QInput|a-input|AInput|n-input|NInput|InputText";
-      const fieldNames = String.raw`input|textarea|Input|Textarea|Field(?:\.Input)?|FastField|NumberInput|PasswordInput|DateInput|TimeInput|Input\.(?:TextArea|Search)|TextareaAutosize|InputBase|OutlinedInput|FilledInput|InputTextarea|TextField|v-text-field|VTextField|v-textarea|VTextarea|${vueInputNames}${mantineText ? "|TextInput" : ""}`;
+      const styledTags = { input: [], textarea: [], label: [] };
+      for(const m of matches(/\b(?:const|let|var)\s+([A-Z]\w*)\s*(?::[^=\n]{0,200})?=\s*(?:styled|chakra|tw)\s*(?:\.(input|textarea|label)(?!\w)|\(\s*(?:["'`](input|textarea|label)["'`]|motion\.(input|textarea|label)(?!\w)))/, code)) {
+        const attrs = code.slice(m.index + m[0].length, m.index + m[0].length + 400).split("`")[0];
+        if(!/\.attrs\b[\s\S]*\baria-label/.test(attrs)) {
+          styledTags[m[2] || m[3] || m[4]].push(m[1]);
+        }
+      }
+
+      const fieldNames = [String.raw`input|textarea|Input|Textarea|Field(?:\.Input)?|FastField|NumberInput|PasswordInput|DateInput|TimeInput|Input\.(?:TextArea|Search)|TextareaAutosize|InputBase|OutlinedInput|FilledInput|InputTextarea|TextField|v-text-field|VTextField|v-textarea|VTextarea|${vueInputNames}${mantineText ? "|TextInput" : ""}`, ...styledTags.input, ...styledTags.textarea].join("|");
       // Ids a <label for/htmlFor> in this file points to (static strings only).
       const labelledBy = new Set();
       const attrValue = (v) => v.replace(/^[{"'\s]+|[}"'\s]+$/g, "");
@@ -12667,7 +12675,7 @@ const rules = [
       // The opening tag is read to its real end, so `className={n < 1 ? ...}` does not cut it.
       const wrapped = [];
       const labelCloses = new Map();
-      for (const m of matches(/<([lL]abel|[A-Z][\w.]*Label|Label\.Root|[a-z][\w.-]*[-.]label)(?=[\s/>])/, code)) {
+      for (const m of matches(new RegExp(`<(${["[lL]abel|[A-Z][\\w.]*Label|Label\\.Root|[a-z][\\w.-]*[-.]label", ...styledTags.label].join("|")})(?=[\\s/>])`), code)) {
         const tagClose = tagEnd(code, m.index + m[0].length);
         const openTag = code.slice(m.index, tagClose === -1 ? undefined : tagClose);
         const forAttr = /\s:?(?:htmlFor|for|nzFor)\s*=\s*("[^"]+"|'[^']+'|\{(?:[^{}]|\{[^{}]*\})+\})/.exec(openTag);
@@ -12684,7 +12692,7 @@ const rules = [
       // Angular Material's <mat-form-field> wires a <mat-label> to the control
       // the same way (issue #563), and so does Bitwarden's <bit-form-field> with a <bit-label>.
       const fieldBudget = { spent: 0 };
-      for (const m of matches(/<(FormControl|FormItem|Form\.Field|Field\.Root|Field|(?:[A-Z][\w.]*)?(?:TextField|SearchField|NumberField|ColorField|ComboBox)(?:Primitive)?|mat-form-field|bit-form-field)(?=[\s/>])/, code)) {
+      for (const m of matches(/<(FormControl|FormItem|(?:[A-Z]\w*)?Form\.?Field|Field\.Root|Field|(?:[A-Z][\w.]*)?(?:TextField|SearchField|NumberField|ColorField|ComboBox)(?:Primitive)?|mat-form-field|bit-form-field)(?=[\s/>])/, code)) {
         if (fieldBudget.spent > SCAN_BUDGET) break;
         const tagClose = budgetedTagEnd(code, m.index + m[0].length, fieldBudget);
         if (tagClose === -1 || code[tagClose - 1] === "/") continue;
@@ -12702,7 +12710,12 @@ const rules = [
         fieldBudget.spent += (close === -1 ? code.length : close) - tagClose;
         if (close === -1) continue;
         const body = code.slice(tagClose, close);
-        const labelTag = m[1] === "bit-form-field" ? /<bit-label(?=[\s/>])/ : m[1] === "Form.Field" ? /<Form\.Label(?=[\s/>])/ : /<(?:FormLabel|FormControl\.Label|Field\.Label|mat-label|InputLabel|Label)(?=[\s/>])/;
+        const radixField = /Form\.?Field$/.test(m[1]);
+        if(radixField && !/<\w*Form\.?Control(?=[\s/>])/.test(body)) {
+          continue;
+        }
+
+        const labelTag = m[1] === "bit-form-field" ? /<bit-label(?=[\s/>])/ : radixField ? /<\w*Form\.?Label(?=[\s/>])/ : /<(?:FormLabel|FormControl\.Label|Field\.Label|mat-label|InputLabel|Label)(?=[\s/>])/;
         const namesItsInput = /(?:TextField|SearchField|NumberField|ColorField|ComboBox)(?:Primitive)?$/.test(m[1]) && ownTagAttribute(code.slice(m.index, tagClose), /\saria-label(?:ledby)?\s*=/);
         if (!namesItsInput && !labelTag.test(body)) continue;
         const fields = [...matches(new RegExp(`<(?:${fieldNames})(?=[\\s/>])`), body)].filter((f) => placeholderAttr.test(body.slice(f.index, tagEnd(body, f.index + f[0].length))));
