@@ -1375,11 +1375,6 @@ function extract(text, file) {
 
         const end = code[at] === "(" ? closeParen(code, at) : at;
         skipUntil = end === -1 ? at + 4000 : at;
-        for(const action of code.slice(at, Math.max(at, end)).matchAll(/[(,]\s*(on(?:Any|Done|Go|Next|Previous|Search|Send|Back))\s*=\s*/g)) {
-          const start = at + action.index + action[0].length;
-          handler(action[1], start, start - action[0].length);
-        }
-
         const lambda = end === -1 ? null : /^\s*(?=\{)/.exec(code.slice(end, end + 200));
         if(lambda) {
           handler(m[1], end + lambda[0].length, m.index);
@@ -1404,7 +1399,8 @@ function extract(text, file) {
     // #1555: Compose rows take Modifier.clickable { ... }, and combinedClickable takes onLongClick
     // #1773: Flutter's GestureDetector, TextField, PopupMenuButton, NavigationBar and Dismissible take
     // onDoubleTap, onEditingComplete, onSelected, onDestinationSelected and onDismissed
-    each(/\b(onTapGesture|onLongPressGesture|onPressed|onTap|onDoubleTap|onLongPress|onChanged|onSubmitted|onFieldSubmitted|onEditingComplete|onSaved|onRefresh|onSelected|onDestinationSelected|onDismissed|onReorder|onStepTapped|onStepContinue|onStepCancel|onClick|onLongClick|clickable|onValueChange|onCheckedChange|onDismissRequest|action)\b\s*[:=]?\s*(?=[{A-Za-z_(]|::)/, (m) => {
+    const known = "onTapGesture|onLongPressGesture|onPressed|onTap|onDoubleTap|onLongPress|onChanged|onSubmitted|onFieldSubmitted|onEditingComplete|onSaved|onRefresh|onSelected|onDestinationSelected|onDismissed|onReorder|onStepTapped|onStepContinue|onStepCancel|onClick|onLongClick|clickable|onValueChange|onCheckedChange|onDismissRequest|action";
+    each(new RegExp(String.raw`\b(${known})\b\s*[:=]?\s*(?=[{A-Za-z_(]|::)`), (m) => {
       let at = m.index + m[0].length;
       // action: String declares a parameter in Kotlin, and let action: Action a property in Swift;
       // val action = intent.action is a plain variable
@@ -1446,11 +1442,17 @@ function extract(text, file) {
       }
       handler(m[1], at, m.index);
     });
-    // the rest of what GestureDetector, InkWell, MouseRegion, Listener, Focus, PageView, Slider, Chip,
-    // DragTarget and PopScope take; only a named argument, onHover: ..., counts
-    if(stack === "dart") {
-      each(/(?<![\w$.?] *)\b(on(?:(?:Secondary|Tertiary)?Tap(?:Down|Up|Cancel|Outside)|SecondaryTap|DoubleTapDown|LongPress(?:Down|Start|MoveUpdate|Up|End|Cancel)|(?:Pan|Scale|(?:Horizontal|Vertical)?Drag)(?:Down|Start|Update|End|Cancel)|DragStarted|DragCompleted|DraggableCanceled|Hover|Enter|Exit|Pointer(?:Down|Move|Up|Hover|Cancel|Signal)|FocusChange|KeyEvent|PageChanged|Change(?:Start|End)|Deleted|Accept(?:WithDetails)?|WillAccept(?:WithDetails)?|Leave|PopInvoked(?:WithResult)?|ExpansionChanged|HighlightChanged|SelectionChanged|SelectChanged|ReorderStart|ReorderEnd|Closing|Closed|Invoke))\s*:\s*(?=[A-Za-z_(!])(?!\([^()]{0,200}\)\s*\{\s*\})/, (m) => handler(m[1], m.index + m[0].length, m.index));
-    }
+    const given = {
+      dart: String.raw`\s*:\s*(?=[A-Za-z_(!])(?!\([^()]{0,200}\)\s*\{\s*\})`,
+      kotlin: String.raw`\s*=\s*(?=[{A-Za-z_]|::)`,
+      swift: String.raw`\s*:\s*(?=\{|[a-z_]\w*(?:\.\w+)*\s*[,)])`,
+    }[stack];
+    const roles = String.raw`(?:Primary|Secondary|Tertiary|Surface|Error)(?:Container|Fixed|Variant)*|Background|InverseSurface`;
+    each(new RegExp(String.raw`(?<![\w$.])(?!(?:${known}|on(?:${roles}|Conflict|Data|Database|Date|Device|Failure|Generate\w+|Listen|Progress|Queue|Success|Thread|Timeout|UnknownRoute|View))\b)(on[A-Z]\w*)${given}(?![A-Z]\w*\.[A-Z][A-Z\d_]*\b)`), (m) => {
+      if(/[(,]\s*$/.test(code.slice(Math.max(0, m.index - 200), m.index))) {
+        handler(m[1], m.index + m[0].length, m.index);
+      }
+    });
     // #1556: SwiftUI's .onSubmit and .refreshable are modifiers, so the dot
     // is required; a plain `let refreshable = ...` is not a handler
     if (stack === "swift") {

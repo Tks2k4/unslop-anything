@@ -757,7 +757,7 @@ test("record reads the sheets and windows SwiftUI opens", () => {
       .popover(isPresented: $hint) { Text("Hint") }
       .onAppear { openWindow(id: "main"); openWindow(value: Window.editor(id)) }
   }
-}`, "Menu.swift"), ["link CameraView", "link OrderView", "link SettingsView", "link Window.editor", "link main"]);
+}`, "Menu.swift"), ["handler onDismiss reload", "link CameraView", "link OrderView", "link SettingsView", "link Window.editor", "link main"]);
 });
 
 test("record reads router calls without picking up ordinary push and replace calls (issue #1279)", () => {
@@ -2323,6 +2323,37 @@ class Tile { const Tile({this.onHover}); final VoidCallback? onHover; }`, "a.dar
     "handler onTapDown press", "handler onPanUpdate _drag", "handler onSecondaryTap openMenu", "handler onEnter highlight", "handler onHover _glow",
     "handler onPageChanged controller.show", "handler onChanged _preview", "handler onChangeEnd _save", "handler onPopInvokedWithResult leave",
   ].sort());
+});
+
+test("record reads the callbacks an app gives its own Flutter, Compose and SwiftUI components", () => {
+  assert.deepStrictEqual(values(`ConfirmDialog(onConfirm: _delete, onCancel: () => close());
+ErrorView(
+  message: 'Offline',
+  onRetry: () async { await _load(); },
+);
+WillPopScope(onWillPop: _askFirst, child: body);
+ColorScheme(onPrimary: Colors.white, onSurface: ink);
+MaterialApp(onGenerateRoute: AppRouter.build);
+stream.listen(_add, onError: _fail);
+final next = wide ? onNext : null;
+CartRow({required this.onRemove, this.onOpen});`, "cart.dart"), ["handler onCancel close", "handler onConfirm _delete", "handler onRetry _load", "handler onWillPop _askFirst"]);
+  assert.deepStrictEqual(values(`OrderScreen(
+  onBack = { nav.popBackStack() },
+  onSave = vm::save,
+  onDelete = { vm.delete(it) },
+)
+SearchBar(query = q, onQueryChange = { vm.type(it) }, onSearch = vm::search)
+TextField(value = q, onValueChange = { vm.type(it) }, keyboardActions = KeyboardActions(onDone = { vm.save() }))
+lightColorScheme(onPrimary = White, onSurfaceVariant = Ink)
+@Insert(onConflict = OnConflictStrategy.REPLACE)
+@ForeignKey(entity = Order::class, onDelete = ForeignKey.CASCADE)
+fun Row(onOpen: () -> Unit, onPick: (Int) -> Unit = {}) {}`, "Orders.kt"), [
+    "handler onBack nav.popBackStack", "handler onDelete vm.delete", "handler onDone vm.save", "handler onQueryChange vm.type", "handler onSave vm::save", "handler onSearch vm::search", "handler onValueChange vm.type",
+  ]);
+  assert.deepStrictEqual(values(`OrderRow(order: order, onDelete: { store.delete(order) }, onSelect: select)
+Slider(value: $volume, onEditingChanged: { editing in player.seek(editing) })
+func row(onSelect: @escaping (Int) -> Void, onClose: (() -> Void)?, onOpen: Action) {}
+let onPick: (Item) -> Void`, "Orders.swift"), ["field volume", "handler onDelete store.delete", "handler onEditingChanged player.seek", "handler onSelect select"]);
 });
 
 test("record names the work inside Flutter's setState and unawaited", () => {
