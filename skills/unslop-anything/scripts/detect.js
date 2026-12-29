@@ -11843,7 +11843,7 @@ const rules = [
       const rnFile = /\breact-native\b|\bStyleSheet\.create\b|\bfrom\s+["']expo-image["']/.test(code);
       // An <img> in an Open Graph template is drawn into a PNG, which has no place for alt text.
       const intoPicture = /(?<!\btype\s{0,9})\{(?:[^{}"';]*,)?\s*ImageResponse\s*(?:,[^{}"';]*)?\}\s*from\s*["']|\bfrom\s*["']satori["']/.test(code) || /(?:^|\/)OgImage\/[^/]+\.vue$/.test(file || "");
-      for (const m of matches(/<(?:img|enhanced:img|Image|Picture|NuxtImg|NuxtPicture|nuxt-img|nuxt-picture|v-img|VImg|b-img|b-img-lazy|BImg|ion-img|IonImg|q-img|QImg|el-image|ElImage|StaticImage|GatsbyImage|p-image|n-image|NImage|a-image|AImage|t-image|TImage|van-image|VanImage|amp-img|AmpImg|AvatarImage|AvatarPrimitive\.Image|Avatar\.Image|Avatar|CardMedia|CldImage|LazyLoadImage|input)(?=[\s/>])/, code)) {        if (budget.spent > SCAN_BUDGET) break;
+      for (const m of matches(/<(?:img|enhanced:img|Image|Picture|NuxtImg|NuxtPicture|nuxt-img|nuxt-picture|v-img|VImg|b-img|b-img-lazy|BImg|ion-img|IonImg|q-img|QImg|el-image|ElImage|StaticImage|GatsbyImage|p-image|n-image|NImage|a-image|AImage|t-image|TImage|van-image|VanImage|amp-img|AmpImg|AvatarImage|AvatarPrimitive\.Image|Avatar\.Image|Avatar|CardMedia|CldImage|LazyLoadImage|input|[a-z]\w*\.img)(?=[\s/>])|<([A-Z][\w.]*|component)(?=[^<>]*\s(?:as|component|:?is)\s*=\s*(?:\{\s*)?(?:["'`]img["'`]|"'img'"))/, code)) {        if (budget.spent > SCAN_BUDGET) break;
         const end = budgetedTagEnd(code, m.index, budget);
         const tag = code.slice(m.index, end === -1 ? undefined : end);
         // <img> or <img src="..."> between words names the tag; it is an example, not a picture
@@ -11863,6 +11863,11 @@ const rules = [
         // MUI's <Avatar src> is an image; <Avatar>AD</Avatar> is initials and draws no picture.
         if (tag.startsWith("<Avatar") && !tag.startsWith("<Avatar.") && !/\ssrc\s*=/.test(tag)) continue;
         if (tag.startsWith("<CardMedia") && !/\scomponent\s*=\s*(?:"img"|'img'|\{\s*["'`]img["'`]\s*\})/.test(tag)) continue;
+        // <Box component="img">, <Flex as="img"> and Vue's <component is="img"> are an <img> once they have a src
+        if(m[1] && !/\s(?::|v-bind:)?src(?:[sS]et)?\s*=/.test(tag)) {
+          continue;
+        }
+
         if (tag.startsWith("<input") && !/\stype\s*=\s*(?:"image"|'image'|\{\s*["'`]image["'`]\s*\}|image(?![\w-]))/i.test(tag)) continue;
         // React/JSX, Svelte, and Astro omit attributes whose brace expression is
         // `undefined`, so `alt={undefined}` renders an <img> with no alt attribute

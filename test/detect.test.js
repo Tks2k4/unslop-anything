@@ -4824,6 +4824,38 @@ test("img-no-alt flags MUI <CardMedia component=\"img\"> without alt (issue #714
   assert.deepStrictEqual(rulesFor('<CardMedia component="iframe" src="https://example.com" />\n'), []);
 });
 
+test("img-no-alt reads motion.img, chakra.img and a component drawn as an img", () => {
+  const lines = (src, file = "Hero.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "img-no-alt").map((f) => f.line);
+  for(const [src, file] of [
+    ['<motion.img src="/hero.png" initial={{ opacity: 0 }} animate={{ opacity: 1 }} />\n'],
+    ["<m.img layoutId=\"cover\" src={cover} />\n"],
+    ["<animated.img style={spring} src={cover} />\n"],
+    ["<chakra.img boxSize=\"40px\" src={logo} />\n"],
+    ['<Box component="img" sx={{ height: 40 }} src="/logo.svg" />\n'],
+    ["<Box\n  as=\"img\"\n  src={logo}\n/>\n"],
+    ["<Flex.Item as={'img'} src={logo} />\n"],
+    ['<motion.img :src="logo" />\n', "Hero.vue"],
+    ["<component :is=\"'img'\" :src=\"logo\" />\n", "Hero.vue"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [1], src);
+  }
+
+  for(const src of [
+    '<motion.img src="/hero.png" alt="The workshop" />\n',
+    '<motion.img src="/sun.svg" alt="" animate={{ rotate: 360 }} />\n',
+    '<motion.img src="/sun.svg" aria-hidden="true" />\n',
+    "<motion.img {...props} src={cover} />\n",
+    '<motion.image href="/hero.png" />\n',
+    '<Box component="img" src="/logo.svg" alt="Acme" />\n',
+    '<Box component="img" {...getCardProps()} src={logo} />\n',
+    '<Skeleton as="img" height={40} />\n',
+    '<Box component="span" title="as img" src={logo} />\n',
+    '<Box as="image" src={logo} />\n',
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+});
+
 test("img-no-alt flags BootstrapVue images without alt (issue #1200)", () => {
   const altLines = (src) => scanSource(`<template>${src}</template>\n`, "Team.vue", { kind: "web" })
     .filter((f) => f.rule === "img-no-alt").map((f) => f.line);
