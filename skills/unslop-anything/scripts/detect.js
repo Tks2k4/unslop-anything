@@ -1820,7 +1820,7 @@ function isOtherFigure(figure, near, before, tag) {
     return /(?<![A-Za-z])[aA]ge(?![a-z])|[a-z]Age(?![a-z])|[Aa]dult|[Mm]ature|[Ee]xplicit|[Gg]ambl|nsfw|NSFW/.test(near) || Boolean(age[1] && SMALL_BADGE.test(tag));
   }
 
-  return /(?<![\d.,])[24568][kK](?!\+)/.test(figure) &&
+  return /(?<![\d.,+])[24568][kK](?!\+)/.test(figure) &&
     (/resolution|quality|\bvideos?\b|\b(?:HDR|UHD|fps)\b|\d{3,4}p\b|[a-z_-]4k\b|fourK|blu-?ray/i.test(near) || /["'`]4k["'`]/.test(near) || SMALL_BADGE.test(tag));
 }
 

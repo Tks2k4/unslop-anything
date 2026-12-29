@@ -19084,6 +19084,7 @@ test("invented-stat leaves 4K as a picture size alone", () => {
   assert.deepStrictEqual(lines('<p className="text-4xl">4K</p>\n<p>Members</p>\n<p className="text-4xl">4K</p>\n<p>Posts</p>\n'), [1, 3]);
   assert.deepStrictEqual(lines('<span className="stat-number">4K</span>\n<span>Members</span>\n'), [1]);
   assert.deepStrictEqual(lines('<span className="badge">14K</span>\n<span className="badge">4K+</span>\n'), [1, 2]);
+  assert.deepStrictEqual(lines('<div className="size-10 rounded-full text-[10px]">+2k</div>\n'), [1]);
   assert.deepStrictEqual(lines('const stats = [{ value: "4K", label: "Members" }];\n'), [1]);
 });
 
