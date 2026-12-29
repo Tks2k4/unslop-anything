@@ -1936,6 +1936,14 @@ test("record reads createBrowserHistory().push as a link", () => {
   assert.deepStrictEqual(links('createBrowserHistory().push("/users/" + id);\n', "nav.js"), []);
 });
 
+test("record reads WebBrowser.openAuthSessionAsync as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('WebBrowser.openAuthSessionAsync("https://a.com/login");\n', "auth.ts"), ["https://a.com/login"]);
+  assert.deepStrictEqual(links('WebBrowser.openAuthSessionAsync("https://a.com/oauth", "app://redirect");\n', "auth.ts"), ["https://a.com/oauth"]);
+  assert.deepStrictEqual(links('other.openAuthSessionAsync("https://a.com/x");\n', "auth.ts"), []);
+  assert.deepStrictEqual(links('WebBrowser.openAuthSessionAsync("https://a.com/" + id);\n', "auth.ts"), []);
+});
+
 test("record reads Capacitor Browser.open as a link", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('Browser.open({ url: "https://a.com/docs" });\n', "nav.ts"), ["https://a.com/docs"]);
