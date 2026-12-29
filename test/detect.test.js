@@ -18455,6 +18455,18 @@ test("tracked-caps-label still flags a class-based TableCell under TableHead (is
   assert.strictEqual(flagged(`<TableHeader>\n  <TableRow>${cell}</TableRow>\n</TableHeader>`), 0);
 });
 
+test("tracked-caps-label reads the overline style of Vuetify and of Material Components for Android", () => {
+  const lines = (src, file) => scanSource(src, file).filter((f) => f.rule === "tracked-caps-label").map((f) => f.line);
+  assert.deepStrictEqual(lines('<template>\n  <v-card>\n    <div class="text-overline mb-1">Overview</div>\n    <div class="text-h6">Fast</div>\n  </v-card>\n</template>\n', "Card.vue"), [3]);
+  assert.deepStrictEqual(lines('<TextView\n  android:text="Overview"\n  android:textAppearance="?attr/textAppearanceOverline" />\n', "res/layout/card.xml"), [3]);
+  assert.deepStrictEqual(lines('<TextView\n  android:text="Overview"\n  android:textAppearance="@style/TextAppearance.MaterialComponents.Overline" />\n', "res/layout/card.xml"), [3]);
+
+  assert.deepStrictEqual(lines('<template>\n  <q-card>\n    <div class="text-overline">Overview</div>\n  </q-card>\n</template>\n', "Card.vue"), []);
+  assert.deepStrictEqual(lines('<template>\n  <v-card>\n    <div class="text-overline text-none">Overview</div>\n  </v-card>\n</template>\n', "Card.vue"), []);
+  assert.deepStrictEqual(lines('<TextView\n  android:text="Overview"\n  android:textAllCaps="false"\n  android:textAppearance="?attr/textAppearanceOverline" />\n', "res/layout/card.xml"), []);
+  assert.deepStrictEqual(lines('<TextView\n  android:text="Overview"\n  android:textAppearance="?attr/textAppearanceCaption" />\n', "res/layout/card.xml"), []);
+});
+
 test("tracked-caps-label catches MUI Typography variant overline (issue #789)", () => {
   const flagged = (code) => scanSource(code, "Hero.tsx").filter((f) => f.rule === "tracked-caps-label").length;
   assert.strictEqual(flagged('<Typography variant="overline" color="text.secondary">New feature</Typography>'), 1);

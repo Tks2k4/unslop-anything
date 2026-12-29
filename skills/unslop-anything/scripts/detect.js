@@ -9216,6 +9216,15 @@ const rules = [
           hits.push(m.index + variant.index);
         }
       }
+
+      if(stack === "web" && /<(?:v-[a-z]|V[A-Z])/.test(code)) {
+        for(const m of matches(/["'][^"'\n]*(?<![\w-])text-overline(?![\w-])[^"'\n]*["']/, code)) {
+          if(!/(?<![\w-])text-(?:none|capitalize|lowercase)(?![\w-])/.test(m[0])) {
+            hits.push(m.index);
+          }
+        }
+      }
+
       if (stack === "css" || stack === "web") {
         for (const m of matches(/(?<![\w-])text-transform:\s*uppercase/, code)) {
           const open = code.lastIndexOf("{", m.index);
@@ -9427,6 +9436,13 @@ const rules = [
         }
       }
       if (stack === "xml") {
+        for(const m of matches(/android:textAppearance\s*=\s*["'](?:\?(?:attr\/)?textAppearanceOverline|@style\/TextAppearance\.MaterialComponents\.Overline)["']/, code)) {
+          const tag = code.slice(Math.max(0, code.lastIndexOf("<", m.index)), code.indexOf(">", m.index) + 1);
+          if(!/:textAllCaps\s*=\s*["']false["']/.test(tag)) {
+            hits.push(m.index);
+          }
+        }
+
         // AppCompat and Material widgets write app:textAllCaps (#1635).
         for (const m of matches(/(?:android|app):textAllCaps\s*=\s*["']true["']/, code)) {
           const open = code.lastIndexOf("<", m.index);
