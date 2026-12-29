@@ -2022,7 +2022,7 @@ function extract(text, file) {
   }
 
   // <Route path="..."> and React Navigation's <Stack.Screen name="..."> for any navigator (issue #1632)
-  const tagRoutes = (re, prop) => {
+  const tagRoutes = (re, prop, kind = "route") => {
     const value = new RegExp(String.raw`(?:^|\s)${prop}\s*=\s*(?:\{?\s*["'\x60]([^"'\x60]*)["'\x60]|\{\s*(${CONSTANT})\s*\})`);
     let unclosed = false;
     let end = -1;
@@ -2036,7 +2036,7 @@ function extract(text, file) {
 
       end = tag.end;
       const p = value.exec(tag.top);
-      if(p) add("route", p[1] ?? p[2], m.index);
+      if(p && (kind === "route" || !/(?:^|\s)href\s*=/.test(tag.top))) add(kind, p[1] ?? p[2], m.index);
     }, markup);
   };
   // TanStack Router: export const Route = createFileRoute("/posts/$postId")({ ... })
@@ -2048,7 +2048,8 @@ function extract(text, file) {
     });
   }
   tagRoutes(/<Route\b(?=[\s/>])/, "path");
-  tagRoutes(/<[A-Za-z_$][\w$]*\.Screen(?=[\s/>])/, "name");
+  tagRoutes(/<(?:[A-Za-z_$][\w$]*\.Screen|NativeTabs\.Trigger)(?=[\s/>])/, "name");
+  tagRoutes(/<TabTrigger(?=[\s/>])/, "name", "link");
   // Nested JSX can put earlier spans after later ones, and link spans can overlap.
   // Consume the union in source order so neither case lets a link path through.
   linkExpressions.sort((a, b) => a[0] - b[0]);
