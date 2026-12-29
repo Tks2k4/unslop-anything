@@ -8765,6 +8765,22 @@ test("glow-shadow reads a numbered shade of the brand color or a status color", 
   }
 });
 
+test("glow-shadow reads a shadow utility named glow", () => {
+  const glow = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "glow-shadow").map((f) => f.line);
+  for(const cls of ["shadow-glow", "hover:shadow-glow-cyan", "md:hover:shadow-glow-primary", "drop-shadow-glow", "shadow-glow/50"]) {
+    assert.deepStrictEqual(glow(`<div className="rounded-2xl ${cls}">Pro</div>\n`, "Pricing.tsx"), [1], cls);
+  }
+  assert.deepStrictEqual(glow("<div :class=\"{ 'shadow-glow': active }\">Pro</div>\n", "Pricing.vue"), [1]);
+  assert.deepStrictEqual(glow(".btn {\n  @apply rounded-xl hover:shadow-glow-blue;\n}\n", "app.css"), [2]);
+
+  for(const cls of ["shadow-glowing", "shadow-soft", "btn-shadow-glow", "glow", "shadow-elegant"]) {
+    assert.deepStrictEqual(glow(`<div className="rounded-2xl ${cls}">Pro</div>\n`, "Pricing.tsx"), [], cls);
+  }
+  assert.deepStrictEqual(glow(":root {\n  --shadow-glow: 0 0 40px rgb(124 58 237 / 0.4);\n}\n", "app.css"), []);
+  assert.deepStrictEqual(glow("@utility shadow-glow-soft {\n  box-shadow: 0 0 20px rgb(0 0 0 / 0.1);\n}\n.shadow-glow {\n  box-shadow: 0 0 20px rgb(0 0 0 / 0.1);\n}\n", "app.css"), []);
+  assert.deepStrictEqual(glow("$shadow-glow: 0 0 20px rgb(0 0 0 / 0.1);\n@mixin shadow-glow {\n  box-shadow: $shadow-glow;\n}\n.card {\n  @include shadow-glow;\n}\n", "card.scss"), []);
+});
+
 test("glow-shadow reads a shadow color after an arbitrary shadow property (issue #741)", () => {
   const glow = (cls) =>
     scanSource(`<div className="${cls}" />\n`, "Card.tsx", { kind: "web" })
