@@ -15152,6 +15152,27 @@ test("entrance-everywhere reads Svelte's own transitions (issue #1436)", () => {
   assert.deepStrictEqual(lines("{#if saved}<div in:fly={{ y: 20 }}>Saved</div>{/if}\n{#if failed}<div in:fly={{ y: 20 }}>Failed</div>{/if}\n{#if open}<dialog transition:scale>Hi</dialog>{/if}\n"), []);
 });
 
+test("entrance-everywhere leaves the steps of a wizard alone, as only one is on the page at a time", () => {
+  const lines = (src, file = "Setup.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "entrance-everywhere").map((f) => f.line);
+  const slide = '<motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>Plan</motion.div>';
+  const page = (blocks) => `export const Setup = () => (\n  <main>\n${blocks.join("\n")}\n  </main>\n);\n`;
+  assert.deepStrictEqual(lines(page([1, 2, 3].map((n) => `{step === ${n} && (\n${slide}\n)}`))), []);
+  assert.deepStrictEqual(lines(page(['"plan"', '"team"', "Step.Done"].map((n) => `{view == ${n} ? ${slide} : null}`))), []);
+  assert.deepStrictEqual(lines(page([`{step === 1 ? (${slide}) : step === 2 ? (${slide}) : (${slide})}`])), []);
+  assert.deepStrictEqual(lines(page(["showPlans", "menuOpen", "showTeam"].map((flag) => `{${flag} && ${slide}}`))), []);
+  assert.deepStrictEqual(lines(`function Step({ step }) {\n  switch (step) {\n    case 1:\n      return ${slide};\n    case 2:\n      return (\n        ${slide}\n      );\n  }\n  if (step === 3) return ${slide};\n}\n`), []);
+  const vue = (attrs) => `<template>\n${attrs.map((a) => `<motion.div ${a} :initial="{ opacity: 0, x: 20 }">Plan</motion.div>`).join("\n")}\n</template>\n`;
+  assert.deepStrictEqual(lines(vue(['v-if="step === 1"', 'v-else-if="step === 2"', "v-else"]), "Setup.vue"), []);
+  const aos = '<section data-aos="fade-up">Plan</section>';
+  assert.deepStrictEqual(lines(`@switch (step) {\n  @case (1) { ${aos} }\n  @case (2) { ${aos} }\n  @default { ${aos} }\n}\n`, "setup.component.html"), []);
+  assert.deepStrictEqual(lines([1, 2, 3].map((n) => aos.replace(" data", ` ${n === 1 ? "*ngIf" : "x-show"}="step === ${n}" data`)).join("\n"), "setup.html"), []);
+
+  assert.deepStrictEqual(lines(page(["plans", "team", "faq"].map((list) => `{${list}.length > 0 && ${slide}}`))), [3]);
+  assert.deepStrictEqual(lines(page(["isMounted", "isLoaded", "isInView"].map((flag) => `{${flag} && ${slide}}`))), [3]);
+  assert.deepStrictEqual(lines(page([`{step === 1 && ${slide}}`, slide, slide, slide])), [4]);
+  assert.deepStrictEqual(lines(vue(['v-if="plans.length"', 'v-if="team"', 'v-if="faq"']), "Setup.vue"), [2]);
+});
+
 test("entrance-everywhere keys each hit to the tag it sits in, past a < in an attribute", () => {
   const entrances = (src, file) => scanSource(src, file).filter((f) => f.rule === "entrance-everywhere").map((f) => f.line);
   // A comparison inside an attribute expression is not a tag, so the Motion

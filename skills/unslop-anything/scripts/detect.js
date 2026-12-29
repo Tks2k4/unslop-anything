@@ -6869,6 +6869,25 @@ function shownRun(code, stack, index) {
 // Signs that numbered items are a real sequence: steps, an ordered list, a stepper, chapters.
 const SEQUENCE_SIGN = /\bsteps?\b|\bstages?\b|\bphases?\b|how it works|getting started|\binstall|\bset ?up\b|onboarding|\bprocess\b|\bworkflow|\btimeline|\broadmap|<ol\b|<Stepper|<Steps?\b|\bchapters?\b|\blessons?\b|\bepisodes?\b|\btrack ?list|\bagenda|\bschedule|\brank|\bleaderboard|\bmodules?\b/i;
 
+function oneOfManyViews(code, start) {
+  const flag = String.raw`(?:(?<![!<>=])={2,3}\s*(?:["'\`][^"'\`\n]{0,60}["'\`]|[\w$.]{1,60})|(?<![\w$.])(?:\w{0,60}[oO]pen|show[A-Z]\w{0,60}))`;
+  if(new RegExp(String.raw`^<[^<>]{0,300}?\s(?:v-else(?=[\s>])|(?:v-(?:(?:else-)?if|show)|\*ngIf|x-show)\s*=\s*"[^"]{0,100}?${flag}\s*")`).test(code.slice(start, start + 500))) {
+    return true;
+  }
+
+  let head = code.slice(Math.max(0, start - 300), start).trimEnd();
+  if(head.endsWith("(")) {
+    head = head.slice(0, -1).trimEnd();
+  }
+
+  if(/\breturn$/.test(head)) {
+    const guard = /\bcase\s[^:\n]{1,60}:$|\bif\s*\(([^\n{}]{1,120})\)\s*\{?$/.exec(head.slice(0, -6).trimEnd().slice(-140));
+    return !!guard && (guard[1] === undefined || /(?<![!<>=])={2,3}(?!=)/.test(guard[1]));
+  }
+
+  return /[)>]\s*:$|@(?:case\s*\([^()\n]{0,80}\)|default)\s*\{$/.test(head) || new RegExp(String.raw`${flag}\s*(?:&&|\?)$`).test(head.slice(-140));
+}
+
 // True when the element whose opening tag starts at `open` renders under a condition: a JSX
 // `&&` or ternary just before it or around its parent, its own v-if / *ngIf / x-show, or an
 // {#if}, {% if %}, {{#if}}, @if or <% if %> block still open before it.
@@ -11025,8 +11044,13 @@ const rules = [
         for (const [a, b] of tags) if (i >= a && i <= b && a > start) start = a;
         return start === -1 ? i : start;
       };
+      const addElement = (start) => {
+        if(!oneOfManyViews(code, start)) {
+          hits.add(start);
+        }
+      };
       const add = (i) => {
-        if (!inPresence(i)) hits.add(element(i));
+        if (!inPresence(i)) addElement(element(i));
       };
       // Framer Motion / Motion: <motion.div> or <m.div> whose initial={{ ... }}
       // has top-level opacity: 0 and a non-zero x or y. initial={false} and
@@ -11198,7 +11222,7 @@ const rules = [
           reanimatedTag = start;
           reanimatedOwn = ownTagAttributeScanner(code, start + 1);
         }
-        if (reanimatedOwn(m.index) && !inPresence(m.index)) hits.add(start);
+        if (reanimatedOwn(m.index) && !inPresence(m.index)) addElement(start);
       }
       // tailwindcss-animate / tw-animate-css: animate-in with fade-in and
       // slide-in-from-* in one class string. Only unprefixed classes count,
