@@ -3798,6 +3798,83 @@ function greetingAsName(code, index, text) {
   return /^\w+\s*,\s*[\w$]+$/.test(text) && /^\s*\}/.test(code.slice(index + text.length, index + text.length + 100)) && /\{\s*(?:[\w$]+\s*(?::\s*[\w$]+\s*)?,\s*)*$/.test(before);
 }
 
+let shownCache = { code: null, stack: null, quoted: null, scripts: null };
+function shownRanges(code, stack) {
+  if(shownCache.code === code && shownCache.stack === stack) {
+    return shownCache;
+  }
+
+  const literals = stringLiterals(code, stack, { skipJsRegex: true }).sort((a, b) => a.from - b.from);
+  const front = /^---\n[\s\S]*?\n---(?=\n)/.exec(code);
+  const scripts = front ? [[-1, front[0].length]] : [];
+  let open = -1;
+  for(const m of stack === "web" ? matches(/<(\/?)(?:script|style)(?=[\s>])/i, code) : []) {
+    if(m[1] && open !== -1) {
+      scripts.push([open, m.index]);
+      open = -1;
+      continue;
+    }
+
+    if(!m[1] && open === -1) {
+      open = m.index;
+    }
+  }
+
+  shownCache = { code, stack, quoted: literalRanges(literals), scripts };
+
+  return shownCache;
+}
+
+const VALUE_SLOT = /(?:[=!]==?|\bcase|(?<!\|)\||(?<![\w$-])(?:id|name|key|type|kind|variant|mode|value|slot|ref|class(?:Name)?)["']?\s*(?:=\s*\{?|:)|(?<![\w$])(?:\$?tc?|__|trans|translate)\()\s*$/;
+const BOUND_VALUE = /\s(?:(?:v|x)-[\w:.-]+|[:@*#][\w:.-]+|\[[\w.-]+\]|\([\w.-]+\))\s*=\s*"(?:[^"'`]|'[^'"]*'|`[^`"]*`)*$/;
+const STATEMENT = /=|;[ \t]*\n(?<!&#?\w{1,10};[ \t]*\n)|(?:^|\n)\s*(?:export\s+default\s|(?:export\s+)?(?:async\s+)?(?:function|class|interface|enum|type|const|let|var)\s+[\w$]+\s*(?:$|[(<:]|extends\b|implements\b)|import\s[^\n]*(?:\bfrom\s*["'`]|,\s*$)|(?:else\s+)?(?:if|for|while|switch|catch)\s*\()|\breturn\s*\(\s*$/;
+
+function namedInCode(code, index, word, stack) {
+  const before = code.slice(Math.max(0, index - 600), index);
+  const after = code.slice(index + word.length, index + word.length + 600);
+  const tag = before.slice(before.lastIndexOf("<"));
+  if(/^<\/?(?:[A-Za-z][^<>"'`]*(?:(?:"[^"]*"|'[^']*')[^<>"'`]*)*)?$/.test(tag) || BOUND_VALUE.test(tag)) {
+    return true;
+  }
+
+  const quote = /["'`]$/.exec(before);
+  if(quote && after[0] === quote[0]) {
+    const lead = before.slice(0, -1);
+    const next = after.slice(1, 100);
+
+    return /^[a-z]+$/.test(word) && (VALUE_SLOT.test(lead) || /^\s*(?:[=!]==?|\|(?!\|))/.test(next) || (/^\s*:/.test(next) && !/\?\s*$/.test(lead)));
+  }
+
+  const { quoted, scripts } = shownRanges(code, stack);
+  if(insideRanges(quoted, index) || stack === "localized" || stack === "xml") {
+    return false;
+  }
+
+  const from = Math.max(...["<", ">", "{", "}"].map((c) => before.lastIndexOf(c)));
+  const left = before[from];
+  if(!/^(?:js|web)$/.test(stack) || left === "<" || /(?:=>[^<>{}]*|->|[$#])$/.test(before) || (/\.$/.test(before) && /^[a-z]/.test(word))) {
+    return true;
+  }
+
+  if(left === "{") {
+    return !/^@(?:if|else|for|empty|case|default|defer|placeholder|loading|error)\b[^{}]*\{$/.test(before.slice(before.lastIndexOf("@", from), from + 1));
+  }
+
+  const to = after.search(/[<>{}]/);
+  const right = after[to];
+  if(stack === "web" && !insideRanges(scripts, index)) {
+    return right === ">" && !/[-=]/.test(after[to - 1]);
+  }
+
+  if(right === ">" || right === "}" || (left === undefined && index <= 600) || (to === -1 && after.length < 600)) {
+    return true;
+  }
+
+  const opened = /(?<![\w$.])<(?!script|style)[A-Za-z][^<>]*>$/i.test(before.slice(Math.max(0, before.lastIndexOf("<", from) - 1), from + 1));
+
+  return !opened && STATEMENT.test(before.slice(from + 1) + word + after.slice(0, to === -1 ? after.length : to));
+}
+
 function sourceBefore(lit, index) {
   if(lit.from > index || index >= lit.from + lit.contents.length) {
     return false;
@@ -11334,6 +11411,10 @@ const rules = [
           const after = code.slice(m.index + m[0].length, m.index + m[0].length + 2);
           if (/[/.-]/.test(code[m.index - 1] ?? "") || /^[/-]|^\.[a-z]/.test(after)) continue;
         }
+        if(/^(?:wh)?oops$/i.test(m[0]) && namedInCode(code, m.index, m[0], stack)) {
+          continue;
+        }
+
         // a word in a long list of lowercase words is data, like a passphrase word list: [..., "oops", "opal", ...]
         if(/^(?:wh)?oops$/.test(m[0]) && inLongWordList(code, m.index, m[0].length)) {
           continue;
@@ -11357,7 +11438,7 @@ const rules = [
     stacks: null,
     message: "Marketing filler in the interface.",
     fix: "Say what the screen does in plain words, or delete the line.",
-    find({ code }) {
+    find({ code, stack }) {
       // game-changing and game-changers are as common as game-changer (#717). The plural needs
       // the hyphen or space, so the one-word "Gamechangers" stays a name.
       // unleash and elevate your are read in every form: unleashed, unleashing, elevating your (#785).
@@ -11395,6 +11476,10 @@ const rules = [
         // a line of bare identifiers with a camelCase one among them is a list of names, like the HTML
         // attribute list React libraries copy from rc-util: "reversed role rowSpan rows sandbox seamless selected"
         if(m[0] === "seamless" && inNameList(code, m.index)) {
+          continue;
+        }
+
+        if(/^[a-z]+$/i.test(m[0]) && namedInCode(code, m.index, m[0], stack)) {
           continue;
         }
 

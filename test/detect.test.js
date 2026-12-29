@@ -627,6 +627,48 @@ test("an ignore comment above a multi-line opening tag silences all lines in tha
   assert.deepStrictEqual(scanSource(labelAttrRepro, "Hero.tsx").filter((f) => f.rule === "vague-button"), []);
 });
 
+test("oops-error and buzzword-copy leave a component, a variable or an attribute named with such a word alone", () => {
+  const found = (src, file) => scanSource(src, file, { kind: "universal" }).filter((f) => /^(?:oops-error|buzzword-copy)$/.test(f.rule)).map((f) => `${f.rule}:${f.line}`);
+  for(const [src, file] of [
+    ["import Oops from './Oops';\nimport { Card, Whoops } from './ui';\nexport { default as Oops } from './Oops';\n", "routes.tsx"],
+    ["const Oops = lazy(() => import('./pages/error'));\nconst routes = [{ path: '*', element: <Oops /> }, { path: '/x', component: Oops }];\n", "routes.tsx"],
+    ["function Card() {\n  return <p>x</p>;\n}\n\nexport default function Oops({ children }) {\n  return <Oops>{children}</Oops>;\n}\n", "Oops.tsx"],
+    ["class Oops extends Component {\n  render() {\n    return <p>{this.props.text}</p>\n  }\n}\n\nexport default Oops\n", "Oops.jsx"],
+    ["const page = <main id=\"oops\">{text}</main>;\nshow(document.getElementById(\"page\"), oops);\n", "page.jsx"],
+    ["const [seamless, setSeamless] = useState(false);\nconst texture = { seamless: true, size: 512 };\nconst gap = props.seamless ? 0 : 8;\n", "Tile.tsx"],
+    ["type Edge = \"bordered\" | \"seamless\";\nconst gap = edge === \"seamless\" ? 0 : 8;\nconst list = <List onScroll={() => load()} seamless />;\n", "Tile.tsx"],
+    ["const player = <iframe seamless title=\"Album\" src={url} />;\n", "Player.jsx"],
+    ["<iframe style=\"border: 0\" src=\"/player\" seamless><a href=\"/album\">Album</a></iframe>\n", "album.html"],
+    ["<script setup>\nconst seamless = ref(false)\nconst Oops = defineAsyncComponent(() => import('./Oops.vue'))\n</script>\n<template>\n  <q-dialog v-model=\"open\" seamless position=\"bottom\"><Oops v-if=\"seamless\" /></q-dialog>\n</template>\n", "Sheet.vue"],
+    ["<script lang=\"ts\">\n  export let seamless = false;\n  let oops = null;\n</script>\n{#if oops}<p class:seamless>{oops}</p>{/if}\n", "Tile.svelte"],
+    ["<template><div v-if=\"!seamless\" :class=\"{ seamless: open }\" :title=\"oops\">x</div></template>\n", "Tile.vue"],
+    ["struct Oops: View {\n  let seamless = true\n}\n", "Oops.swift"],
+    ["class Oops : Exception()\nval seamless = true\n", "Oops.kt"],
+    ["class Oops extends StatelessWidget {}\nfinal tile = Tile(seamless: true);\n", "oops.dart"],
+    ["#oops { gap: 0; }\n@mixin seamless { gap: 0; }\n", "oops.scss"],
+    ["<resources>\n  <string name=\"oops\">Page not found</string>\n</resources>\n", "strings.xml"],
+    ['{"oops": "Page not found"}\n', "app_en.arb"],
+  ]) {
+    assert.deepStrictEqual(found(src, file), [], src);
+  }
+
+  for(const [src, file, want] of [
+    ["import Oops from './Oops';\nconst page = <Oops title=\"Oops\" />;\n", "page.tsx", ["oops-error:2"]],
+    ["const page = <p>{icon} Oops</p>;\nconst other = <p>\n  Whoops! {text}\n</p>;\n", "page.tsx", ["oops-error:1", "oops-error:3"]],
+    ["const text = cond ? \"oops\" : name;\nshow(message || \"oops\");\n", "page.ts", ["oops-error:1", "oops-error:2"]],
+    ["const page = (\n  <p>\n    Make it {adverb}\n    seamless: connect a store\n    and {verb}\n  </p>\n);\n", "page.tsx", ["buzzword-copy:4"]],
+    ["const page = <h2>{a}, seamless &amp; {b}</h2>;\n", "page.tsx", ["buzzword-copy:1"]],
+    ["@if (failed) { Oops }\n@else { <b>Seamless</b> sync }\n", "page.component.html", ["oops-error:1", "buzzword-copy:2"]],
+    ["<p>Set it up once;\n  seamless from then on</p>\n<p v-text=\"'Oops'\"></p>\n", "Page.vue", ["buzzword-copy:2", "oops-error:3"]],
+    ["{#if failed}Oops{/if}\n<p>Fast and seamless</p>\n", "Page.svelte", ["oops-error:1", "buzzword-copy:2"]],
+    ["Text(\"Oops\")\nText(\"Seamless sync\")\n", "Page.swift", ["oops-error:1", "buzzword-copy:2"]],
+    [".empty::after { content: \"Oops\"; }\n", "page.css", ["oops-error:1"]],
+    ["<resources>\n  <string name=\"oops\">Oops</string>\n</resources>\n", "strings.xml", ["oops-error:2"]],
+  ]) {
+    assert.deepStrictEqual(found(src, file).sort(), [...want].sort(), src);
+  }
+});
+
 test("oops-error reads an apostrophe written as an HTML entity", () => {
   const lines = (src, file = "error-page.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "oops-error").map((f) => f.line);
   assert.deepStrictEqual(lines("export const E = () => <p>Something&apos;s gone wrong.</p>;\n"), [1]);
