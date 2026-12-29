@@ -2823,6 +2823,22 @@ function drawsBorder(css) {
   return false;
 }
 
+// A box-shadow with a color and a size. Zeros on every length, a reset or a transparent color show nothing.
+function drawsShadow(css) {
+  for(const m of matches(/(?:(?<![\w-])|(?<=(?<![\w-])-(?:webkit|moz)-))box-shadow\s*:([^;]*)/i, css)) {
+    const value = m[1].replace(/!important/i, "").trim();
+    const shown = splitCssValue(value, ",").some((shadow) => {
+      const lengths = shadow.replace(/\([^()]*\)/g, "").match(/(?<![\w.#$@-])-?(?:\d+\.?\d*|\.\d+)[a-z]*(?![\w.-])/gi) ?? [];
+      return /\S/.test(shadow) && !/(?<![\w-])transparent(?![\w-])/i.test(shadow) && (!lengths.length || lengths.some((length) => parseFloat(length) !== 0) || /var\(|[$@]/.test(shadow));
+    });
+    if(shown && !/^(?:none|unset|initial|revert|revert-layer)$/i.test(value)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function onlyVariables(value) {
   return /^(?:(?:var|map\.get|map-get)\((?:[^()]|\([^()]*\))*\)|#\{[^{}]*\}|[$@][\w.-]+|\s)+(?:!important\s*)?$/i.test(value);
 }
@@ -2831,7 +2847,7 @@ function onlyVariables(value) {
 // border, or a mixin or utility for one. A mixin defined in the same
 // file is judged by its body, one from another file by its name.
 function drawsFocusIndicator(body, mixins) {
-  const draws = (css) => /(?:(?<![\w-])|(?<=(?<![\w-])-(?:webkit|moz)-))box-shadow\s*:\s*(?!none\b)(?![^;]*\btransparent\b)[^;\s]/i.test(css) || drawsBorder(css);
+  const draws = (css) => drawsShadow(css) || drawsBorder(css);
   const names = (name) =>
     /focus|outline|shadow|border|(?<![a-z])ring(?![a-z])/i.test(name) && !/none|reset|remove|transparent|(?<![a-z])no(?![a-z])|-0$/i.test(name);
   if (draws(body)) return true;

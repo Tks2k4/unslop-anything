@@ -12522,6 +12522,17 @@ test("focus-removed accepts a focus style that shares its rule with :hover or :a
   }
 });
 
+test("focus-removed does not take a box-shadow that is reset on focus for a ring", () => {
+  const flags = (shadow) => scanSource(`.field:focus { outline: none; box-shadow: ${shadow}; }\n`, "field.css", { kind: "web" }).filter((f) => f.rule === "focus-removed").length;
+  for(const shadow of ["unset", "initial !important", "revert", "0", "0 0 0 #2563eb", "0px 0px 0px 0px rgba(0, 0, 0, 0.5)", "inset 0 0 0 blue, 0 0 0 0 red", "0 0 0 2px transparent"]) {
+    assert.strictEqual(flags(shadow), 1, shadow);
+  }
+
+  for(const shadow of ["0 0 0 2px #2563eb", "0 0 5px red", "inset 0 -2px 0 0 blue", "0 0 0 2px transparent, 0 0 0 4px #2563eb", "0 0 0 .2rem rgba(0, 0, 0, 0.5)", "0 0 0 var(--ring-width) blue", "var(--focus-ring)", "$focus-ring"]) {
+    assert.strictEqual(flags(shadow), 0, shadow);
+  }
+});
+
 test("focus-removed takes an outline or a border kept in a variable as the focus style", () => {
   const flags = (src, file = "field.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").length;
   for(const [focus, file] of [
