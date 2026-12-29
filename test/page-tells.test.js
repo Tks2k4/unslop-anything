@@ -302,6 +302,26 @@ test("template-punctuation reads meta pieces written as expressions (issue #1101
   }
 });
 
+test("template-punctuation leaves dots in a page title, an option and an alt text alone", () => {
+  for(const [src, file] of [
+    ["<title>Issues · acme/billing · Forge</title>\n", "index.html"],
+    ["<Head>\n  <title>{page} · {section} · Forge</title>\n</Head>\n", "Page.tsx"],
+    ["document.title = `${page} · ${section} · Forge`;\n", "title.ts"],
+    ['this.title.setTitle("Orders • Settings • Forge");\n', "title.service.ts"],
+    ['export const metadata: Metadata = {\n  title: "Docs · API · Forge",\n};\n', "layout.tsx"],
+    ['<meta name="description" content="Invoices · Receipts · Taxes">\n', "index.html"],
+    ["<option value={city.id}>{city.name} · {city.region} · {city.country}</option>\n", "CitySelect.tsx"],
+    ['<img src="/map.png" alt="Oslo · Bergen · Tromsø">\n<svg aria-label="Oslo · Bergen · Tromsø"></svg>\n', "index.html"],
+  ]) {
+    assert.deepStrictEqual(linesFor("template-punctuation", src, file), [], src);
+  }
+
+  assert.deepStrictEqual(linesFor("template-punctuation", "<title>Post</title>\n<p>Design · 5 min read · Mar 16</p>\n", "index.html"), [2]);
+  assert.deepStrictEqual(linesFor("template-punctuation", '<PostCard subtitle="Design · 5 min read · Mar 16" />\n', "Blog.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("template-punctuation", 'const posts = [{ title: "Design · 5 min read · Mar 16" }];\n', "Blog.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("template-punctuation", '<img alt="Oslo" />\n<p>Design · 5 min read · Mar 16</p>\n', "Blog.tsx"), [2]);
+});
+
 test("template-punctuation reads an arrow glued with &nbsp;, &#160; or &#xa0; (issue #1153)", () => {
   const lines = (src) => linesFor("template-punctuation", src, "index.html");
   // The issue's repro: a non-breaking space written as a reference glues the arrow too.

@@ -1151,6 +1151,14 @@ const JSX_SPACE = String.raw`\{\s*(?:" "|' ')\s*\}`;
 // Vuetify, Element Plus, Ionic, Quasar and Nuxt UI buttons render a button or a link (issue #1435).
 const ARROW_LABEL_TAGS = ["a", "Link", "NuxtLink", "RouterLink", "router-link", "button", "Button", "v-btn", "VBtn", "el-button", "ElButton", "ion-button", "IonButton", "q-btn", "QBtn", "UButton"];
 
+function oneLineText(code, index) {
+  const before = code.slice(Math.max(0, index - 300), index);
+
+  return /<(?:title|option)\b[^<>]*>[^<>]*$/i.test(before)
+    || /(?<![\w-])(?:alt|content|aria-(?:label|description))\s*=\s*\{?\s*(?:"[^"]*|'[^']*|`[^`]*)$/.test(before)
+    || /(?:\bdocument\.title\s*=|\bsetTitle\(|\b(?:metadata|useHead|useSeoMeta)\b[^;]*?\btitle\s*:)\s*(?:"[^"]*|'[^']*|`[^`]*)$/.test(before);
+}
+
 // Where a link or button label ends in an arrow alone in its own span, like Tailwind UI's
 // Learn more <span aria-hidden="true">&rarr;</span>: the index of the first letter the
 // label shows, once per such link (issue #1027).
@@ -12611,7 +12619,12 @@ const rules = [
       // whitespace may follow it.
       const spanOpen = `<span\\b(?:[^<>"']|"[^"]*"|'[^']*')*>`;
       const sep = `(?:(?:\\s|${JSX_SPACE}\\s*)${dot}(?:\\s|${JSX_SPACE}\\s*)|\\s{0,20}${spanOpen}\\s*${dot}\\s*</span>\\s{0,20})`;
-      for (const m of matches(new RegExp(`(?:[\\p{L}\\p{N}]${piece}?|${expr}${part}{0,40}?)${sep}${piece}${sep}(?:[\\p{L}\\p{N}]|${expr})`, "u"), code)) hits.push(m.index);
+      for (const m of matches(new RegExp(`(?:[\\p{L}\\p{N}]${piece}?|${expr}${part}{0,40}?)${sep}${piece}${sep}(?:[\\p{L}\\p{N}]|${expr})`, "u"), code)) {
+        if(!oneLineText(code, m.index)) {
+          hits.push(m.index);
+        }
+      }
+
       const arrow = "(?:\\u2192|->|-&gt;|&rarr;|&#8594;|&#x2192;|\\u00bb|&raquo;|\\u2197|&nearr;|\\u203a|&rsaquo;|\\u279c)";
       // A non-breaking space written as a reference (&nbsp; &#160; &#xa0;) glues the arrow
       // too (issue #1153). The letters of such a reference are not a label: when the match
