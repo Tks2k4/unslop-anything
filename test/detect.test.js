@@ -15367,6 +15367,80 @@ test("unvirtualized-list leaves a loop over an enum, an inline list or a small c
   }
 });
 
+test("unvirtualized-list leaves a loop that fills a menu, a picker, a chart or a single row alone", () => {
+  const rules = (src, file) => scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "unvirtualized-list").map((f) => f.line);
+  const swift = (body) => rules(`ScrollView {\n  VStack {\n    ${body}\n  }\n}\n`, "Stats.swift");
+  for (const body of [
+    'Picker("Range", selection: $range) { ForEach(ranges) { Text($0.title) } }',
+    'Menu("Sort") { ForEach(sorts) { sort in Button(sort.title) { pick(sort) } } } label: { Text("Sort") }',
+    "Menu { Section { ForEach(sorts) { Text($0.title) } } } label: { Label(\"Sort\", systemImage: \"arrow.up\") }",
+    'Chart { ForEach(points) { BarMark(x: .value("Day", $0.day), y: .value("Steps", $0.steps)) } }',
+    "HStack { ForEach(weekdays, id: \\.self) { day in VStack { Text(day) } } }",
+    "ScrollView(.horizontal, showsIndicators: false) { ForEach(tags) { TagView($0) } }",
+    "TabView { ForEach(slides) { SlideView($0) } }.tabViewStyle(.page)",
+    "Header().contextMenu { ForEach(actions) { ActionButton($0) } }",
+  ]) {
+    assert.deepStrictEqual(swift(body), [], body);
+  }
+  for (const body of ["HStack { VStack { ForEach(items) { RowView($0) } } }", "HStack { ForEach(days) { day in VStack { ForEach(day.events) { EventRow($0) } } } }", "Picker(selection: $range) { ranges }\n    ForEach(items) { RowView($0) }", "GroupBox { ForEach(items) { RowView($0) } }"]) {
+    assert.deepStrictEqual(swift(body), [1], body);
+  }
+
+  const kotlin = (body) => rules(`Column(Modifier.verticalScroll(rememberScrollState())) {\n    ${body}\n}\n`, "Stats.kt");
+  for (const body of [
+    "Row { days.forEach { DayCell(it) } }",
+    "Row(Modifier.horizontalScroll(rememberScrollState())) { tags.forEach { Chip(it) } }",
+    "DropdownMenu(expanded = open, onDismissRequest = { open = false }) { sorts.forEach { SortItem(it) } }",
+    "ExposedDropdownMenu(open, onDismissRequest = { open = false }) { for (sort in sorts) SortItem(sort) }",
+    "PrimaryTabRow(selectedTabIndex = tab) { tabs.forEachIndexed { i, title -> Tab(tab == i, onClick = { tab = i }) } }",
+    "SingleChoiceSegmentedButtonRow { sizes.forEachIndexed { i, size -> SizeButton(size) } }",
+    "Canvas(Modifier.fillMaxWidth()) { points.forEach { drawCircle(line, 2f, it) } }",
+    "Text(text = summary)\n    val names = buildString { people.forEach { append(it.name) } }",
+  ]) {
+    assert.deepStrictEqual(kotlin(body), [], body);
+  }
+  for (const body of ["Row { Column { items.forEach { ItemRow(it) } } }", "Card { items.forEach { ItemRow(it) } }", "SettingsRow { items.forEach { ItemRow(it) } }"]) {
+    assert.deepStrictEqual(kotlin(body), [1], body);
+  }
+
+  const dart = (child) => rules(`ListView(\n  children: [\n    ${child},\n  ],\n)\n`, "stats.dart");
+  for (const child of [
+    "DropdownButton<String>(items: sorts.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(), onChanged: pick)",
+    "DropdownMenu(dropdownMenuEntries: [for (final s in sorts) DropdownMenuEntry(value: s, label: s)])",
+    "SegmentedButton<Size>(segments: sizes.map((s) => ButtonSegment(value: s)).toList(), selected: picked)",
+    "PopupMenuButton(itemBuilder: (context) => sorts.map((s) => PopupMenuItem(child: Text(s))).toList())",
+    "Row(children: days.map((d) => Expanded(child: Text(d))).toList())",
+    "Row(children: List.generate(week.length, (i) => DayCell(week[i])))",
+  ]) {
+    assert.deepStrictEqual(dart(child), [], child);
+  }
+  for (const child of ["Row(children: [Expanded(child: Column(children: items.map((i) => ItemTile(i)).toList()))])", "Row(children: [Text('a')]), ...items.map((i) => ItemTile(i))", "Card(child: Column(children: items.map((i) => ItemTile(i)).toList()))"]) {
+    assert.deepStrictEqual(dart(child), [1], child);
+  }
+
+  const native = (child) => rules(`<ScrollView>\n  ${child}\n</ScrollView>\n`, "Stats.tsx");
+  for (const child of [
+    "<Picker selectedValue={sort} onValueChange={setSort}>{sorts.map((s) => <Picker.Item key={s} label={s} value={s} />)}</Picker>",
+    "<MapView style={styles.map}>{places.map((p) => <Marker key={p.id} coordinate={p.at} />)}</MapView>",
+    "<Svg width={200} height={80}>{points.map((p) => <Circle key={p.x} cx={p.x} cy={p.y} r={2} />)}</Svg>",
+    "<Menu visible={open} onDismiss={close} anchor={<Button>Sort</Button>}>{sorts.map((s) => <Menu.Item key={s} title={s} />)}</Menu>",
+    "<PagerView style={styles.pager}>{slides.map((s) => <View key={s.id}><Slide slide={s} /></View>)}</PagerView>",
+    "<View style={{ flexDirection: 'row' }}>{days.map((d) => <Text key={d}>{d}</Text>)}</View>",
+    '<View className="mt-2 flex-row justify-between">{days.map((d) => <DayCell key={d} day={d} />)}</View>',
+  ]) {
+    assert.deepStrictEqual(native(child), [], child);
+  }
+  for (const child of [
+    "<View>{items.map((i) => <Row key={i.id} />)}</View>",
+    "<View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{items.map((i) => <Card key={i.id} />)}</View>",
+    '<View className="flex-row flex-wrap">{items.map((i) => <Card key={i.id} />)}</View>',
+    '<View className="flex-row"><View>{items.map((i) => <Row key={i.id} />)}</View></View>',
+    "<Picker selectedValue={sort} />\n  {items.map((i) => <Row key={i.id} />)}",
+  ]) {
+    assert.deepStrictEqual(native(child), [1], child);
+  }
+});
+
 test("unvirtualized-list catches eager Flutter slivers in CustomScrollView (issue #793)", () => {
   const lines = (src) => scanSource(src, "orders_page.dart").filter((f) => f.rule === "unvirtualized-list").map((f) => f.line);
   const scroll = (sliver) => `CustomScrollView(\n  slivers: [SliverAppBar(), ${sliver}],\n)\n`;

@@ -5423,6 +5423,82 @@ function chainBefore(text, dot) {
   return text.slice(start, dot);
 }
 
+const LOOP_LAYOUTS = {
+  swift: {
+    loop: /\bForEach\b/,
+    aside: /(?:^|\.)(?:HStack|Picker|Menu|Chart|TabView|Canvas|contextMenu|confirmationDialog|swipeActions)$/,
+    rows: /(?:^|\.)(?:VStack|Grid|Form|ScrollView)$/,
+  },
+  kotlin: {
+    loop: /\.(?:forEach|fastForEach)(?:Indexed)?\b|\bfor\b|(?<![.\w])repeat\b/,
+    aside: /(?:^|\.)(?:Row|(?:Exposed)?DropdownMenu|(?:Primary|Secondary)?(?:Scrollable)?TabRow|(?:Single|Multi)ChoiceSegmentedButtonRow|NavigationBar|HorizontalPager|Canvas|build(?:AnnotatedString|String|List|Set|Map))$/,
+    rows: /(?:^|\.)(?:Column|FlowRow)$/,
+  },
+  dart: {
+    loop: /\.map\b|\bList\.generate\b|\bfor\b/,
+    aside: /^(?:Row|DropdownButton(?:FormField)?|DropdownMenu|PopupMenuButton|MenuAnchor|SegmentedButton|Cupertino(?:Sliding)?SegmentedControl|CupertinoPicker|ToggleButtons|TabBar(?:View)?|PageView|(?:Bottom)?NavigationBar)(?:\.|$)/,
+    rows: /^(?:Column|Wrap|ListView|GridView|Table|DataTable)(?:\.|$)/,
+  },
+};
+
+function withoutAsideLoops(text, stack) {
+  const layout = LOOP_LAYOUTS[stack];
+  const masked = stack === "dart" ? blankLiterals(text, stack) : text;
+  const out = text.split("");
+  const open = [];
+  let aside = false;
+  let call = null;
+  for (const m of matches(new RegExp(`${layout.loop.source}|[(){}[\\]]`), masked)) {
+    if ("([{".includes(m[0])) {
+      const args = m[0] === "{" && call && !masked.slice(call.end, m.index).trim() ? masked.slice(call.at, call.end) : null;
+      const name = args ? call.name : /[A-Za-z_][\w.]*(?=(?:<[\w<>?, .]*>)?\s*$)/.exec(masked.slice(Math.max(0, m.index - 100), m.index))?.[0] ?? "";
+      open.push({ name, at: m.index, aside });
+      call = null;
+      if (layout.aside.test(name) || (args && /\bScrollView$/.test(name) && /\.horizontal\b/.test(args) && !/\.vertical\b/.test(args))) aside = true;
+      else if (layout.rows.test(name)) aside = false;
+    } else if (")]}".includes(m[0])) {
+      const opened = open.pop();
+      aside = opened?.aside ?? false;
+      call = m[0] === ")" && opened ? { ...opened, end: m.index + 1 } : null;
+    } else if (aside) {
+      out.fill(" ", m.index, m.index + m[0].length);
+    }
+  }
+  return out.join("");
+}
+
+function withoutAsideMaps(code, raw) {
+  const budget = { spent: 0 };
+  const out = code.split("");
+  const open = [];
+  let aside = false;
+  for (const m of matches(/(?<![\w$)\]])<(\/?)([A-Za-z][\w.]*)|\.map\b/, code)) {
+    if (!m[2]) {
+      if (aside) out.fill(" ", m.index, m.index + m[0].length);
+      continue;
+    }
+    if (budget.spent > SCAN_BUDGET) return code;
+    if (m[1]) {
+      const at = open.findLastIndex((tag) => tag.name === m[2]);
+      budget.spent += open.length - at;
+      if (at !== -1) {
+        aside = open[at].aside;
+        open.length = at;
+      }
+      continue;
+    }
+    const end = budgetedTagEnd(code, m.index + m[0].length, budget);
+    if (end === -1 || code[end - 1] === "/") continue;
+    open.push({ name: m[2], aside });
+    const props = raw.slice(m.index, end);
+    const wraps = /\bflexWrap\s*(?:=|:)\s*\{?\s*["']wrap["']|(?<![\w-])flex-wrap(?![\w-])/.test(props);
+    if (/^(?:Picker|MapView|Svg|PagerView|Swiper|Menu|Canvas|Select|DropdownMenu|ContextMenu)(?:\.|$)/.test(m[2])) aside = true;
+    else if (/^[HX]Stack$/.test(m[2])) aside = !wraps;
+    else if (/^(?:Animated\.)?(?:View|SafeAreaView|ScrollView)$|^[VY]Stack$/.test(m[2])) aside = !wraps && /\bflexDirection\s*:\s*["']row["']|(?<![\w:-])flex-row(?![\w-])/.test(props);
+  }
+  return out.join("");
+}
+
 function growingForEach(rows) {
   for (const each of matches(/\bForEach\b`?\s*(\()?/, rows)) {
     if (!each[1]) return true;
@@ -5436,7 +5512,7 @@ function growingForEach(rows) {
 // forEachIndexed and Compose's fastForEach/fastForEachIndexed are the same loop (issues #469, #1156), and repeat(n) { } builds n rows (issue #748);
 // the (n) is blanked in rows, so repeat reads as the name followed by its lambda.
 function growingKotlinLoop(body) {
-  const rows = topLevelOnly(body, "(");
+  const rows = topLevelOnly(withoutAsideLoops(body, "kotlin"), "(");
   for (const loop of matches(/\.(?:forEach|fastForEach)(?:Indexed)?\b|\bfor(?:\s|\()|(?<![.\w])repeat\s*\{/, rows)) {
     let list = "";
     if (loop[0][0] === ".") {
@@ -8195,7 +8271,7 @@ const rules = [
       const hits = [];
       if (stack === "js" && /ScrollView/.test(code)) {
         const budget = { spent: 0 };
-        code = blankLiterals(code, stack);
+        code = withoutAsideMaps(blankLiterals(code, stack), code);
         // KeyboardAwareScrollView from either keyboard package renders every row too (issue #620).
         // BottomSheetScrollView from @gorhom/bottom-sheet does too (issue #1088).
         for (const m of matches(/(?<![\w.])<(?:Animated\.)?(?:KeyboardAware|BottomSheet)?ScrollView\b/, code)) {
@@ -8239,7 +8315,7 @@ const rules = [
           const rows = withoutLazyBodies(swiftCode.slice(open, close), lazyBudget);
           spent += lazyBudget.spent;
           if (spent > SCAN_BUDGET) break;
-          if (growingForEach(rows)) hits.push(h.index);
+          if (growingForEach(withoutAsideLoops(rows, stack))) hits.push(h.index);
         }
       }
       if (stack === "kotlin") {
@@ -8282,7 +8358,7 @@ const rules = [
             if (eagerCustomScrollSliver(body)) hits.push(m.index);
             continue;
           }
-          if ((/children:/.test(body) && eagerDartChildren(body)) || shrinkWrapDartBuilder(body)) hits.push(m.index);
+          if ((/children:/.test(body) && eagerDartChildren(withoutAsideLoops(body, stack))) || shrinkWrapDartBuilder(body)) hits.push(m.index);
         }
       }
       return hits;
