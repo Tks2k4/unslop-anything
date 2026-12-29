@@ -969,7 +969,7 @@ function extract(text, file) {
   // #1775: a bound string literal, [routerLink]="'/settings'", is the plain path, as [formControlName] reads it;
   // an expression like "base + '/edit'" is not
   each(/(?<![\w:-])\[routerLink\]\s*=\s*(?:"\s*'([^'\s{}]+)'\s*"|'\s*"([^"\s{}]+)"\s*')/, (m) => add("link", m[1] ?? m[2], m.index));
-  each(/(?:\b(?:navigate|navigateByUrl|navigateTo|navigateRoot|createUrlTree)|(?<![\w$])(?:\$?\w*[Rr]outer|navigation|history)\s*\??\.\s*(?:push|replace))\s*\(\s*\[?\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
+  each(/(?:\b(?:navigate|navigateByUrl|navigateTo|navigateRoot|navigateBack|createUrlTree)|(?<![\w$])(?:\$?\w*[Rr]outer|navigation|history)\s*\??\.\s*(?:push|replace))\s*\(\s*\[?\s*["'`]([^"'`\s]+)["'`](?!\s*[+.])/, (m) => add("link", m[1], m.index));
   // Inertia visits a page with router.visit, Inertia.visit and this.$inertia.visit.
   // The string must be the whole URL, so "/users/" + id records nothing, and
   // another object's visit (supervisor.visit) is not Inertia's.

@@ -1235,6 +1235,14 @@ test("record reads the target of page.redirect", () => {
   assert.deepStrictEqual(links('page.redirect("/users/" + id);\n'), []);
 });
 
+test("record reads navigateBack as a link", () => {
+  const links = (src, file = "nav.ts") => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('this.nav.navigateBack("/home");\n'), ["/home"]);
+  assert.deepStrictEqual(links('this.nav.navigateBack("/home", { animated: false });\n'), ["/home"]);
+  assert.deepStrictEqual(links('this.nav.navigateBack("/users/" + id);\n'), []);
+  assert.deepStrictEqual(links('this.nav.back();\n'), []);
+});
+
 test("record reads parent and top location as a link", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('parent.location = "/login";\n', "nav.ts"), ["/login"]);
