@@ -10658,6 +10658,18 @@ test("clickable-div reads every HTML element that is not a control", () => {
   assert.deepStrictEqual(rulesFor("progress", ' role="slider" tabindex="0"'), []);
 });
 
+test("clickable-div leaves tabs and menu items that are real buttons alone", () => {
+  const rulesFor = (src, file = "Home.tsx") =>
+    scanSource(src, file, { kind: "web" })
+      .map((f) => f.rule)
+      .filter((rule) => rule === "clickable-div");
+  assert.deepStrictEqual(rulesFor('import { Tabs } from "@mantine/core";\n<Tabs.Tab value="a" onClick={go}>Inbox</Tabs.Tab>\n'), []);
+  assert.deepStrictEqual(rulesFor('import { Menu } from "@mantine/core";\n<Menu.Item onClick={go}>Inbox</Menu.Item>\n'), []);
+  assert.deepStrictEqual(rulesFor('import { Menu } from "antd";\n<Menu.Item onClick={go}>Inbox</Menu.Item>\n'), []);
+  assert.deepStrictEqual(rulesFor('import { Menu } from "semantic-ui-react";\n<Menu.Item onClick={go}>Inbox</Menu.Item>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor('import { List } from "antd";\n<List.Item onClick={go}>Inbox</List.Item>\n'), ["clickable-div"]);
+});
+
 test("clickable-div flags click handlers on dl, dt, dd, ul and ol (issue #849)", () => {
   const linesFor = (src, file = "a.tsx") =>
     scanSource(src, file)

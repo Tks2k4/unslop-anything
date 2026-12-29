@@ -4694,10 +4694,11 @@ const SCAN_BUDGET = 10_000_000;
 const REACT_BOXES = {
   "Chakra, Mantine, MUI, Bootstrap, shadcn": [
     ...["Box", "Stack", "HStack", "VStack", "Wrap", "Center", "Text", "Group", "Flex", "Grid", "SimpleGrid", "Typography", "Paper"],
-    ...["Avatar", "Chip", "Toolbar", "Alert", "ListItem", "List.Item", "ListGroupItem", "ListGroup.Item", "Tabs.Tab", "Menu.Item"],
+    ...["Avatar", "Chip", "Toolbar", "Alert", "ListItem", "List.Item", "ListGroupItem", "ListGroup.Item"],
     ...["Card", "Card.Root", "Card.Header", "Card.Body", "CardHeader", "CardContent", "CardMedia", "CardActions", "CardFooter"],
     ...["Accordion.Item", "AccordionDetails", "TableContainer", "TableHead", "TableBody", "TableRow", "TableCell"],
   ],
+  "Semantic UI": ["Menu.Item"],
   Tamagui: ["XStack", "YStack"],
 };
 const TEMPLATE_BOXES = {
@@ -10090,6 +10091,7 @@ const rules = [
       const quoted = [];
       let quotedIdx = 0;
       const flowbite = /["']flowbite-react\b/.test(code);
+      const semantic = /["']semantic-ui-react["']/.test(code);
       const action = /\s(?:on[cC]lick|@click|v-on:click|on:click|\(click\))\s*=\s*["'{]\s*(?:\(\w*\)\s*=>\s*)?([\w$.]+)/;
       let buttonActions = null;
       let menus = null;
@@ -10150,6 +10152,7 @@ const rules = [
         }
         // Flowbite React's ListGroupItem is always a button.
         if (flowbite && /^<ListGroupItem\b/.test(tag)) continue;
+        if (!semantic && /^<Menu\.Item\b/.test(tag)) continue;
         // Element Plus gives the items of a horizontal menu focus and keys itself.
         if (/^<(?:ElMenuItem|el-menu-item)\b/.test(tag)) {
           menus ??= [...code.matchAll(/<(?:ElMenu|el-menu)(?=[\s>])[^>]*/g)].reverse();
