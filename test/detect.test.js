@@ -6477,12 +6477,9 @@ test("focus-removed treats focus:ring-0 and focus:shadow-none as removals, not r
 
 test("focus-removed leaves the parts of a chart and of a shadcn component alone", () => {
   const lines = (src, file = "chart.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
-  // Recharts shows the first point's tooltip on keyboard focus
   assert.deepStrictEqual(lines('<div className={cn("flex text-xs [&_.recharts-layer]:outline-none [&_.recharts-surface]:outline-hidden", className)} />\n'), []);
   assert.deepStrictEqual(lines(".recharts-surface:focus,\n.recharts-wrapper .recharts-sector {\n  outline: none;\n}\n", "chart.css"), []);
-  // the link's own classes hold its focus style
   assert.deepStrictEqual(lines('<Content className={cn("w-full **:data-[slot=navigation-menu-link]:focus:ring-0 **:data-[slot=navigation-menu-link]:focus:outline-none", className)} />\n'), []);
-  // a bare element inside, or the element itself, still loses its ring
   assert.deepStrictEqual(lines('<div className="flex [&_input]:outline-none" />\n'), [1]);
   assert.deepStrictEqual(lines('<div className={cn("outline-none [&_.recharts-layer]:outline-none", className)} />\n'), [1]);
   assert.deepStrictEqual(lines(".recharts-surface, .btn {\n  outline: none;\n}\n", "chart.css"), [2]);
@@ -6505,7 +6502,6 @@ test("focus-removed reads data, has and arbitrary Tailwind variants as focus sty
     assert.deepStrictEqual(lines(`<Item className={cn("px-2 outline-hidden", "${name}", className)} />\n`), [], name);
   }
 
-  // the variant only takes the ring away, or has nothing to do with focus
   for(const name of [
     "data-highlighted:outline-none",
     "[&:focus-visible]:outline-none",
@@ -6529,13 +6525,10 @@ test("focus-removed leaves an element that only a script can focus alone", () =>
     ['<h1 ref={title} tabIndex={-1} style={{ outline: "none" }}>Billing</h1>\n', "Billing.tsx"],
     ['<section [attr.tabindex]="-1" class="outline-none"><ng-content /></section>\n', "page.html"],
     ['<div role="dialog" tabindex="-1" class="outline-none" @click.stop><slot /></div>\n', "Dialog.vue"],
-    // Blazor's template: FocusOnNavigate moves focus to the heading
     ["h1:focus {\n  outline: none;\n}\n", "app.css"],
     ["main[tabindex=\"-1\"]:focus { outline: none; }\n", "app.css"],
-    // Bootstrap's own rules
     [".modal { outline: 0; }\n.modal-content { outline: 0; }\n.offcanvas { outline: 0; }\n", "modal.css"],
     [".AlertDialogContent:focus { outline: none; }\n", "dialog.css"],
-    // the popups of Base UI, Radix, Vaul, Headless UI and React Aria, as their docs style them
     ['<Menu.Positioner className="outline-hidden" sideOffset={8}>{popup}</Menu.Positioner>\n', "Menu.tsx"],
     ['<PopoverPrimitive.Popup className={cn("rounded-md border outline-none", className)} />\n', "Popover.tsx"],
     ['<Dialog.Content className="fixed rounded-md bg-white focus:outline-none">{children}</Dialog.Content>\n', "Dialog.tsx"],
@@ -6549,7 +6542,6 @@ test("focus-removed leaves an element that only a script can focus alone", () =>
     assert.deepStrictEqual(lines(src, file), [], src);
   }
 
-  // the Tab key or the arrow keys still reach these
   for(const [src, file] of [
     ['<div tabindex="0" class="outline-none"></div>\n', "Panel.vue"],
     ['<div role="menuitem" tabindex="-1" class="outline-none">Copy</div>\n', "Menu.vue"],
@@ -6590,7 +6582,6 @@ test("focus-removed accepts the ring that a field's wrapper draws", () => {
     assert.deepStrictEqual(lines(src, file), [], src);
   }
 
-  // the wrapper draws nothing on focus, or belongs to another field
   for(const [src, file, line] of [
     ['<label className="border hover:ring-2">\n  <input className="outline-none" />\n</label>\n', "Search.tsx", 2],
     ['<label className="border focus-within:ring-0">\n  <input className="outline-none" />\n</label>\n', "Search.tsx", 2],
@@ -6676,7 +6667,6 @@ test("focus-removed reads the focus styles of styled-components and Emotion temp
     assert.deepStrictEqual(lines(src), [], src);
   }
 
-  // the ring belongs to another component, or the focus style draws nothing
   for(const [src, line] of [
     ["const Input = styled.input`\n  outline: none;\n  &:focus { border-color: blue; }\n`;\nconst Button = styled.button`\n  outline: none;\n`;\n", 6],
     ["const Button = styled.button`\n  &:focus {\n    outline: none;\n  }\n`;\n", 3],
@@ -12909,7 +12899,6 @@ test("focus-removed reads the ring that a separate :focus rule draws", () => {
   assert.deepStrictEqual(lines(".menu-link { outline: none; }\n.menu-link:focus { box-shadow: 0 0 0 2px #2563eb; }\n"), []);
   assert.deepStrictEqual(lines("input, select { outline: 0; }\ninput:focus, select:focus { outline: 2px solid #2563eb; }\n"), []);
   assert.deepStrictEqual(lines("<style>\n.field { outline: none; }\n.field:focus { border-color: #2563eb; }\n</style>\n", "Field.vue"), []);
-  // the focus rule draws nothing, only runs for a mouse click or on paper, or styles another element
   assert.deepStrictEqual(lines(".field { outline: none; }\n.field:focus { z-index: 1; }\n"), [1]);
   assert.deepStrictEqual(lines(".field { outline: none; }\n.field:focus { outline: 0 solid #2563eb; }\n"), [1, 2]);
   assert.deepStrictEqual(lines(".field { outline: none; }\n.field:hover { border-color: #2563eb; }\n"), [1]);
@@ -12933,7 +12922,6 @@ test("focus-removed reads the focus styles of nested rules", () => {
   assert.deepStrictEqual(lines(".btn {\n  &:focus { outline: 0; @include focus-ring($blue); }\n  &:hover { color: #111; }\n}\n"), []);
   assert.deepStrictEqual(lines(".search {\n  &__input { outline: none; }\n  &__input:focus { border-color: $blue; }\n}\n"), []);
   assert.deepStrictEqual(lines("@include b(field) {\n  @include e(inner) {\n    outline: none;\n    padding: 0 #{$gap};\n    &:focus { border-color: $blue; }\n  }\n}\n"), []);
-  // no focus style at all, or one for another element or for paper
   assert.deepStrictEqual(lines(".field {\n  outline: none;\n  &:hover { border-color: #2563eb; }\n}\n"), [2]);
   assert.deepStrictEqual(lines(".field {\n  &:focus { outline: none; }\n}\n"), [2]);
   assert.deepStrictEqual(lines(".field {\n  outline: none;\n  &:hover { outline: 1px solid #2563eb; }\n}\n"), [2]);
@@ -12946,14 +12934,12 @@ test("focus-removed reads the focus styles of nested rules", () => {
 test("focus-removed leaves an outline removed only on hover or press alone", () => {
   const lines = (src, file = "a.css") =>
     scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
-  // normalize.css and Bootstrap 3 ship the first one
   assert.deepStrictEqual(lines("a:active,\na:hover {\n  outline: 0;\n}\n"), []);
   assert.deepStrictEqual(lines(".btn:focus:active { outline: none; }\n"), []);
   assert.deepStrictEqual(lines(".btn {\n  &:hover { color: #111; }\n  &:active { outline: none; }\n}\n", "a.scss"), []);
   assert.deepStrictEqual(lines(".btn:active {\n  @apply outline-none;\n}\n"), []);
   assert.deepStrictEqual(lines('<a className="underline hover:outline-none active:!outline-none" href="/docs">Docs</a>\n', "a.tsx"), []);
   assert.deepStrictEqual(lines('<li class="group-hover/item:outline-none [&:hover]:outline-hidden">One</li>\n', "a.vue"), []);
-  // keyboard focus loses its ring too
   assert.deepStrictEqual(lines("a:hover, a:focus { outline: none; }\n"), [1]);
   assert.deepStrictEqual(lines("a:is(:hover, :focus) { outline: none; }\n"), [1]);
   assert.deepStrictEqual(lines("a:not(:hover) { outline: none; }\n"), [1]);

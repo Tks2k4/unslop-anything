@@ -2566,8 +2566,6 @@ function oncePerBlock(code, indices) {
   return ret;
 }
 
-// Every template literal, ${...} and {...} of a script as it opens and closes, past strings and regexes,
-// as [position, "`" or "${" or "{", whether it opens].
 function* scriptScopes(code) {
   const tokens = /["'`/\\{}$]/g;
   const open = [];
@@ -2605,9 +2603,6 @@ function* scriptScopes(code) {
   }
 }
 
-// The template literals of a script that mention `word`, read as CSS inside a rule for `&`, the element
-// they style. A ${...} reads as a variable, or as nothing where it stands as a statement, and the CSS of
-// a template inside it stays in its place. `scripts` holds the code of each ${...}.
 function cssTemplates(code, word) {
   const sheets = [];
   const frames = [];
@@ -2659,7 +2654,6 @@ function cssTemplates(code, word) {
   return sheets;
 }
 
-// The innermost {...} of a script around each of the ascending `positions`, as { open, close, parent }.
 function enclosingObjects(code, positions) {
   const found = new Map();
   let top = null;
@@ -2684,8 +2678,6 @@ function enclosingObjects(code, positions) {
   return found;
 }
 
-// The declarations a style object makes at its own level, as CSS. A value that is not a plain string
-// or number reads as a variable.
 function objectCss(object) {
   const names = { bg: "background", bgcolor: "background-color", shadow: "box-shadow", ring: "box-shadow" };
   const css = [];
@@ -3057,7 +3049,6 @@ function drawsBorder(css) {
   return false;
 }
 
-// A box-shadow with a color and a size. Zeros on every length, a reset or a transparent color show nothing.
 function drawsShadow(css) {
   for(const m of matches(/(?:(?<![\w-])|(?<=(?<![\w-])-(?:webkit|moz)-))box-shadow\s*:([^;]*)/i, css)) {
     const value = m[1].replace(/!important/i, "").trim();
@@ -11395,8 +11386,6 @@ const rules = [
       const hits = [];
       const calls = tailwindCallScopes(code);
       const callState = { next: 0 };
-      // Whether `around` (the text a removal is judged by) still has a focus style besides every removal token in it.
-      // It does not depend on which string of `around` matched, so it is kept per call and per tag.
       const drawnBy = (around, variant) => around.split(/[\s"'`]+/).some((name) => {
         // The removal token itself, with any variants (`focus:outline-none`,
         // Tailwind v4's `focus-visible:outline-hidden`), must not count as the
@@ -11591,8 +11580,6 @@ const rules = [
         zeroWidth.lastIndex = at;
         return drawsOutline(code.slice(at + 1, end), zeroWidth.test(code));
       };
-      // Headless libraries mark the focused element with an attribute. On an option or a menu item, the
-      // selected or active one is the one the arrow keys are on.
       const highlight = (s) => {
         const subject = /[^\s>+~]*$/.exec(s.trim())[0];
         return /(?<!:not\()\[data-(?:highlighted|focus(?:ed|-visible|-within)?)(?:[~|^$*]?=[^[\]]*)?\]/.exec(subject)?.[0] ??
@@ -11644,7 +11631,6 @@ const rules = [
         if (!segment.test(segments.at(-1))) return segment === wrapperSegment ? [segments.join("-")] : [];
         return [segments.join("-"), segments.slice(0, -1).join("-")].filter(Boolean);
       };
-      // Each element a :focus-visible rule covers, or a :focus rule that draws something, with the conditions it needs.
       const visibleFor = new Map();
       const wrapperFor = new Map();
       const shadowFor = new Map();
@@ -11695,7 +11681,6 @@ const rules = [
         return [...target.matchAll(/[ >]/g)].some((m) => covers(target.slice(0, m.index), rule, wrapperFor)) ||
           stems.some((stem) => covers(stem, rule, wrapperFor));
       };
-      // `input:focus` also styles `input[type=text]` and `.form input`, in the properties the removal leaves alone.
       const reached = (selector, rule) => {
         const subject = /[^\s>+~]*$/.exec(focusTarget(selector))[0];
         const simple = subject.match(/^[\w-]+|[.#][\w-]+|\[[^\]]*\]/g) ?? [];
@@ -11713,7 +11698,6 @@ const rules = [
         const close = closeIndex(text, open, true);
         return close === -1 ? "" : text.slice(open + 1, close - 1);
       };
-      // The value of a focus state (`_focus={{ ... }}`, "&:focus": ring) draws a ring, a border or a background.
       const valueDraws = (value) => {
         const open = value.indexOf("{");
         return open === -1 ? /^(?!true\b|\d)[\w$.[\]()]+$/.test(value.trim()) && !noRing.test(value.trim()) : drawsLook(objectCss(objectAt(value, open)));
@@ -13155,7 +13139,6 @@ const rules = [
       if (focusUtility.test(code) || [...applyDirectives(code, stack)].some((m) => /(?<![\w-])focus(?:-visible|-within)?:/.test(m[0]))) return [];
       // "tab" counts only as its own word, so table and stable stay quiet; camelCase is split below (issue #1029).
       const control = /(?:^|[\s>+~,(])(?:a|button|input|select|textarea|summary)(?![\w-])|\[role\s*=\s*["']?(?:button|link|tab|menuitem)/i;
-      // A rectangle, an octagon and a navy box hold these letters too, and an item "with-link" is no link itself.
       const controlClass = /\.[\w-]*(?<!(?<![a-z])(?:with|has)-)(?:btn|button|(?<!(?<![a-z])b)link|nav(?!ail|al(?![a-z])|y)|menu|(?<![a-z])cta|cta(?![a-z]))/i;
       const tabClass = /\.[\w-]*(?<![a-z])(?:tabs?|tablist|tabbar)(?![a-z])/i;
       const words = (s) => s.replace(/([a-z])([A-Z])/g, "$1-$2").replace(/([A-Z])(?=[A-Z](?!s(?![a-z]))[a-z])/g, "$1-");
@@ -13163,7 +13146,6 @@ const rules = [
         .map((m) => [m[1], m[2].replace(/!important/i, "").replace(/\s+/g, " ").trim()])
         .filter(([name, value]) => !/^outline/.test(name) || !/^(?:none|0(?:px)?)$/.test(value)));
       const plain = (s) => s.trim().replace(/\s+/g, " ");
-      // The control at rest: the same selector without :hover in the same list, in a rule of its own, or in the parent of `&:hover`.
       const changesNothing = (sheet, rules, rule, selector, look) => {
         const parts = new Set(splitCssValue(selector, ",").map(plain));
         const hovered = [...parts].filter((s) => /:hover(?![\w-])/.test(s)).map((s) => s.replace(/:hover(?![\w-])/g, ""));
