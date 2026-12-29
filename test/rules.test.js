@@ -1331,6 +1331,19 @@ test("decorative-numbering flags 01 and 02 labels on feature cards, not real ste
   ]) assert.ok(!flags("decorative-numbering", src, file), src);
 });
 
+test("decorative-numbering leaves a list in a real order alone, such as tracks, days or bookingSteps", () => {
+  const list = (name) => `export const List = () => ${name}.map((item, i) => (\n  <div key={item.id}>\n    <span>{String(i + 1).padStart(2, "0")}</span>\n    <h3>{item.title}</h3>\n  </div>\n));\n`;
+  for(const name of ["album.tracks", "songs", "playlist", "queue", "days", "trip.weeks", "standings", "exercises", "bookingSteps"]) {
+    assert.deepStrictEqual(linesFor("decorative-numbering", list(name), "List.tsx"), [], name);
+  }
+
+  assert.deepStrictEqual(linesFor("decorative-numbering", '<div v-for="(track, i) in album.tracks">\n  <span>{{ String(i + 1).padStart(2, "0") }}</span>\n  <h3>{{ track.title }}</h3>\n</div>\n', "Album.vue"), []);
+
+  for(const name of ["features", "services", "trackers", "holidays"]) {
+    assert.deepStrictEqual(linesFor("decorative-numbering", list(name), "List.tsx"), [3], name);
+  }
+});
+
 test("the copy rules read a form field's helperText, labelText and errorText", () => {
   for (const [rule, src, file] of [
     ["reassurance-note", "InputDecoration(labelText: 'Email', helperText: \"We'll never share your email.\")", "signup_page.dart"],

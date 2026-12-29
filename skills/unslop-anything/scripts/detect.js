@@ -13903,8 +13903,8 @@ const rules = [
           continue;
         }
 
-        const list = found[1] ?? found[2] ?? found[3] ?? found[4];
-        if (SEQUENCE_SIGN.test(list) || /question|round|level|place|position/i.test(list)) {
+        const list = (found[1] ?? found[2] ?? found[3] ?? found[4]).replace(/([a-z])([A-Z])/g, "$1 $2");
+        if (SEQUENCE_SIGN.test(list) || /question|round|level|place|position|\b(?:tracks?|songs?|playlist|queue|days?|weeks?|seasons?|standings|winners|exercises|clauses)\b/i.test(list)) {
           continue;
         }
 
