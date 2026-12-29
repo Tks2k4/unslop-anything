@@ -12756,7 +12756,7 @@ test("icon-tile reads a web tile written with arbitrary Tailwind values", () => 
 });
 
 test("icon-tile reads bg-primary at half opacity and up as the brand color, not a tint", () => {
-  const tile = (cls) => scanSource(`<div className="${cls}"><span>1</span></div>\n`, "Steps.tsx", { kind: "web" }).filter((f) => f.rule === "icon-tile").map((f) => f.line);
+  const tile = (cls) => scanSource(`<div className="${cls}"><Check /></div>\n`, "Steps.tsx", { kind: "web" }).filter((f) => f.rule === "icon-tile").map((f) => f.line);
   assert.deepStrictEqual(tile("flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/90"), []);
   assert.deepStrictEqual(tile("flex size-12 items-center justify-center rounded-lg bg-primary/50"), []);
   assert.deepStrictEqual(tile("flex size-10 items-center justify-center rounded-lg bg-primary/10"), [1]);
@@ -12765,7 +12765,7 @@ test("icon-tile reads bg-primary at half opacity and up as the brand color, not 
 });
 
 test("icon-tile leaves a tinted button with side padding and no fixed width alone", () => {
-  const flags = (classes) => scanSource(`<button className="${classes}">Save</button>\n`, "a.tsx", { kind: "web" }).filter((f) => f.rule === "icon-tile").length;
+  const flags = (classes) => scanSource(`<button className="${classes}"><SaveIcon /></button>\n`, "a.tsx", { kind: "web" }).filter((f) => f.rule === "icon-tile").length;
   const look = "flex items-center justify-center rounded-md bg-primary/10";
   for(const size of ["h-10 px-4", "h-[44px] px-[16px]", "h-10 w-full px-4", "h-9 min-w-24 px-3"]) {
     assert.strictEqual(flags(`${size} ${look}`), 0, size);
@@ -12773,6 +12773,37 @@ test("icon-tile leaves a tinted button with side padding and no fixed width alon
 
   for(const size of ["h-10 w-10", "size-10", "h-10 w-10 px-2", "size-10 px-2", "h-[40px] w-[40px] px-2", "h-10", "h-10 px-0"]) {
     assert.strictEqual(flags(`${size} ${look}`), 1, size);
+  }
+});
+
+test("icon-tile leaves a box that holds initials or a step number alone", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "icon-tile").map((f) => f.line);
+  const look = "flex size-10 items-center justify-center rounded-full bg-indigo-100";
+  for(const [src, file] of [
+    [`<div className="${look}">JD</div>\n`, "Avatar.tsx"],
+    [`<span className="${look}">{initials}</span>\n`, "Avatar.tsx"],
+    [`<div className={cn("${look}", className)}>\n  {user.name.charAt(0).toUpperCase()}\n</div>\n`, "Avatar.tsx"],
+    [`<div className="${look}">\n  <span className="text-sm font-semibold">{index + 1}</span>\n</div>\n`, "Steps.tsx"],
+    [`<li><span class="${look}">2</span> Verify your email</li>\n`, "setup.html"],
+    [`<template>\n  <div class="${look}">{{ step.number }}</div>\n</template>\n`, "Steps.vue"],
+    [`<div class="${look}">{{ $index + 1 }}</div>\n`, "steps.component.html"],
+    [`<div className="${look}">\n  {first[0]}\n  {last[0]}\n</div>\n`, "Avatar.tsx"],
+    [`<div className="${look}">{name.split(" ").map((part) => part[0]).join("")}</div>\n`, "Avatar.tsx"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  for(const [src, file] of [
+    [`<div className="${look}">{feature.icon}</div>\n`, "Features.tsx"],
+    [`<div className="${look}">{children}</div>\n`, "Features.tsx"],
+    [`<div className="${look}"><Bolt /> 1</div>\n`, "Features.tsx"],
+    [`<div className="${look}">🚀</div>\n`, "Features.tsx"],
+    [`<div class="${look}"><span class="material-symbols-outlined">bolt</span></div>\n`, "index.html"],
+    [`<mat-icon class="${look}">bolt</mat-icon>\n`, "features.component.html"],
+    [`<div className="${look}" />\n<p>JD</p>\n`, "Features.tsx"],
+    [`const tile = "${look}";\nexport const Name = () => <b>JD</b>;\n`, "Features.tsx"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [1], src);
   }
 });
 

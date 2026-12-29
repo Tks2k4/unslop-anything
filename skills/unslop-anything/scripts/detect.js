@@ -3419,6 +3419,27 @@ function insideInputHint(tail) {
   });
 }
 
+function holdsInitials(code, index) {
+  const tag = ownerTag(code, index, true);
+  if(!tag || tag.endsWith("/>")) {
+    return false;
+  }
+
+  const from = code.lastIndexOf(tag, index) + tag.length;
+  const inner = code.slice(from, from + 300);
+  const wrapper = /^\s*<(?:span|p|b|strong|Text)\b[^<>{}]*>/.exec(inner)?.[0] ?? "";
+  if(/\bicons?\b|material-symbols/i.test(tag + wrapper)) {
+    return false;
+  }
+
+  const text = /^\s*(?:([\p{L}\p{N}][^<>{}]*)|(?:\{{1,2}((?:[^<>{}]|=>)*)\}{1,2}\s*)+)<\//u.exec(inner.slice(wrapper.length));
+  if(!text) {
+    return false;
+  }
+
+  return Boolean(text[1]) || /(?:^|[\s.$])(?:i|n|id|idx|index|num|number|step|count|rank|order|position|day|letter|initials?)\s*$|\+\s*1\s*$|\[0\]|\.(?:charAt|slice|substring|at)\(0\b|initials\(/i.test(text[2]);
+}
+
 // The [...] and {...} values of example keys, read once per file and merged, so a value spread over
 // lines counts too: @ApiProperty({ example: [\n  { name: "John Doe" },\n] })
 function exampleRanges(code, regexes) {
@@ -9164,7 +9185,7 @@ const rules = [
           if (readCalls.has(call[0])) continue;
           readCalls.add(call[0]);
         }
-        if (isTileClasses(call ? code.slice(call[0], call[1]) : m[0])) hits.push(m.index);
+        if (isTileClasses(call ? code.slice(call[0], call[1]) : m[0]) && !holdsInitials(code, m.index)) hits.push(m.index);
       }
       const tileSheets = [];
       if (stack === "js") {
