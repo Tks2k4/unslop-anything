@@ -125,6 +125,20 @@ test("accent-word flags one colored, italic or highlighted phrase inside a headi
   assert.deepStrictEqual(linesFor("accent-word", '<h4>Ship <span class="text-indigo-600">faster</span></h4>\n', "a.html"), []);
 });
 
+test("accent-word leaves the name of an icon in a ligature font alone", () => {
+  for(const src of [
+    '<h2><i class="material-icons">settings</i> Settings</h2>\n',
+    '<h2><i class="material-icons-outlined text-indigo-600">credit_card</i> Billing</h2>\n',
+    '<h1><span class="material-symbols-outlined text-indigo-600" aria-hidden="true">rocket_launch</span> Releases</h1>\n',
+    '<h3>Rooms <i class="icon f7-icons">house</i></h3>\n',
+  ]) {
+    assert.deepStrictEqual(linesFor("accent-word", src, "settings.html"), [], src);
+  }
+
+  assert.deepStrictEqual(linesFor("accent-word", '<h1><i class="material-icons">bolt</i> Ship <span class="text-indigo-600">faster</span></h1>\n', "a.html"), [1]);
+  assert.deepStrictEqual(linesFor("accent-word", '<h1>Our <i class="material">finest</i> cloth</h1>\n', "a.html"), [1]);
+});
+
 test("accent-word reads MUI's Typography h1 with a colored Box span (issue #1365)", () => {
   const flagged = [
     '<Typography variant="h1">Ship <Box component="span" color="primary.main">faster</Box></Typography>\n',

@@ -12164,7 +12164,7 @@ const rules = [
           const c = Object.assign([inner.slice(t.index, end + 1 + closeMatch.index + closeMatch[0].length), tag, attrs, text], { index: t.index });
           if (!/\p{L}{2}/u.test(text) || text.trim().split(/\s+/).length > 6) continue;
           // A class, not an attribute name such as data-sr-only="false".
-          if (/(?<![\w-])(?:tw-)?(?:bg-clip-text|text-transparent|sr-only|not-italic)(?![\w-])(?!\s*=)/.test(attrs)) continue;
+          if (/(?<![\w-])(?:tw-)?(?:bg-clip-text|text-transparent|sr-only|not-italic|material-(?:icons|symbols)[\w-]*|f7-icons)(?![\w-])(?!\s*=)/.test(attrs)) continue;
           const lower = tag.toLowerCase();
           // The tag's own class attribute in any case (ClAsS=), not data-class= or another name.
           const classes = /(?<![\w-])(?:class|className)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{)/i.exec(attrs);
