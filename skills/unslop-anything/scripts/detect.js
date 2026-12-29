@@ -13482,6 +13482,15 @@ const rules = [
           }
         }
 
+        if(/[-−]\d[\d.,]*\s*%/.test(m[0])) {
+          const tag = m[0][0] === ">" ? elementAt(m.index + 1)?.tag ?? "" : "";
+          const near = code.slice(Math.max(0, m.index - tag.length - 120), end + 120);
+          const before = tag && code.slice(Math.max(0, m.index + 1 - tag.length - 60), m.index + 1 - tag.length);
+          if(/discount|descon|descuent|rabat|remise|sconto|\bpromo|\b(?:sale|off|saves?|savings?|offer)\b/i.test(near) || /(?:annual(?:ly)?|yearly)[^\p{L}]*$/iu.test(before)) {
+            continue;
+          }
+        }
+
         if(/(?<![\d.,])[24568][kK](?!\+)/.test(m[0])) {
           const around = code.slice(Math.max(0, m.index - 200), m.index) + code.slice(end, end + 200);
           const tag = m[0][0] === ">" ? elementAt(m.index + 1)?.tag ?? "" : "";

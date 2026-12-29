@@ -18930,6 +18930,24 @@ test("invented-stat leaves 4K as a picture size alone", () => {
   assert.deepStrictEqual(lines('const stats = [{ value: "4K", label: "Members" }];\n'), [1]);
 });
 
+test("invented-stat leaves a discount alone", () => {
+  const lines = (src, file = "Pricing.tsx") => scanSource(src, file).filter((f) => f.rule === "invented-stat").map((f) => f.line);
+  for(const [src, file] of [
+    ['<span class="discount">-20%</span>\n', "product.html"],
+    ['<span class="badge" aria-label="20% off">-20%</span>\n', "product.html"],
+    ['Yearly <span className="text-green-500">-20%</span>\n'],
+    ['{billing === "annual" && <span className="ml-1">−20%</span>}\n'],
+    ['Badge { Text("Sale") }\nText("-30%")\n', "Product.kt"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  assert.deepStrictEqual(lines("<dt>Bounce rate</dt><dd>-3.2%</dd>\n"), [1]);
+  assert.deepStrictEqual(lines('<Badge>-12%</Badge> vs last month\n'), [1]);
+  assert.deepStrictEqual(lines("<p>Annual churn</p>\n<p>-3%</p>\n"), [2]);
+  assert.deepStrictEqual(lines("<h2>Offers sent</h2>\n<p>98%</p>\n"), [2]);
+});
+
 test("invented-stat skips a select option whose label repeats its value", () => {
   const lines = (src) => scanSource(src, "constants.js").filter((f) => f.rule === "invented-stat").map((f) => f.line);
   const sizes = 'export const COMPANY_SIZE_OPTIONS = [\n  { value: "500+", label: "500+" },\n  { value: "10k+", label: "10k +" },\n  { label: "10k+", value: "10k+" },\n  { "value": "1M+", "label": "1M+" },\n  { value: "50%", meta: {}, label: "50%" },\n];\n';
