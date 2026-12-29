@@ -1072,6 +1072,17 @@ test("hidden-at-rest flags a reveal class that only a script makes visible", () 
   assert.deepStrictEqual(linesFor("hidden-at-rest", ".menu-panel { opacity: 0 }\n.menu-panel.open { opacity: 1 }\n", "a.css"), []);
 });
 
+test("hidden-at-rest leaves a hide under a class that a script puts on the page alone", () => {
+  const check = (scope) => linesFor("hidden-at-rest", `${scope} .reveal { opacity: 0; }\n${scope} .reveal.is-visible { opacity: 1; }\n`, "a.css");
+  for(const scope of ["html.sr", "html.reveal-on", 'html[data-motion="on"]', "body.js-ready", ".js-loaded", ".js-on", ".motion-ready", ".is-hydrated"]) {
+    assert.deepStrictEqual(check(scope), [], scope);
+  }
+
+  for(const scope of ["html", "html.dark", "html.theme-night", 'html[data-theme="dark"]', "body.home", ".js-section", ".already", ".section"]) {
+    assert.deepStrictEqual(check(scope), [1], scope);
+  }
+});
+
 test("hidden-at-rest reads nested rules with their parents", () => {
   const check = (css) => linesFor("hidden-at-rest", css, "a.scss");
   assert.deepStrictEqual(check(".reveal {\n  opacity: 0;\n  &.is-visible { opacity: 1; }\n}\n"), [2]);
