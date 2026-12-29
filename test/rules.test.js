@@ -2418,6 +2418,23 @@ test("token-sprawl stays quiet on a real scale, pills, font files and repeats", 
   assert.deepStrictEqual(linesFor("token-sprawl", '<div className="rounded-[9px] rounded-[10px] rounded-[11px]" />\n', "Card.tsx"), []);
 });
 
+test("token-sprawl leaves the steps of a utility sheet alone, as they are the scale", () => {
+  const steps = [100, 200, 300, 400, 500, 600, 700, 800, 900].map((w, i) => `.fw${i + 1} { font-weight: ${w}; }`).join("\n") + "\n";
+  assert.deepStrictEqual(linesFor("token-sprawl", steps, "site.css"), []);
+  assert.deepStrictEqual(linesFor("token-sprawl", `@media (min-width: 30em) {\n${steps.replaceAll(" {", "-ns {")}}\n`, "site.css"), []);
+  const corners = [2, 3, 4, 6, 8, 10, 12, 14, 16].map((r, i) => `.rounded-top-${i + 1} {\n  border-start-start-radius: ${r}px;\n  border-start-end-radius: ${r}px;\n}`).join("\n") + "\n";
+  assert.deepStrictEqual(linesFor("token-sprawl", corners, "site.css"), []);
+
+  const cards = [100, 200, 300, 400, 500, 600, 700].map((w, i) => `.fw-card-${i} { color: #111; font-weight: ${w}; }`).join("\n") + "\n";
+  assert.deepStrictEqual(linesFor("token-sprawl", cards, "site.css"), [7]);
+  const parts = [100, 200, 300, 400, 500, 600, 700].map((w, i) => `.fw${i + 1} .title { font-weight: ${w}; }`).join("\n") + "\n";
+  assert.deepStrictEqual(linesFor("token-sprawl", parts, "site.css"), [7]);
+  const names = ["brand", "breadcrumb", "broken", "btn-rounded", "fonts", "weighted", "title"].map((name, i) => `.${name} { font-weight: ${i + 1}00; }`).join("\n") + "\n";
+  assert.deepStrictEqual(linesFor("token-sprawl", names, "site.css"), [7]);
+  const weights = [350, 450, 550, 600, 650, 700, 750].map((w, i) => `.panel-${i} { font-weight: ${w}; }`).join("\n") + "\n";
+  assert.deepStrictEqual(linesFor("token-sprawl", steps + weights, "site.css"), [16]);
+});
+
 test("icon-tile reads an arbitrary color wash with the tw- prefix", () => {
   const lines = (src) => scanSource(src, "feature.tsx", { kind: "web" }).filter((f) => f.rule === "icon-tile").map((f) => f.line);
   assert.deepStrictEqual(lines('<div className="tw-flex tw-size-10 tw-items-center tw-justify-center tw-rounded-xl tw-bg-[#6366f1]/10"><Star /></div>\n'), [1]);

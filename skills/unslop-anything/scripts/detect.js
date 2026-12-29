@@ -15065,6 +15065,15 @@ const rules = [
       const radii = new Set();
       const weights = new Set();
       const hits = [];
+      const scaleStep = (text, at) => {
+        const before = text.slice(Math.max(0, at - 200), at);
+        const open = before.lastIndexOf("{");
+        const selector = before.slice(0, Math.max(0, open)).split(/[{};]/).pop();
+        const block = before.slice(open + 1) + text.slice(at, at + 200).split("}", 1)[0];
+
+        return /^\s*\.(?:(?:[a-z]{1,3}|text|border)-)?(?:fw|font|weight|rounded|radius|br)(?:-[\w-]+|\d[\w-]*)\s*$/.test(selector) &&
+          block.split(";").every((part) => /^\s*(?:$|font-weight\s*:|border-(?:[\w-]*-)?radius\s*:)/.test(part));
+      };
       for (const sheet of stylesheets(code, stack)) {
         // A weight in @font-face names the font file's range, not a choice of weight.
         const faces = [...matches(/@font-face\s*\{[^{}]*\}/i, sheet.text)].map((m) => [m.index, m.index + m[0].length]);
@@ -15072,6 +15081,10 @@ const rules = [
         for (const m of matches(/(?<![\w-])(border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius|font-weight|font)\s*:\s*([^;{}]*)/i, sheet.text)) {
           while (face < faces.length && faces[face][1] <= m.index) face++;
           if (face < faces.length && faces[face][0] <= m.index) continue;
+          if(scaleStep(sheet.text, m.index)) {
+            continue;
+          }
+
           if (/^font$/i.test(m[1])) {
             // The font shorthand puts the weight before the size: font: italic 600 14px/1 system-ui
             const short = /^(?:(?:italic|oblique|normal|small-caps)\s+)*(\d{1,4}(?:\.\d+)?|bold)\s+[\d.]/i.exec(m[2].trim());
