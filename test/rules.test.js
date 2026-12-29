@@ -1824,6 +1824,25 @@ test("count-up leaves a number that moves from its last value alone", () => {
   }
 });
 
+test("count-up leaves a Motion tween that drives a progress, a style or the scroll position alone", () => {
+  for(const src of [
+    "animate(0, 1, { duration: 0.6, onUpdate: (t) => setPath(mix(t)) });",
+    "animate(0, -width, { onUpdate: (v) => setOffset(v) });",
+    "animate(0, 100, { onUpdate: (v) => { bar.style.width = `${v}%`; } });",
+    "animate(0, offset, { onUpdate: (v) => window.scrollTo(0, v) });",
+  ]) {
+    assert.ok(!flags("count-up", src, "Stats.tsx"), src);
+  }
+
+  for(const src of [
+    "animate(0, 100, { onUpdate: (v) => setPercent(Math.round(v)) });",
+    "animate(0, 1200, { onUpdate(v) { node.textContent = v.toFixed(0); node.style.opacity = 1; } });",
+    "animate(0, 10, { onUpdate: (v) => setShown(v) });\nbar.style.width = 0;",
+  ]) {
+    assert.ok(flags("count-up", src, "Stats.tsx"), src);
+  }
+});
+
 test("count-up flags a GSAP or anime.js tween of the text up from zero", () => {
   for (const src of [
     'gsap.from(".stat", { textContent: 0, duration: 2, snap: { textContent: 1 }, stagger: 0.2 });',

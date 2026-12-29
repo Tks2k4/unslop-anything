@@ -14715,6 +14715,15 @@ const rules = [
           if (/^useCountUp\b/.test(m[0]) && (/\bpreserveValue\s*:\s*true\b/.test(args) || /\bstart\s*:\s*(?!\s*0(?:\.0+)?(?:\s*(?:[,}\n]|$)|(?=\s*\/[/*])))/.test(args))) continue;
           if (/^new\s+CountUp\b/.test(m[0]) && /\bstartVal\s*:\s*(?!\s*0(?:\.0+)?(?:\s*(?:[,}\n]|$)|(?=\s*\/[/*])))/.test(args)) continue;
         }
+        if(/^animate/.test(m[0])) {
+          const call = code.slice(m.index + 7, m.index + 1007);
+          const update = call.slice(m[0].length - 7, closeOf(call, 0));
+          const setsText = /\b(?:textContent|innerText|innerHTML)\b/.test(update);
+          if(/^animate\(\s*0\s*,\s*(?:1\s*,|-)/.test(m[0]) || (!setsText && /\.style\b|\.setProperty\b|\bscroll(?:To|By|Top|Left)\b/.test(update))) {
+            continue;
+          }
+        }
+
         if(startsAtTarget(/^useTransform\(\s*([\w$]+)/.exec(m[0])?.[1])) {
           continue;
         }
