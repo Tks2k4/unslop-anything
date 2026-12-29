@@ -2141,6 +2141,20 @@ test("vague-button flags repeated native labels in SwiftUI and Compose (issue #9
   assert.deepStrictEqual(rulesFor('Button("Learn more") { open(1) }.accessibilityLabel("About sync")\nButton("Learn more") { open(2) }.accessibilityLabel("About logs")\n', "Row.swift"), []);
 });
 
+test("vague-button leaves a native heading named Details or More alone", () => {
+  const lines = (src, file) => scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "vague-button").map((f) => f.line);
+  assert.deepStrictEqual(lines('Section(header: Text("Details")) { Rows() }\nSection(header: Text("More")) { Links() }\n', "Order.swift"), []);
+  assert.deepStrictEqual(lines('Section { Rows() } header: { Text("Details") }\nButton("Details") { open() }\n', "Order.swift"), []);
+  assert.deepStrictEqual(lines('TopAppBar(title = { Text("Details") })\nCard { Text("Details") }\n', "Order.kt"), []);
+  assert.deepStrictEqual(lines('NavigationLink { Text("Details") } label: { Text("Order 12") }\nNavigationLink { Text("Details") } label: { Text("Order 13") }\n', "Orders.swift"), []);
+
+  assert.deepStrictEqual(lines('Button { a() } label: { Text("Details") }\nButton(role: .cancel) { b() } label: { Text("Details") }\n', "Orders.swift"), [1, 2]);
+  assert.deepStrictEqual(lines('NavigationLink(destination: A()) { Text("Details") }\nLink(destination: url) { Text("More") }\n', "Orders.swift"), [1, 2]);
+  assert.deepStrictEqual(lines('TextButton(onClick = a) { Text("Details") }\nOutlinedButton(onClick = b) { Row { Icon(x); Text("Details") } }\n', "Orders.kt"), [1, 2]);
+  assert.deepStrictEqual(lines('TextButton(onPressed: a, child: Text("Details")),\nInkWell(onTap: b, child: Text("Details")),\n', "orders.dart"), [1, 2]);
+  assert.deepStrictEqual(lines('Text("Learn more").onTapGesture { a() }\nText("Learn more").onTapGesture { b() }\n', "Plans.swift"), [1, 2]);
+});
+
 test("vague-button leaves Submit in headings and plain text alone (issue #501)", () => {
   const rulesFor = (src, kind = "web") => scanSource(src, "a.tsx", { kind }).map((f) => f.rule);
   // The issue's repro: not a button or link, so quiet.

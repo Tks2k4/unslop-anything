@@ -3587,6 +3587,41 @@ function exampleKeyInCode(code, key) {
   return /(?:[{,(]|\b(?:const|let|var))\s*$/.test(code.slice(Math.max(0, key - 200), key));
 }
 
+function pressedRanges(code, budget) {
+  const ranges = [];
+  const block = /\s*\{/y;
+  const label = /\s*label\s*:\s*\{/y;
+  for(const m of matches(/\b(?:\w*(?:Button|Link)(?:\.\w+)?|InkWell|GestureDetector)\s*[({]/, code)) {
+    if(budget.spent > SCAN_BUDGET) {
+      break;
+    }
+
+    const from = m.index + m[0].length - 1;
+    let end = closeOf(code, from);
+    block.lastIndex = end;
+    if(code[from] === "(" && block.test(code)) {
+      end = closeOf(code, block.lastIndex - 1);
+    }
+
+    label.lastIndex = end;
+    const labelled = label.test(code);
+    ranges.push(labelled ? [label.lastIndex - 1, closeOf(code, label.lastIndex - 1)] : [from, end]);
+    budget.spent += ranges[ranges.length - 1][1] - from;
+  }
+
+  const ret = [];
+  for(const range of ranges.sort((a, b) => a[0] - b[0])) {
+    const last = ret[ret.length - 1];
+    if(last && range[0] < last[1]) {
+      last[1] = Math.max(last[1], range[1]);
+    } else {
+      ret.push(range);
+    }
+  }
+
+  return ret;
+}
+
 // Whether `index` sits strictly inside one of the sorted, non-nested ranges
 function insideRanges(ranges, index) {
   let lo = 0;
@@ -12524,11 +12559,16 @@ const rules = [
         }
         vagueLabels.push(m.index);
       }
+      let pressed = null;
       // The same row on native screens: SwiftUI's Button("Learn more") and Compose's
       // Text("Learn more"), where the label is a string argument rather than node text
       // (#985, #986). The family is counted per file like the web labels.
       for (const m of matches(/\bButton\s*\(\s*"(Learn more|Read more|See more|Details|More)"|\bText\s*\(\s*"(Learn more|Read more|See more|Details|More)"\s*\)|\blink_to\s*(?:\(\s*)?["'](Learn more|Read more|See more|Details|More)["']/gi, code)) {
         const label = m[1] ?? m[2] ?? (erb ? m[3] : null);
+        if(/^(?:details|more)$/i.test(m[2]) && !insideRanges(pressed ??= pressedRanges(code, linkBudget), m.index)) {
+          continue;
+        }
+
         // An aria-label or a trailing sr-only text next to the call still gives the purpose.
         const around = code.slice(Math.max(0, m.index - 200), m.index + m[0].length + 200);
         if (/aria-label|accessibilityLabel|contentDescription|sr-only|visually-hidden/.test(around)) continue;
