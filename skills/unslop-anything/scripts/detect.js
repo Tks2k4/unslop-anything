@@ -2429,6 +2429,84 @@ function oncePerBlock(code, indices) {
   return ret;
 }
 
+// The template literals of a script that mention `word`, read as CSS inside a rule for `&`, the element
+// they style. A ${...} reads as a variable, or as nothing where it stands as a statement, and the CSS of
+// a template inside it stays in its place. `scripts` holds the code of each ${...}.
+function cssTemplates(code, word) {
+  const sheets = [];
+  const frames = [];
+  const tokens = /["'`/\\{}$]/g;
+  let text = [];
+  let scripts = [];
+  let from = 0;
+  let newline = -1;
+  let m;
+  while((m = tokens.exec(code))) {
+    const at = m.index;
+    const frame = frames.at(-1);
+    if(frame?.css) {
+      if(m[0] === "\\") {
+        tokens.lastIndex = at + 2;
+      } else if(m[0] === "`" || (m[0] === "$" && code[at + 1] === "{")) {
+        const piece = code.slice(from, at);
+        text.push(piece);
+        frame.statement = piece.trim() ? /[;{}]/.test(piece.trimEnd().at(-1)) : frame.statement;
+        from = at;
+        if(m[0] === "$") {
+          frames.push({ depth: 0 });
+          tokens.lastIndex = at + 2;
+          continue;
+        }
+
+        frames.pop();
+        const css = frames.length ? "" : text.join("");
+        if(word.test(css)) {
+          sheets.push({ text: `&{${blankComments(css, "css")}}`, offset: frame.at - 2, scripts });
+        }
+      }
+
+      continue;
+    }
+
+    if(m[0] === "`") {
+      if(frame) {
+        scripts.push(code.slice(from, at));
+        text.push(code[from] === "`" ? ";" : " ", " ".repeat(at - from));
+        frame.nested = true;
+      } else {
+        text = [];
+        scripts = [];
+      }
+
+      from = at + 1;
+      frames.push({ css: true, at: from, statement: true });
+    } else if(m[0] === "/") {
+      tokens.lastIndex = regexInExpression(code, at) ? skipRegex(code, at) : at + 1;
+    } else if((m[0] === '"' || m[0] === "'") && !proseApostrophe(code, at)) {
+      if(newline < at) {
+        newline = code.indexOf("\n", at);
+        newline = newline < 0 ? code.length : newline;
+      }
+
+      tokens.lastIndex = Math.max(at + 1, skipExpressionLiteral(code, at, newline));
+    } else if(m[0] === "{" && frame) {
+      frame.depth++;
+    } else if(m[0] === "}" && frame && --frame.depth < 0) {
+      frames.pop();
+      const outer = frames.at(-1);
+      const ends = /[^\S\n]*(?:[;\n`}]|\/[*/])/y;
+      ends.lastIndex = at + 1;
+      outer.statement &&= frame.nested || ends.test(code);
+      const source = code.slice(from, at + 1);
+      scripts.push(source);
+      text.push(frame.nested || outer.statement ? `;${" ".repeat(source.length - 1)}` : `$${source.slice(1).replace(/\W/g, "_")}`);
+      from = at + 1;
+    }
+  }
+
+  return sheets;
+}
+
 // Preserve offsets while making interpolated CSS values fail static value checks.
 function readCssTemplate(code, from, to) {
   const parts = [];
@@ -2619,7 +2697,13 @@ function nestsRules(css) {
 }
 
 function maskNesting(css) {
-  return css.replace(/[#@]\{[^{}]*\}|@include(?=\s[^;{}]{0,200}\{)/g, (s) => (s === "@include" ? "& _inc_ " : "_".repeat(s.length)));
+  return css.replace(/"[^"\n]*"|'[^'\n]*'|[#@]\{[^{}]*\}|@include(?=\s[^;{}]{0,200}\{)/g, (s) => {
+    if(s === "@include") {
+      return "& _inc_ ";
+    }
+
+    return /["']/.test(s[0]) ? s.replace(/[{};]/g, "_") : "_".repeat(s.length);
+  });
 }
 
 // The innermost rules of a stylesheet, each with the @media and @container
@@ -10685,20 +10769,27 @@ const rules = [
       // A removal in a stylesheet rule is judged by that rule, not by the
       // file (#496): a focus rule may draw its own ring, and a :focus-visible
       // rule only covers the element it styles. A removal anywhere else
-      // (a JS style object, a styled template) keeps the file-wide check.
-      // A file that nests rules (SCSS, Less, CSS nesting) keeps it as well.
-      const sheets = removals.length ? stylesheets(code, stack) : [];
-      const nested = sheets.some((sheet) => nestsRules(sheet.text) || /[;{}]\s*&/.test(sheet.text));
+      // (a JS style object) keeps the file-wide check. A file that nests
+      // rules (SCSS, Less, CSS nesting, a styled template) keeps it as well.
+      const templates = stack === "js";
+      const sheets = !removals.length ? [] : templates ? cssTemplates(code, /outline/i) : stylesheets(code, stack);
+      const nested = templates || sheets.some((sheet) => nestsRules(sheet.text) || /[;{}]\s*&/.test(sheet.text));
       const cssRules = [];
       const blocks = [];
-      for (const sheet of sheets) {
+      for (const [n, sheet] of sheets.entries()) {
         const text = nested ? maskNesting(sheet.text) : sheet.text;
+        const component = templates && (/^&\{(?:[^{}]*;)?\s*[\w-]+\s*:[^{};]*[;}]/.test(text) || text.includes("&", 1)) ? `.css-${n}` : "";
+        const ownElement = (selector) => selector.replace(/(^|,)\s*(?=:)/g, "$1&");
+        const focusScript = templates && sheet.scripts.some((script) => /focus/i.test(script) && !/none|reset|remove|(?<![a-z])no(?![a-z])/i.test(script));
         for (const r of styleRules(text, nested)) {
           const atRule = nested && r.prelude.startsWith("@");
           const ranges = r.ranges ?? [[r.start, r.end]];
+          const nesting = templates ? { ...r, prelude: ownElement(r.prelude), parents: r.parents.map(ownElement) } : r;
+          const selector = nested ? nestedSelector(atRule ? { ...nesting, prelude: "&" } : nesting) : r.prelude;
           const rule = {
             ...r,
-            parts: splitCssValue(nested ? nestedSelector(atRule ? { ...r, prelude: "&" } : r) : r.prelude, ","),
+            parts: splitCssValue(templates ? selector.replaceAll("&", component) : selector, ","),
+            focusScript,
             conditions: atRule && /^@(?:media|container)\b/i.test(r.prelude) ? [...r.conditions, r.prelude] : r.conditions,
             body: ranges.map(([from, to]) => sheet.text.slice(from, to)).join(" "),
           };
@@ -10811,7 +10902,7 @@ const rules = [
       for (const at of removals) {
         const block = blockAt(at);
         const rule = block?.rule;
-        if(rule?.parts.every((s) => unfocusable(s) || scriptFocused(s) || pointerState(s) || s.includes(".recharts-")) || (rule && nested && fileHasFocusVisible)) {
+        if(rule?.parts.every((s) => unfocusable(s) || scriptFocused(s) || pointerState(s) || s.includes(".recharts-")) || (rule && nested && fileHasFocusVisible) || rule?.focusScript) {
           continue;
         }
 

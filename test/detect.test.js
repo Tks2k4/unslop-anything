@@ -6358,6 +6358,34 @@ test("focus-removed flags outline: none and outline: 0 in JS/TS files (issue #22
   assert.deepStrictEqual(lines('<input style={{ outline: "2px solid #2563eb" }} />\n'), []);
 });
 
+test("focus-removed reads the focus styles of styled-components and Emotion templates", () => {
+  const lines = (src, file = "Field.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  for(const src of [
+    "const Input = styled.input`\n  outline: none;\n  border: 1px solid ${({ theme }) => theme.line};\n\n  &:focus {\n    border-color: ${({ theme }) => theme.accent};\n  }\n`;\n",
+    "const Input = styled(Field)<{ $wide: boolean }>`\n  :focus {\n    outline: 0;\n    box-shadow: 0 0 0 3px ${ring};\n  }\n`;\n",
+    "const Input = styled.input.withConfig({ displayName: 'Input' })`\n  outline: none;\n  ${({ $error }) => $error && css`\n    border-color: red;\n  `}\n  &:focus { border: 2px solid blue; }\n`;\n",
+    "const Input = styled.input`\n  border: 1px solid;\n  ${({ $error }) => $error && `\n    border-color: red;\n    outline: none;\n    &:focus { box-shadow: 0 0 0 2px red; }\n  `}\n`;\n",
+    "export const Search = () => (\n  <input css={css`\n    outline: 0;\n    &:hover, &:focus { border-color: ${color}; }\n  `} />\n);\n",
+    "export const Page = createGlobalStyle`\n  button { outline: none; }\n  button:focus { box-shadow: 0 0 0 2px ${(p) => p.theme.ring}; }\n`;\n",
+    "const Search = styled.label`\n  &:focus-within { border-color: blue; }\n  input { outline: none; }\n`;\n",
+    "const Button = styled.button`\n  outline: none;\n  ${({ theme }) => theme.focusRing};\n`;\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+
+  // the ring belongs to another component, or the focus style draws nothing
+  for(const [src, line] of [
+    ["const Input = styled.input`\n  outline: none;\n  &:focus { border-color: blue; }\n`;\nconst Button = styled.button`\n  outline: none;\n`;\n", 6],
+    ["const Button = styled.button`\n  &:focus {\n    outline: none;\n  }\n`;\n", 3],
+    ["const Button = styled.button`\n  outline: none;\n  &:hover { border-color: ${color}; }\n`;\n", 2],
+    ["const Input = styled.input`\n  outline: none;\n  &:focus { box-shadow: none; }\n`;\n", 2],
+    ["const Card = styled.div`\n  button { outline: none; }\n  a:focus { border-color: blue; }\n`;\n", 2],
+    ["// don't\nconst Button = styled.button`\n  outline: none;\n  transition: ${transition};\n`;\n", 3],
+  ]) {
+    assert.deepStrictEqual(lines(src), [line], src);
+  }
+});
+
 test("focus-removed flags outline-style: none and outlineStyle: \"none\" (issue #250)", () => {
   const lines = (src, file = "Field.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
   // Issue #250 repro:
