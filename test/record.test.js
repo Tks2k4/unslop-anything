@@ -223,6 +223,39 @@ test("record reads the field a Flutter text field fills", () => {
 ])`, "form.dart"), ["field _email", "field street", "field widget.password", "field zip"]);
 });
 
+test("record reads the fields of Compose text states, Flutter form builders and an app's own components", () => {
+  assert.deepStrictEqual(values(`OutlinedTextField(state = viewModel.email, label = { Text("Email") })
+SecureTextField(
+    modifier = Modifier.fillMaxWidth(),
+    state = passwordState,
+)
+BasicTextField(query, lineLimits = TextFieldLineLimits.SingleLine)
+SearchBarDefaults.InputField(textFieldState = searchState, searchBarState = bar, onSearch = { find() })
+DatePicker(state = birthday)
+TextField(state = rememberTextFieldState())
+TextField(value = name, onValueChange = { name = it })
+SwitchRow(state = row)
+DatePicker(context)
+@Composable
+fun EmailTextField(state: TextFieldState) {}`, "SignUp.kt"), [
+    "field birthday", "field passwordState", "field query", "field searchState", "field viewModel.email",
+    "handler onSearch find", "handler onValueChange name",
+  ]);
+  assert.deepStrictEqual(values(`Column(children: [
+  FormBuilderTextField(name: 'email', decoration: InputDecoration(labelText: 'Email')),
+  FormBuilderDropdown<String>(name: 'size', items: [for (final s in sizes) DropdownMenuItem(value: s, child: Text(s))]),
+  EmailField(controller: _email),
+  PageView(controller: pages),
+  Tag(name: 'new'),
+])`, "form.dart"), ["field _email", "field email", "field size"]);
+  assert.deepStrictEqual(values(`PhotosPicker(selection: $photo, matching: .images) { Text("Photo") }
+MultiDatePicker("Dates", selection: $dates)
+SettingsRow(title: "Alerts", detail: Text("Daily"), isOn: $settings.alerts)
+LabeledField(label: words.note, text: $draft.note)
+TabView(selection: $tab) { Home() }
+items.map { Item(text: $0.text) }`, "SignUp.swift"), ["field dates", "field draft.note", "field photo", "field settings.alerts"]);
+});
+
 test("record keeps JSX links yielded from generators", () => {
   const source = `function* links() {
     yield '<a href="/fake">Example</a>';
@@ -2165,7 +2198,7 @@ test("record reads native handlers, test tags and routes", () => {
   // GetX's route list: GetPage's own name: string, before or after page:, not constants, interpolation or other name: args (issue #1796)
   assert.deepStrictEqual(
     values("class AppPages {\n  static final routes = [\n    GetPage(name: '/home', page: () => const HomePage()),\n    GetPage(name: '/settings', page: () => const SettingsPage()),\n    GetPage(page: () => const LoginPage(), name: '/login'),\n    GetPage(name: Routes.cart, page: () => Cart()),\n    GetPage(name: '/user/$id', page: () => User()),\n    GetPage<Home>(name: \"/typed\", page: () => Home(items: [FormBuilderTextField(name: 'inner')])),\n  ];\n}\nFormBuilderTextField(name: 'email')\n", "app_pages.dart"),
-    ["route /home", "route /login", "route /settings", "route /typed"],
+    ["field email", "field inner", "route /home", "route /login", "route /settings", "route /typed"],
   );
   // Flutter's named route table: the map's own string keys, not strings inside a builder (issue #1634)
   assert.deepStrictEqual(

@@ -1313,9 +1313,12 @@ function extract(text, file) {
     each(/(?<![\w:.-])(?:wire:model|x-model)(?:\.[\w-]+)*\s*=\s*(?:(["'])\s*([A-Za-z_$](?:[\w$.[\]]|\['[^'"\s]*'\])*)\s*\1|([A-Za-z_$][\w$.[\]]*)(?=[\s>/]))/, (m) => add("field", m[2] ?? m[3], m.index));
   }
   // TextField(controller: _email) keeps its text there; ReactiveTextField(formControlName: 'email') names the field
-  if(stack === "dart") {
+  if(stack === "dart" || stack === "kotlin") {
     let skipUntil = 0;
-    each(/\b(?:(Reactive(?!Form\b|FormBuilder|FormArray)[A-Z]\w*)|(?:_?[A-Z]\w*)?Text(?:Form)?Field|SearchBar)\s*(?:<\w+\??>\s*)?\(/, (m) => {
+    const fields = stack === "dart"
+      ? /\b(?:((?:Reactive(?!Form\b|FormBuilder|FormArray)|FormBuilder)[A-Z]\w*)|(?:_?[A-Z]\w*)?(?:Field|Input|SearchBar))\s*(?:<\w+\??>\s*)?\(/
+      : /\b(?:(?:Date|DateRange|Time)Picker|TimeInput|(?:[A-Z]\w*)?(?:Field|Input))\s*\(/;
+    each(fields, (m) => {
       const at = m.index + m[0].length - 1;
       if(at < skipUntil) {
         return;
@@ -1333,9 +1336,12 @@ function extract(text, file) {
         depth += part === "(" ? 1 : 0;
       }
 
-      const field = m[1]
-        ? /[(,]\s*formControlName\s*:\s*(["'])([^"'$\n]+)\1\s*[,)]/.exec(args)
-        : /[(,]\s*(controller)\s*:\s*([A-Za-z_][\w.]*)!?\s*[,)]/.exec(args);
+      const field = stack === "kotlin"
+        ? /[(,]\s*(state|textFieldState)\s*=\s*([A-Za-z_][\w.]*)\s*[,)]/.exec(args)
+          ?? (/TextField\s*\($/.test(m[0]) && !args.includes("onValueChange") && /^(\()\s*([a-z_][\w.]*)\s*(?:\)|,\s*\w+\s*=(?!=))/.exec(args))
+        : m[1]
+          ? /[(,]\s*(?:formControlName|name)\s*:\s*(["'])([^"'$\n]+)\1\s*[,)]/.exec(args)
+          : /[(,]\s*(controller)\s*:\s*([A-Za-z_][\w.]*)!?\s*[,)]/.exec(args);
       if(field) {
         add("field", field[2], m.index);
       }
@@ -1614,7 +1620,11 @@ function extract(text, file) {
         const binding = new RegExp(String.raw`\b(?:text|value|isOn|selection)\s*:\s*\$(${name}(?:[ \t]*\.(?!\s*animation\s*\()[ \t]*${name})*)`, "gu");
         let skipUntil = 0;
         // Toggle(isOn: $on), Picker(selection: $size) and Slider(value: $volume) bind one too
-        each(/(?:\b(?:TextField|SecureField|TextEditor|Toggle|(?:Date|Color)?Picker|Slider|Stepper)|\.\s*searchable)\s*\(/, (m) => {
+        const controls = String.raw`(?:TextField|SecureField|TextEditor|Toggle|(?:Date|MultiDate|Color|Photos)?Picker|Slider|Stepper)`;
+        each(new RegExp(String.raw`\b(?!${controls}\b)[A-Z]\w*\s*\((?:[^(){}"$]|"(?:[^"\\\n]|\\.)*"|\((?:[^()"]|"[^"\n]*"){0,200}\)){0,300}?\b(?:text|isOn)\s*:\s*\$(${name}(?:\.${name})*)`, "u"), (m) => {
+          if (!inString[m.index]) add("field", m[1], m.index);
+        });
+        each(new RegExp(String.raw`(?:\b${controls}|\.\s*searchable)\s*\(`), (m) => {
           const at = m.index + m[0].length - 1;
           if (inString[m.index] || at < skipUntil) return;
           // an unclosed call skips the window closeParen already scanned, so repeats stay linear
