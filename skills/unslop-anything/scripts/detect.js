@@ -13085,6 +13085,7 @@ const rules = [
       // Dutch, Polish, Turkish and Russian too; \b does not know Cyrillic, so that one uses lookarounds (#1437).
       // JSX and HTML text often spells the apostrophe as an entity: Something&apos;s gone wrong
       const apostrophe = String.raw`(?:['\u2019]|&(?:apos|rsquo|#0{0,3}39|#0{0,3}8217|#[xX]0{0,3}27|#[xX]0{0,3}2019);)`;
+      const inlineTag = /<(\/?)(?:(a|Link|NuxtLink|RouterLink|router-link)|(strong|b|em|i)|(span|code)|br)(?=[\s\/>])(?:[^<>]|=>){0,500}>|\{\s*(["'])\s*\5\s*\}/y;
       const nextStep = new RegExp([
         String.raw`(?<!\b(?:to|while|when)\s)\b(?:make\s+sure|report(?:ing)?\s+(?:this|it|the|to)|(?:head|return)\s+(?:back\s+)?(?:home|to)|(?:e-?mail|call|tell)\s+us|let\s+us\s+know|get\s+in\s+touch)\b`,
         String.raw`(?<!\b(?:to|not|cannot|t)\s)\b(?:try|use|choose|select|pick|create|start|enter|upload|request)\s+(?:another|an?\s+(?:new|different|smaller|shorter|valid))\b`,
@@ -13122,8 +13123,33 @@ const rules = [
         while (start > 0 && m.index - start < 300 && !edge(start - 1)) start--;
         let end = m.index + m[0].length;
         while (end < code.length && end - m.index < 300 && !edge(end)) end++;
-        const around = `${code.slice(start, m.index)} ${code.slice(m.index + m[0].length, end)}`;
-        if (answered.test(around) || nextStep.test(around) || answeredOther.test(around)) continue;
+        let around = `${code.slice(start, m.index)} ${code.slice(m.index + m[0].length, end)}`;
+        let link = false;
+        if(stack === "js" || stack === "web") {
+          let open = 0;
+          for(let i = 0; i < 8 && !link; i++) {
+            inlineTag.lastIndex = end;
+            const tag = inlineTag.exec(code);
+            if(!tag || (tag[1] && open === 0 && !tag[3])) {
+              break;
+            }
+
+            if(tag[2] || tag[3] || tag[4]) {
+              open = Math.max(open + (tag[1] ? -1 : 1), 0);
+            }
+
+            link = !tag[1] && tag[2] !== undefined && /\s:?(?:href|to)\s*=\s*\\?["'{]\s*["'`]?(?!#|javascript:void|["'`}\\])\S/.test(tag[0]);
+            const from = inlineTag.lastIndex;
+            end = from;
+            while(end < code.length && end - from < 300 && !edge(end)) {
+              end++;
+            }
+
+            around += code.slice(from, end);
+          }
+        }
+
+        if (link || answered.test(around) || nextStep.test(around) || answeredOther.test(around)) continue;
         hits.push(m.index);
       }
       return hits;

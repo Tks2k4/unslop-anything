@@ -1096,6 +1096,25 @@ test("oops-error takes any next step the user can act on as an answer", () => {
   assert.deepStrictEqual(oops('toast("An error occurred, we could not create a new project.");\n', "a.ts"), [1]);
 });
 
+test("oops-error reads on through a link or bold words in the same sentence", () => {
+  const oops = (src, file = "ErrorState.tsx") => scanSource(src, file).filter((f) => f.rule === "oops-error").map((f) => f.line);
+  for(const [src, file] of [
+    ['<p>Something went wrong. Please <a href="/support">write to us</a>.</p>\n', "page.html"],
+    ['<p>\n  Something went wrong.{" "}\n  <Link href="/" className="underline">Back to the start</Link>\n</p>\n'],
+    ['<p>Something went wrong. <NuxtLink :to="{ name: \'status\' }">See the status page</NuxtLink></p>\n', "Error.vue"],
+    ["<p>Something went wrong. <strong>Reload</strong> the page.</p>\n"],
+    ["<p><strong>Oops!</strong> Check your connection.</p>\n"],
+    ["box.innerHTML = '<p>Something went wrong. Please <a href=\"mailto:help@example.com\">write to us</a>.</p>';\n", "a.js"],
+  ]) {
+    assert.deepStrictEqual(oops(src, file), [], src);
+  }
+
+  assert.deepStrictEqual(oops('<p>Something went wrong. Please <a href="#">try again</a>.</p>\n', "page.html"), [1]);
+  assert.deepStrictEqual(oops('<p>Something went wrong.</p>\n<a href="/pricing">See our plans</a>\n', "page.html"), [1]);
+  assert.deepStrictEqual(oops("<p><strong>Oops!</strong> Something went wrong.</p>\n"), [1]);
+  assert.deepStrictEqual(oops("<p>Oops! <em>Something went wrong.</em> Please try again.</p>\n"), [1]);
+});
+
 test("oops-error reads a dead end that wraps onto the next line", () => {
   const oops = (src, file = "ErrorState.tsx") => scanSource(src, file).filter((f) => f.rule === "oops-error").map((f) => f.line);
   // Prettier breaks long JSX text at any space
