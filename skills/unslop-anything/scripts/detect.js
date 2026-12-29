@@ -11211,6 +11211,8 @@ const rules = [
       // Each element a :focus-visible rule covers, or a :focus rule that draws something, with the conditions it needs.
       const visibleFor = new Map();
       const wrapperFor = new Map();
+      const shadowFor = new Map();
+      const borderFor = new Map();
       const cover = (map, key, r) => {
         if (!map.has(key)) map.set(key, new Map());
         map.get(key).set(r.conditions.join("\n"), r.conditions);
@@ -11241,6 +11243,8 @@ const rules = [
           const target = focusTarget(s, true);
           const key = /^(?:(?:html|body|\*:root) )?\*$/.test(target) ? "*" : target;
           cover(visibleFor, key, r);
+          if (draws && drawsBorder(r.body)) cover(borderFor, key, r);
+          if (draws && drawsShadow(r.body)) cover(shadowFor, key, r);
         }
       }
       // A rule inside `@media print` does not cover a removal on screen.
@@ -11254,6 +11258,14 @@ const rules = [
 
         return [...target.matchAll(/[ >]/g)].some((m) => covers(target.slice(0, m.index), rule, wrapperFor)) ||
           stems.some((stem) => covers(stem, rule, wrapperFor));
+      };
+      // `input:focus` also styles `input[type=text]` and `.form input`, in the properties the removal leaves alone.
+      const reached = (selector, rule) => {
+        const subject = /[^\s>+~]*$/.exec(focusTarget(selector))[0];
+        const simple = subject.match(/^[\w-]+|[.#][\w-]+|\[[^\]]*\]/g) ?? [];
+        return [subject, ...simple, ...simple.slice(1).map((part) => simple[0] + part)].some((key) =>
+          (covers(key, rule, shadowFor) && !/box-shadow\s*:\s*(?:none|unset|initial)/i.test(rule.body)) ||
+          (covers(key, rule, borderFor) && !/(?<![\w-])border\s*:\s*(?:none|0)/i.test(rule.body)));
       };
       const fileHasFocusVisible = /focus-visible/.test(code);
       // An image takes no focus, and ::-moz-focus-inner is Firefox's old inner border, not the outline.
@@ -11358,7 +11370,7 @@ const rules = [
         const polyfilled = (s) =>
           /(?:\.js-focus-visible|\[data-js-focus-visible\])(?![\w-])/.test(s) &&
           /:not\((?:[^)]*,)?\s*(?:\.focus-visible(?![\w-])|\[data-focus-visible-added\])\s*(?:,[^)]*)?\)/.test(s);
-        if (covers("*", rule) || rule.parts.every((s) => /:not\((?:[^)]*,)?\s*:focus-visible\s*(?:,[^)]*)?\)/.test(s) || polyfilled(s) || covers(focusTarget(s), rule) || wrapped(s, rule))) continue;
+        if (covers("*", rule) || rule.parts.every((s) => /:not\((?:[^)]*,)?\s*:focus-visible\s*(?:,[^)]*)?\)/.test(s) || polyfilled(s) || covers(focusTarget(s), rule) || reached(s, rule) || wrapped(s, rule))) continue;
         hits.push(at);
       }
       // A Tailwind v3 project keeps component classes in `@apply`, and the

@@ -12776,6 +12776,28 @@ test("focus-removed accepts a focus style drawn on the box, track or bar next to
   }
 });
 
+test("focus-removed lets a focus rule for every input cover the narrower selectors", () => {
+  const lines = (src) => scanSource(src, "form.css", { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  for(const src of [
+    "input[type=text], input[type=password], select { outline: none; }\ninput:focus, select:focus { border-color: #2563eb; }\n",
+    ".signup input:focus { outline: none; }\ninput:focus { box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.3); }\n",
+    ".signup .row input.wide[type=email] { outline: 0; }\ninput[type=email]:focus { border-color: #2563eb; }\n",
+    ".search input { border: 0; outline: none; }\ninput:focus { box-shadow: 0 0 0 2px #2563eb; }\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [], src);
+  }
+
+  for(const src of [
+    ".title-bar button:focus { outline: none; }\nbutton:focus { outline: 1px dotted #000; }\n",
+    ".search input { border: 0; outline: none; }\ninput:focus { border-color: #2563eb; }\n",
+    ".search input:focus { box-shadow: none; outline: none; }\ninput:focus { box-shadow: 0 0 0 2px #2563eb; }\n",
+    ".chip { outline: none; }\ninput:focus { border-color: #2563eb; }\n",
+    "input { outline: none; }\ninput[type=text]:focus { border-color: #2563eb; }\n",
+  ]) {
+    assert.deepStrictEqual(lines(src), [1], src);
+  }
+});
+
 test("focus-removed takes an outline or a border kept in a variable as the focus style", () => {
   const flags = (src, file = "field.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").length;
   for(const [focus, file] of [
