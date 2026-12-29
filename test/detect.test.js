@@ -16316,6 +16316,36 @@ test("welcome-back leaves a greeting in source code kept in a string alone", () 
   assert.deepStrictEqual(lines('const title = `Showing results`\nconst greeting = `Welcome back, ${name}!`\n'), [2]);
 });
 
+test("welcome-back leaves a class, a variable or a selector named after a greeting alone", () => {
+  const lines = (src, file) => scanSource(src, file).filter((f) => f.rule === "welcome-back").map((f) => f.line);
+  for(const [src, file] of [
+    ["@Component({ selector: 'app-welcome', templateUrl: './welcome.html' })\nexport class Welcome {}\n", "welcome.ts"],
+    ["export interface Hello {}\n", "hello.ts"],
+    ["const { hi, lo } = range;\n", "range.ts"],
+    ["return { from, hi, lo };\n", "range.ts"],
+    ["export { welcome, reset };\n", "mails.ts"],
+    [".welcome { margin: 0 }\n.card { padding: 4px }\n", "home.css"],
+    ["<style>\n.hero .welcome { margin: 0 }\n</style>\n", "index.html"],
+    ["if lo < hi { return [] }\n", "Search.swift"],
+    ["while next < hi, spans.count > next { next += 1 }\n", "Search.swift"],
+    ["class Welcome {}\n", "Welcome.kt"],
+    ["enum Greeting { hi, hello }\n", "greeting.dart"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [], src);
+  }
+
+  for(const [src, file] of [
+    ["@if (user) { Hi, {{ user.name }} }\n", "home.component.html"],
+    ["<p>{count} new. Welcome {user.name}</p>\n", "Home.tsx"],
+    [".greeting::before { content: \"Welcome back, Sam\"; }\n", "home.css"],
+    ['Text("\\(count ?? "no") new. Hi \\(name)")\n', "Home.swift"],
+    ['val title = """Hi $name"""\n', "Home.kt"],
+    ["final title = 'Hello, $name';\n", "home.dart"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [1], src);
+  }
+});
+
 test("buzzword-copy skips camelCase identifiers and Supercharger (issue #665)", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "web" })
     .filter((f) => f.rule === "buzzword-copy").map((f) => f.line);

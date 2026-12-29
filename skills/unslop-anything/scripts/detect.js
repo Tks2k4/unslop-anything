@@ -3760,6 +3760,26 @@ function insideSourceString(literals, index) {
   return false;
 }
 
+function literalRanges(literals) {
+  const ret = [];
+  for(const lit of literals) {
+    if(!ret.length || lit.from > ret[ret.length - 1][1]) {
+      ret.push([lit.from - 1, lit.from + lit.contents.length]);
+    }
+  }
+
+  return ret;
+}
+
+function greetingAsName(code, index, text) {
+  const before = code.slice(Math.max(0, index - 300), index);
+  if(/^\w+\s*\{/.test(text)) {
+    return /(?:[.#]|\b(?:class|interface|enum|namespace)\s+)$/.test(before);
+  }
+
+  return /^\w+\s*,\s*[\w$]+$/.test(text) && /^\s*\}/.test(code.slice(index + text.length, index + text.length + 100)) && /\{\s*(?:[\w$]+\s*(?::\s*[\w$]+\s*)?,\s*)*$/.test(before);
+}
+
 function sourceBefore(lit, index) {
   if(lit.from > index || index >= lit.from + lit.contents.length) {
     return false;
@@ -11254,6 +11274,7 @@ const rules = [
         welcomeMatches.push(candidate);
       }
       let literals;
+      let quoted;
       for (const m of welcomeMatches) {
         // "World", "there", "everyone" and "all" after the comma are not names,
         // and neither is a self-introduction ("Hi, I'm ...", "Hi, I am ...") (#474).
@@ -11300,7 +11321,11 @@ const rules = [
         if (insideLogCall(code, m.index, stack)) continue;
         if (insideCodeSample(code, m.index)) continue;
         literals ??= stringLiterals(code, stack, { skipJsRegex: true }).sort((a, b) => a.from - b.from);
-        if(insideSourceString(literals, m.index)) {
+        if(insideSourceString(literals, m.index) || greetingAsName(code, m.index, m[0])) {
+          continue;
+        }
+
+        if(/^(?:swift|kotlin|dart|css)$/.test(stack) && !insideRanges(quoted ??= literalRanges(literals), m.index)) {
           continue;
         }
 
