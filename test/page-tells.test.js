@@ -1320,6 +1320,26 @@ test("animate-layout reads a layout property in Motion's animation props", () =>
   }
 });
 
+test("animate-layout reads a Motion prop given as a condition, a constant or bound in Vue", () => {
+  const moves = (src, file = "Panel.tsx") => linesFor("animate-layout", src, file);
+  assert.deepStrictEqual(moves('<motion.div animate={open ? { height: "auto" } : { height: 0 }}>x</motion.div>\n'), [1]);
+  assert.deepStrictEqual(moves("<motion.div animate={open && { width: 240 }}>x</motion.div>\n"), [1]);
+  assert.deepStrictEqual(moves('const panel = { open: { height: "auto" }, closed: { height: 0 } };\n<motion.div variants={panel} animate="open">x</motion.div>\n'), [2]);
+  assert.deepStrictEqual(moves("const closed = { height: 0 };\n<MotionBox exit={closed}>x</MotionBox>\n"), [2]);
+  assert.deepStrictEqual(moves("<template>\n  <motion.div :animate=\"{ height: open ? 'auto' : 0 }\">x</motion.div>\n</template>\n", "Panel.vue"), [2]);
+  assert.deepStrictEqual(moves("<template>\n  <motion.div :animate=\"open ? { height: 'auto' } : { height: 0 }\">x</motion.div>\n</template>\n", "Panel.vue"), [2]);
+  assert.deepStrictEqual(moves('<template>\n  <motion.a :while-hover="{ marginTop: -4 }">x</motion.a>\n</template>\n', "Panel.vue"), [2]);
+
+  assert.deepStrictEqual(moves("<motion.div animate={open ? { opacity: 1 } : { opacity: 0 }}>x</motion.div>\n"), []);
+  assert.deepStrictEqual(moves('const panel = { open: { opacity: 1 }, closed: { opacity: 0 } };\n<motion.div variants={panel} animate="open">x</motion.div>\n'), []);
+  assert.deepStrictEqual(moves('import { panel } from "./motion";\n<motion.div variants={panel} animate="open">x</motion.div>\n'), []);
+  assert.deepStrictEqual(moves('const bar = { height: 40 };\n<motion.div animate="open" style={bar}>x</motion.div>\n'), []);
+  assert.deepStrictEqual(moves("const size = { width: 400 };\n<Chart initial={size} />\n"), []);
+  assert.deepStrictEqual(moves("<motion.rect animate={tall ? { height: 40 } : { height: 8 }} />\n"), []);
+  assert.deepStrictEqual(moves('<template>\n  <Lottie :animate="{ height: 40 }" />\n</template>\n', "Player.vue"), []);
+  assert.deepStrictEqual(moves('<template>\n  <motion.div initial="{ height: 0 }" :animate="{ opacity: 1 }">x</motion.div>\n</template>\n', "Panel.vue"), []);
+});
+
 test("animate-layout lets a 0fr to 1fr grid accordion through, as its fix suggests (issue #1098)", () => {
   const { rules } = require("../skills/unslop-anything/scripts/detect.js");
   assert.match(rules.find((r) => r.id === "animate-layout").fix, /grid-template-rows from 0fr to 1fr for an accordion/);

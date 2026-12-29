@@ -4977,6 +4977,15 @@ function objectReader(code) {
   };
 }
 
+function motionTargets(value, objectOf) {
+  const object = objectOf(value);
+  if(object.startsWith("{")) {
+    return [object];
+  }
+
+  return [...matches(/(?<=[?:&|]\s*)\{/, value)].map((m) => value.slice(m.index, closeOf(value, m.index)));
+}
+
 function growsOrLifts(object) {
   if(!object.startsWith("{") || closeIndex(object, 0) !== object.length) {
     return false;
@@ -11210,8 +11219,7 @@ const rules = [
             continue;
           }
 
-          const branches = value.startsWith("{") ? [] : [...matches(/(?<=[?:&|]\s*)\{/, value)].map((b) => value.slice(b.index, closeOf(value, b.index)));
-          if([objectOf(value), ...branches].some(growsOrLifts)) {
+          if(motionTargets(value, objectOf).some(growsOrLifts)) {
             hits.push(m.index);
           }
         }
@@ -14563,12 +14571,21 @@ const rules = [
 
       // Motion animates a layout property from a prop object: animate={{ height: "auto" }}
       const motionLayout = /(?<![\w$.-])(["']?)(?:width|height|blockSize|inlineSize|top|left|right|bottom|inset(?:Top|Right|Bottom|Left|(?:Inline|Block)(?:Start|End)?)?|(?:margin|padding)(?:Top|Right|Bottom|Left|(?:Inline|Block)(?:Start|End)?)?|gap)\1\s*:/;
+      const objectOf = objectReader(code);
       let readTo = -1;
-      for (const m of matches(/(?<![\w.-])(?:initial|animate|exit|variants|whileHover|whileTap|whileFocus|whileInView|whileDrag)\s*=\s*\{\s*\{/, code)) {
+      for (const m of matches(/(?<![\w.-])(?:initial|animate|exit|variants|while-?(?:[hH]over|[tT]ap|[pP]ress|[fF]ocus|[iI]n-?[vV]iew|[dD]rag))\s*=\s*(\{(?:\s*\{)?|["'])/, code)) {
         if (m.index < readTo) continue;
         const open = m.index + m[0].length - 1;
-        readTo = closeOf(code, open);
-        if(motionLayout.test(code.slice(open, readTo)) && !onSvgShape(m.index)) {
+        let targets = [];
+        if(m[1].length > 1) {
+          readTo = closeOf(code, open);
+          targets = [code.slice(open, readTo)];
+        } else if((m[1] === "{" || code[m.index - 1] === ":") && /^<(?:m(?:otion)?\.|Motion)/.test(ownerTag(code, m.index) ?? "")) {
+          const window = code.slice(open, open + 1500);
+          targets = motionTargets(window.slice(1, m[1] === "{" ? closeOf(window, 0) - 1 : window.indexOf(m[1], 1)).trim(), objectOf);
+        }
+
+        if(targets.some((target) => motionLayout.test(target)) && !onSvgShape(m.index)) {
           hits.push(m.index);
         }
       }
