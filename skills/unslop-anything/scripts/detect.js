@@ -10806,7 +10806,9 @@ const rules = [
       const unquoted = blankLiterals(code, stack, true);
       // Chakra UI's usePrefersReducedMotion(), VueUse's usePreferredReducedMotion() and Svelte 5's
       // prefersReducedMotion.current are the same guard under other names (#1096).
-      if (/\buseReducedMotion(?:Config)?\s*\(|\busePrefer(?:s|red)ReducedMotion\s*\(|\bprefersReducedMotion\.current\b|\bAccessibilityInfo\.isReduceMotionEnabled\b|\bReduceMotion\./.test(unquoted)) return [];
+      if (stack !== "css" && /[rR]educed?Motion/.test(unquoted) && !/\breducedMotion\s*=\s*\{?\s*["']never\b/.test(code)) return [];
+      const cssGuard = /reduced?[-_]?motion|\(\s*--motion-?(?:safe|(?:not-?)?ok)\s*\)|@include\s+[\w.-]*motion-(?:safe|ok)(?![\w-])/i;
+      if(stylesheets(code, stack).some((sheet) => cssGuard.test(sheet.text))) return [];
       const hits = [];
       // Svelte's built-in motion directives need a fallback too (#1369).
       if (/\.svelte$/i.test(file)) {

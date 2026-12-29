@@ -3013,6 +3013,28 @@ test("reduced-motion reads the reduced-motion hooks of Chakra UI, VueUse and Sve
   assert.deepStrictEqual(rm('export const Hero = () => <div className="animate-bounce" />;\n', "Hero.tsx"), [1]);
 });
 
+test("reduced-motion reads a Sass mixin, a custom media query and a helper named after reduced motion", () => {
+  const rm = (src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "reduced-motion").map((f) => f.line);
+  const panel = ".panel { animation: rise .3s; }\n";
+  for(const guard of ['.panel { @include reduce-motion("animation"); }', ".panel { @include mixins.reduced-motion { animation: none; } }", "@media (--motionNotOK) { .panel { animation: none; } }", "[data-reduced-motion=\"true\"] .panel { animation: none; }"]) {
+    assert.deepStrictEqual(rm(`${panel}${guard}\n`, "a.scss"), [], guard);
+  }
+
+  assert.deepStrictEqual(rm("@media (--motionOK) {\n  .panel { animation: rise .3s; }\n}\n", "a.css"), []);
+  assert.deepStrictEqual(rm(".panel {\n  @include motion-safe { animation: rise .3s; }\n}\n", "a.scss"), []);
+  const wiggle = '<div className="animate-wiggle" />';
+  assert.deepStrictEqual(rm(`if (!prefersReducedMotion()) return ${wiggle};\n`, "a.tsx"), []);
+  assert.deepStrictEqual(rm(`const { reduceMotion } = useSettings();\nreturn reduceMotion ? null : ${wiggle};\n`, "a.tsx"), []);
+  assert.deepStrictEqual(rm(`<MotionConfig reducedMotion="user">\n  ${wiggle}\n</MotionConfig>\n`, "a.tsx"), []);
+  assert.deepStrictEqual(rm('<script>\n  import { reducedMotion } from "./motion";\n</script>\n{#if !$reducedMotion}<div class="animate-wiggle"></div>{/if}\n', "A.svelte"), []);
+
+  assert.deepStrictEqual(rm(`${panel}.box { @include motion(fast); }\n`, "a.scss"), [1]);
+  assert.deepStrictEqual(rm(`/* @include reduce-motion; */\n${panel}`, "a.scss"), [2]);
+  assert.deepStrictEqual(rm(`<MotionConfig reducedMotion="never">\n  ${wiggle}\n</MotionConfig>\n`, "a.tsx"), [2]);
+  assert.deepStrictEqual(rm(`const label = "prefersReducedMotion";\nreturn ${wiggle};\n`, "a.tsx"), [2]);
+  assert.deepStrictEqual(rm(`<p>Reduced motion</p>\n${wiggle}\n`, "a.tsx"), [2]);
+});
+
 test("reduced-motion flags animations with no prefers-reduced-motion fallback (issue #72)", () => {
   // Only the reduced-motion rule: decorative-pulse (#383) reports bounce whether or not it is guarded.
   const reducedOnly = (src, file) => scanSource(src, file).filter((f) => f.rule === "reduced-motion");
