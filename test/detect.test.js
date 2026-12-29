@@ -717,6 +717,19 @@ test("no rule reads a translator note in an .arb or .xcstrings file as copy", ()
   assert.deepStrictEqual(rulesFor('{"proof": "Trusted by 10,000+ teams"}\n', "lib/l10n/app_en.arb"), ["unverified-claim"]);
 });
 
+test("no rule reads the note of an .arb message with typed placeholders as copy", () => {
+  const lines = (src) => scanSource(src, "lib/l10n/app_en.arb", { kind: "mobile" }).map((f) => `${f.rule}:${f.line}`);
+  const meta = (note) => `"@uploadFailed": {
+    "description": "${note}",
+    "placeholders": {
+      "file": { "type": "String", "example": "notes.txt" },
+      "size": { "type": "int", "format": "compact", "optionalParameters": { "decimalDigits": 1 } }
+    }
+  }`;
+  assert.deepStrictEqual(lines(`{\n  "@@x-generator": "All in one place",\n  "uploadFailed": "{file} ({size} MB) is too large",\n  ${meta("Shown when something went wrong } during the upload")}\n}\n`), []);
+  assert.deepStrictEqual(lines(`{\n  ${meta("Shown when something went wrong")},\n  "retry": "Oops! Something went wrong."\n}\n`), ["oops-error:9"]);
+});
+
 test("no rule reads MediaWiki's qqq message documentation as copy", () => {
   const rulesFor = (src, file) => scanSource(src, file, { kind: "mobile" }).map((f) => f.rule);
   const note = '"reading-list-unable-to-create" = "Informs the user that an error occurred while creating their reading list.";\n';

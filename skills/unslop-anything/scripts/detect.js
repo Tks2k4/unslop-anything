@@ -5073,10 +5073,28 @@ function maskStrings(code, stack) {
 // "@" (and its nested description) or an xcstrings "comment". The value keeps its length and its
 // newlines, so every other line number stays the same.
 function blankResourceMetadata(text) {
-  return text.replace(
-    /"(?:@[\w.]+|comment)"\s*:\s*(?:"(?:[^"\\]|\\.)*"|\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})/g,
-    (m) => m.replace(/[^\n]/g, " "),
-  );
+  const key = /"(?:@[^"\\\s]*|comment)"\s*:\s*/g;
+  const string = /"(?:[^"\\]|\\.)*"/y;
+  let ret = "";
+  let pos = 0;
+  for(let m; (m = key.exec(text)); ) {
+    let end = key.lastIndex;
+    string.lastIndex = end;
+    if(text[end] === "{") {
+      end = closeIndex(text, end);
+    } else if(string.test(text)) {
+      end = string.lastIndex;
+    }
+
+    if(end === -1) {
+      break;
+    }
+
+    ret += text.slice(pos, m.index) + text.slice(m.index, end).replace(/[^\n]/g, " ");
+    pos = key.lastIndex = end;
+  }
+
+  return ret + text.slice(pos);
 }
 
 // Where re first matches inside the value (group 2) of an attribute that attr finds, or null
