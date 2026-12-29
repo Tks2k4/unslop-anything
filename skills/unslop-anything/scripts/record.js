@@ -772,6 +772,33 @@ function angularRedirects(code, file, add) {
   }
 }
 
+function isMenuEntry(code, at) {
+  let from = at - 1;
+  for(let depth = 0; from > 0 && at - from < 500; from--) {
+    if(code[from] === "{" && depth-- === 0) {
+      break;
+    }
+
+    depth += code[from] === "}" ? 1 : 0;
+  }
+
+  if(code[from] !== "{" || !/(?:[[,]|\bpush\s*\()\s*$/.test(code.slice(Math.max(0, from - 100), from))) {
+    return false;
+  }
+
+  let own = "";
+  for(let i = from + 1, depth = 0; i < code.length && i < from + 1000; i++) {
+    if(code[i] === "}" && depth-- === 0) {
+      break;
+    }
+
+    depth += code[i] === "{" ? 1 : 0;
+    own += depth === 0 ? code[i] : " ";
+  }
+
+  return /(?<![\w$.-])(?:label|name|text|title)\s*:/.test(own);
+}
+
 // the arguments of a Ruby call, split at the commas outside brackets and strings
 function rubyArguments(text) {
   const args = [""];
@@ -1726,14 +1753,38 @@ function extract(text, file) {
   // Nested JSX can put earlier spans after later ones, and link spans can overlap.
   // Consume the union in source order so neither case lets a link path through.
   linkExpressions.sort((a, b) => a[0] - b[0]);
-  let linkExpression = 0;
-  let linkEnd = -1;
+  const linkExpressionReader = () => {
+    let next = 0;
+    let end = -1;
+
+    return (at) => {
+      while(next < linkExpressions.length && linkExpressions[next][0] <= at) {
+        end = Math.max(end, linkExpressions[next++][1]);
+      }
+
+      return at < end;
+    };
+  };
+  const inPathExpression = linkExpressionReader();
   each(/(?<![\w$-])path\s*:\s*["'`]([^"'`]*)["'`](?!\s*[+.])/, (m) => {
-    while (linkExpression < linkExpressions.length && linkExpressions[linkExpression][0] <= m.index) {
-      linkEnd = Math.max(linkEnd, linkExpressions[linkExpression++][1]);
-    }
-    if (m.index >= linkEnd && !inJsOpaque(m.index)) add("route", m[1], m.index);
+    if (!inPathExpression(m.index) && !inJsOpaque(m.index)) add("route", m[1], m.index);
   }, markup);
+  if(stack === "js" || stack === "web") {
+    const inDestination = linkExpressionReader();
+    each(/(?<![\w$.-])(href|to|routerLink|url|link)\s*:\s*(\[\s*)?(["'`])([^"'`\s]+)\3(?!\s*[+.|])/, (m) => {
+      const [, key, list, , url] = m;
+      const isRead = /(?<![\w$])(?:navigate|redirect)\s*\(\s*\{\s*$/.test(markup.slice(Math.max(0, m.index - 60), m.index));
+      if((list && key !== "routerLink") || isRead || inDestination(m.index) || inJsOpaque(m.index)) {
+        return;
+      }
+
+      const isAddress = /^(?:\/|[a-z][a-z+.-]*:)/i.test(url);
+      const isMenuLink = (isAddress || url[0] === "#") && !/\.(?:avif|gif|ico|jpe?g|mp4|png|svg|webp|woff2?)$/i.test(url);
+      if(key === "href" || key === "routerLink" || (key === "to" ? isAddress : isMenuLink && isMenuEntry(markup, m.index))) {
+        add("link", url, m.index);
+      }
+    }, markup);
+  }
   each(/\bcomposable\(\s*(?:route\s*=\s*)?["']([^"']+)["'](?=\s*[,)])/, (m) => add("route", m[1], m.index));
   // a fragment calls findNavController().navigate(R.id.orders), or takes an action of its generated Directions class
   if(stack === "kotlin") {

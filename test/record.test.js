@@ -640,6 +640,32 @@ test("record reads where a form posts as a link", () => {
   assert.ok(Date.now() - started < 2000, "hostile form actions should not stall record");
 });
 
+test("record reads the links a menu keeps in its data", () => {
+  assert.deepStrictEqual(values(`const nav = [
+  { label: "Pricing", href: "/pricing" },
+  { label: "Docs", to: '/docs' as Route, icon: <Book size={16} /> },
+  { href: "https://example.com/help", label: "Help" },
+  { title: "Inbox", url: "#inbox", icon: Inbox },
+  { url: "/settings", badge: { count: 2 }, title: "Settings" },
+  { text: "Guide", link: "/guide" },
+];`, "Nav.tsx"), ["link #inbox", "link /docs", "link /guide", "link /pricing", "link /settings", "link https://example.com/help"]);
+  assert.deepStrictEqual(values(`<script setup>
+const items = [{ label: 'Team', to: '/team' }, { label: 'Users', routerLink: ['/users', id] }];
+</script>
+<template><UNavigationMenu :items="[{ label: 'Blog', to: '/blog' }]" /></template>`, "Nav.vue"), ["link /blog", "link /team", "link /users"]);
+  assert.deepStrictEqual(values(`navigate({ to: "/orders" });
+const move = { from: "#fff", to: "#1a2b3c", href: "/users/" + id };
+const shots = [{ name: "Logo", url: "/logo.svg" }];
+export const metadata = { openGraph: { title: "Shop", url: "https://example.com" } };
+fetch({ url: "/api/orders" });
+type Item = { href: "/a" | "/b"; to: string };
+const sample = \`{ label: "Home", href: "/home" }\`;`, "nav.ts"), ["link /orders"]);
+  const started = Date.now();
+  extract(`const nav = [${'{ label: "Home", url: "/home" }, '.repeat(20000)}];`, "nav.ts");
+  extract('{ label: "a", url: "/a" '.repeat(20000), "nav.ts");
+  assert.ok(Date.now() - started < 2000, "a long menu should not stall record");
+});
+
 test("record reads the path of a TanStack file route", () => {
   assert.deepStrictEqual(values('export const Route = createFileRoute("/posts/$postId")({ component: Post });', "posts.$postId.tsx"), ["route /posts/$postId"]);
   assert.deepStrictEqual(values("export const Route = createLazyFileRoute('/_app/about')({ component: About });", "about.lazy.tsx"), ["route /_app/about"]);
