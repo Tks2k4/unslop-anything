@@ -1745,8 +1745,9 @@ function extract(text, file) {
   // #1411: SwiftUI's Button("Save") { ... } and Button { ... } label: pass the action as a trailing closure
   if(stack === "swift") {
     let ends;
+    each(/\b(?:Button|Toggle)\s*\((?:[^(){}"]|"(?:[^"\\\n]|\\.)*"|\((?:[^()"]|"[^"\n]*")*\)){0,300}?\bintent\s*:\s*([A-Za-z_][\w.]*)/, (m) => add("handler", `action ${m[1]}`, m.index));
     each(/\bButton\s*(\((?:[^()]|\([^()]*\))*\))?\s*(?=\{)/, (m) => {
-      if(m[1] && /\baction\s*:/.test(m[1])) {
+      if(m[1] && /\b(?:action|intent)\s*:/.test(m[1])) {
         return;
       }
 

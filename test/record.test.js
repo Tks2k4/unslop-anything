@@ -2432,6 +2432,15 @@ switch kind { case .a: run() } onStart()`, "Bar.swift"), [
   assert.deepStrictEqual(values(`try await withTaskCancellationHandler { try await load() } onCancel: { task.cancel() }`, "Loader.swift"), []);
 });
 
+test("record names a SwiftUI button by its App Intent, not by its label", () => {
+  assert.deepStrictEqual(values(`Button(intent: LikeIntent(id: post.id)) { Image(systemName: "heart") }
+Button("Save", intent: SaveIntent())
+Toggle(isOn: task.isDone, intent: FinishIntent(id: task.id)) { Text(task.title) }
+Button(intent: next) { Text("Next") }
+Button("Close") { close() }
+Label("Tip", intent: .info)`, "Widget.swift"), ["handler action FinishIntent", "handler action LikeIntent", "handler action SaveIntent", "handler action close", "handler action next"]);
+});
+
 test("record keeps a Swift action that opens with a capture list", () => {
   const action = (body) => values(`Button("Save") { ${body} }`, "Bar.swift");
 
