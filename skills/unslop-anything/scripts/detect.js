@@ -4021,14 +4021,23 @@ function slidingThumb(code, index) {
 // or <TableHeader> tag before it is an opening one. A generic cell component (TableCell) is a
 // column header only in this context (#500). The tags are listed once, then looked up by binary
 // search, so a file full of cells stays linear.
-const UNLABELED_TAG = /(?:^|[.-])(?:button|btn|input|textarea|select|kbd|code|samp|abbr)$|(?:Button|Btn|Input|Textarea|Select|Kbd)$/;
-const UNLABELED_NAME = /(?:button|btn|input|kbd)\w*\s*(?::\s*|=\s*(?:\w+\s*\(\s*\[?\s*)?)$/i;
-const UNLABELED_SUBJECT = /^(?:button|input|textarea|select|kbd|code|samp|abbr)(?![\w-])|[.#][\w-]*(?:(?:[Bb]tn|[Bb]utton|[Kk]bd)(?![a-z])|(?:[Ll]ogo|[Bb]rand|[Ww]ordmark)(?![\w-]))/;
+const UNLABELED_TAG = /(?:^|[.-])(?:button|btn|input|textarea|select|kbd|code|samp|abbr|nav)$|(?:Button|Btn|Input|Textarea|Select|Kbd|Nav\.?Link|NavigationMenu(?:Link|Trigger)|Tab|Tabs?\.?Trigger)$/;
+const UNLABELED_NAME = /(?:button|btn|input|kbd|navLink|menuItem|tabLabel)\w*\s*(?::\s*|=\s*(?:\w+\s*\(\s*\[?\s*)?)$/i;
+const UNLABELED_SUBJECT = /^(?:button|input|textarea|select|kbd|code|samp|abbr)(?![\w-])|[.#][\w-]*(?:(?:[Bb]tn|[Bb]utton|[Kk]bd)(?![a-z])|(?:[Ll]ogo|[Bb]rand|[Ww]ordmark|(?:[Nn]av(?:bar|igation)?|[Mm]enu|[Tt]abs?)[-_]*(?:[Ll]ink|[Ii]tem)|(?<![A-Za-z])[Tt]ab)(?![\w-]))/;
+const NAVIGATION = /(?<![A-Za-z])(?:nav(?:bar|igation)?|menu|tabs?)(?![a-z])|[a-z](?:Nav(?:bar|igation)?|Menu|Tabs?)(?![a-z])/;
 
-function unlabeledSubject(prelude) {
+function unlabeledSubject(prelude, block = "") {
   const selectors = prelude.slice(Math.max(prelude.lastIndexOf("{"), prelude.lastIndexOf(";")) + 1);
 
-  return selectors.length < 1000 && splitCssValue(selectors, ",").every((selector) => UNLABELED_SUBJECT.test(selector.replace(/\([^()]*\)/g, "").trim().split(/[\s>+~]+/).pop()));
+  const near = block.slice(0, 2000);
+  const button = /(?<![\w-])background(?:-color)?\s*:/.test(near) && /(?<![\w-])padding(?:-(?:top|block))?\s*:\s*(?:(?:0?\.[5-9]|[1-9])[\d.]*r?em|(?:[89]|[1-9]\d)[\d.]*px)/.test(near);
+
+  return selectors.length < 1000 && splitCssValue(selectors, ",").every((selector) => {
+    const subject = selector.replace(/\([^()]*\)/g, "").trim().split(/[\s>+~]+/).pop();
+
+    return UNLABELED_SUBJECT.test(subject) || (/^(?:a|li)(?![\w-])/.test(subject) && NAVIGATION.test(selector))
+      || (button && /^a(?![\w-])|[.#][\w-]*(?:[Ll]ink|[Cc]ta)(?![\w-])/.test(subject));
+  });
 }
 
 const TABLE_HEADER_CELL = /^(?:th|thead|Th|Thead|TableHead|TableHeader|TableColumn|TableColumnHeader|TableHead(?:er)?Cell|Table\.(?:Th|Thead|Head|Header|HeadCell|HeaderCell|ColumnHeader|ColumnHeaderCell))$/;
@@ -9516,7 +9525,10 @@ const rules = [
       const headsColumn = (owner, name, index) => TABLE_HEADER_CELL.test(name)
         || /\srole\s*=\s*["']columnheader["']/.test(owner)
         || (/^(?:tr|TableRow|TableCell|Tr|Table\.(?:Tr|Row))$/.test(name) && insideTableHeader(index));
-      const unlabeled = (name, classes) => UNLABELED_TAG.test(name) || /(?<![\w-])(?:btn|button)(?![a-z])/.test(classes);
+      const insideNav = tableHeaderLookup(code, "nav|Nav|Navbar|NavigationMenu");
+      const unlabeled = (name, classes, index) => UNLABELED_TAG.test(name) || /(?<![\w-])(?:btn|button)(?![a-z])/.test(classes)
+        || (/^(?:a|li|(?:Nuxt|Router)?Link|(?:nuxt|router)-link)$/.test(name) && (insideNav(index)
+          || (/(?<![\w-])(?:bg|border)(?![\w])/.test(classes) && /(?<![\w-])(?:py?-(?:[2-9]|1\d|\[)|h-(?:9|1[0-6])(?!\w))/.test(classes))));
       let insideMuiTableHead = null;
       // `uppercase` and the tracking can sit in two strings of one cn() / clsx() call; the call
       // reports once, at its first uppercase string (issue #1143).
@@ -9559,7 +9571,7 @@ const rules = [
             continue;
           }
 
-          if(name ? unlabeled(name, m[0]) : UNLABELED_NAME.test(code.slice(Math.max(0, m.index - 80), m.index))) {
+          if(name ? unlabeled(name, m[0], m.index) : UNLABELED_NAME.test(code.slice(Math.max(0, m.index - 80), m.index))) {
             continue;
           }
 
@@ -9576,7 +9588,7 @@ const rules = [
           if (call && splitCalls.has(call[0])) continue;
           const owner = ownerTag(code, m.index);
           const name = owner ? /^<([A-Za-z][\w:.-]*)/.exec(owner)?.[1] : null;
-          if (!name || /\/>$/.test(owner) || headsColumn(owner, name, m.index) || unlabeled(name, m[0])) continue;
+          if (!name || /\/>$/.test(owner) || headsColumn(owner, name, m.index) || unlabeled(name, m[0], m.index)) continue;
           const open = code.lastIndexOf(`<${name}`, m.index);
           if (open === -1 || code[open + owner.length - 1] !== ">") continue;
           const text = /^[^<{}]*/.exec(code.slice(open + owner.length))[0].trim();
@@ -9747,7 +9759,7 @@ const rules = [
           const isHeaderMember = (member) => hasTheadType(member) || lastSegmentIsTh(member);
           const members = splitCssValue(selector, ",").filter(Boolean);
           if (members.length > 0 && members.every(isHeaderMember)) continue;
-          if(unlabeledSubject(selector) || largeTextStyle(block)) {
+          if(unlabeledSubject(selector, block) || largeTextStyle(block)) {
             continue;
           }
 

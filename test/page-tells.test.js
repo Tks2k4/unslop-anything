@@ -54,6 +54,41 @@ test("tracked-caps-label leaves a button, a field, a key and a wordmark alone, a
   }
 });
 
+test("tracked-caps-label leaves menu links, tabs and links drawn as buttons alone, but not a title among them", () => {
+  for(const [src, file] of [
+    [".navbar-nav > li.nav-item > a.nav-link { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.0625em; }\n", "theme.css"],
+    ["nav ul li a { text-transform: uppercase; letter-spacing: 1px; }\n", "theme.css"],
+    ["#mainNav a, .site-menu li { text-transform: uppercase; letter-spacing: 1px; }\n", "theme.css"],
+    [".tabs .tab { text-transform: uppercase; letter-spacing: 0.08em; }\n", "theme.css"],
+    [".menu__link { @apply uppercase tracking-wide; }\n", "theme.css"],
+    ['<nav className="text-xs uppercase tracking-wide"><a href="/work">Work</a></nav>\n', "Header.tsx"],
+    ['<nav><a className="text-xs uppercase tracking-wide" href="/work">Work</a></nav>\n', "Header.tsx"],
+    ['<nav><Link className="text-xs uppercase tracking-wide" href="/work">Work</Link></nav>\n', "Header.tsx"],
+    ['<NavLink className="text-xs uppercase tracking-wide" to="/work">Work</NavLink>\n', "Header.tsx"],
+    ['<nav><router-link class="text-xs uppercase tracking-wide" to="/work">Work</router-link></nav>\n', "Header.vue"],
+    ['<TabsTrigger value="week" className="text-xs uppercase tracking-wide">Week</TabsTrigger>\n', "Report.tsx"],
+    ['<a className="rounded-full bg-black px-6 py-3 text-xs uppercase tracking-wide text-white" href="/work">See the work</a>\n', "Hero.tsx"],
+    ['<Link className={cn("inline-flex h-11 border border-black px-8 text-xs uppercase tracking-wide", className)} href="/work">See the work</Link>\n', "Hero.tsx"],
+    [".project-link { background: #111; padding: 0.8rem 1.5rem; text-transform: uppercase; letter-spacing: 1px; }\n", "theme.css"],
+    ["const styles = StyleSheet.create({\n  navLink: { fontSize: 12, textTransform: 'uppercase', letterSpacing: 1 },\n});\n", "Header.tsx"],
+  ]) {
+    assert.deepStrictEqual(linesFor("tracked-caps-label", src, file), [], src);
+  }
+
+  for(const [src, file] of [
+    ['<nav><h3 className="text-xs uppercase tracking-wide">Solutions</h3><a href="/work">Work</a></nav>\n', "Footer.tsx"],
+    ['<nav><a href="/">Home</a></nav><a className="text-xs uppercase tracking-wide" href="/blog/design">Design</a>\n', "Card.tsx"],
+    ['<a className="rounded-full border bg-white px-3 py-1 text-xs uppercase tracking-wide" href="/changelog">New in May</a>\n', "Hero.tsx"],
+    [".topic-link { background: #eee; padding: 2px 8px; text-transform: uppercase; letter-spacing: 1px; }\n", "theme.css"],
+    [".nav-title { text-transform: uppercase; letter-spacing: 0.08em; }\n", "theme.css"],
+    ["nav h4 { text-transform: uppercase; letter-spacing: 0.08em; }\n", "theme.css"],
+    [".card a { text-transform: uppercase; letter-spacing: 0.08em; }\n", "theme.css"],
+    [".table a { text-transform: uppercase; letter-spacing: 0.08em; }\n", "theme.css"],
+  ]) {
+    assert.deepStrictEqual(linesFor("tracked-caps-label", src, file), [1], src);
+  }
+});
+
 test("hover-no-focus flags a control styled on hover in a file with no focus style", () => {
   assert.deepStrictEqual(linesFor("hover-no-focus", ".btn:hover { background: #222; }\n", "a.css"), [1]);
   assert.deepStrictEqual(linesFor("hover-no-focus", "<style>\n.x { color: red }\na:hover { color: #222 }\n</style>\n", "a.vue"), [3]);
