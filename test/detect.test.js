@@ -15105,6 +15105,49 @@ test("unvirtualized-list leaves a map over a small constant cap alone", () => {
   assert.deepStrictEqual(rules("CustomScrollView(\n  slivers: [\n    SliverList.list(\n      children: [\n        ...people.take(limits.map((l) => l.max).reduce(max)).toList(),\n      ],\n    ),\n  ],\n)\n", "library.page.dart"), []);
 });
 
+test("unvirtualized-list leaves a loop over an enum, an inline list or a small count alone", () => {
+  const rules = (src, file) => scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "unvirtualized-list").map((f) => f.line);
+  const swift = (list) => rules(`ScrollView {\n  VStack {\n    ForEach(${list}) { row in RowView(row) }\n  }\n}\n`, "Settings.swift");
+  for (const list of ["Theme.allCases", "Theme.allCases, id: \\.self", "Array(Theme.allCases.enumerated()), id: \\.offset", "0..<3", "1...5, id: \\.self", "Array(0..<4), id: \\.self", '["Day", "Week"], id: \\.self', "items.prefix(3)"]) {
+    assert.deepStrictEqual(swift(list), [], list);
+  }
+  for (const list of ["items", "$items", "0..<items.count, id: \\.self", "0..<200", "[pinned] + items", "items.prefix(limit)", "Theme.allCases.flatMap(\\.items)"]) {
+    assert.deepStrictEqual(swift(list), [1], list);
+  }
+  assert.deepStrictEqual(rules("ScrollView {\n  VStack {\n    ForEach(Theme.allCases) { theme in\n      ForEach(theme.items) { RowView($0) }\n    }\n  }\n}\n", "Settings.swift"), [1]);
+
+  const kotlin = (loop) => rules(`Column(Modifier.verticalScroll(rememberScrollState())) {\n    ${loop}\n}\n`, "Settings.kt");
+  for (const loop of ["Theme.entries.forEach { ThemeRow(it) }", "Theme.values().forEachIndexed { i, it -> ThemeRow(it) }", "for (theme in Theme.entries) {\n        ThemeRow(theme)\n    }", 'listOf("Day", "Week").forEach { PeriodRow(it) }', "items.take(3).forEach { ItemRow(it) }", "(1..5).forEach { StarRow(it) }", "for (i in 0 until 3) SkeletonRow()", "repeat(3) { SkeletonRow() }"]) {
+    assert.deepStrictEqual(kotlin(loop), [], loop);
+  }
+  for (const loop of ["byId.entries.forEach { ItemRow(it.value) }", "byId.values.forEach { ItemRow(it) }", "listOf(*items).forEach { ItemRow(it) }", "for (i in 0 until items.size) ItemRow(items[i])", "repeat(200) { ItemRow(it) }", "Theme.entries.forEach { theme -> theme.items.forEach { ItemRow(it) } }"]) {
+    assert.deepStrictEqual(kotlin(loop), [1], loop);
+  }
+
+  const dart = (child) => rules(`ListView(\n  children: [\n    ${child},\n  ],\n)\n`, "settings.dart");
+  for (const child of ["for (final theme in ThemeMode.values) ThemeTile(theme)", "...ThemeMode.values.map((theme) => ThemeTile(theme))", "for (final label in ['Day', 'Week']) PeriodTile(label)", "...const ['Day', 'Week'].map((label) => PeriodTile(label))", "...List.generate(3, (i) => const SkeletonTile())", "for (var i = 0; i < 3; i++) const SkeletonTile()"]) {
+    assert.deepStrictEqual(dart(child), [], child);
+  }
+  for (const child of ["for (final item in byId.values) ItemTile(item)", "...byId.values.map((item) => ItemTile(item))", "for (final item in [...pinned, ...items]) ItemTile(item)", "...List.generate(items.length, (i) => ItemTile(items[i]))", "for (var i = 0; i < items.length; i++) ItemTile(items[i])", "for (final theme in ThemeMode.values) for (final item in theme.items) ItemTile(item)"]) {
+    assert.deepStrictEqual(dart(child), [1], child);
+  }
+  const sliver = (child) => rules(`CustomScrollView(\n  slivers: [\n    SliverList.list(children: [${child}]),\n  ],\n)\n`, "settings.dart");
+  assert.deepStrictEqual(sliver("for (final theme in ThemeMode.values) ThemeTile(theme)"), []);
+  assert.deepStrictEqual(sliver("...List.generate(3, (i) => const SkeletonTile())"), []);
+  assert.deepStrictEqual(sliver("...['Day', 'Week'].map((label) => PeriodTile(label))"), []);
+  for (const child of ["...List.generate(items.length, (i) => ItemTile(items[i]))", "for (final theme in ThemeMode.values) Section(children: [for (final item in items) ItemTile(item)])", "...ThemeMode.values.map((theme) => Section(children: items.map((item) => ItemTile(item)).toList()))"]) {
+    assert.deepStrictEqual(sliver(child), [1], child);
+  }
+
+  const native = (list) => rules(`<ScrollView>\n  {${list}.map((row, i) => <Row key={i} />)}\n</ScrollView>\n`, "Settings.tsx");
+  for (const list of ["[1, 2, 3]", "['Day', 'Week', 'Month']", "Array.from({ length: 3 })", "[...Array(3)]", "Array(4).fill(0)", "new Array(4).fill(null)"]) {
+    assert.deepStrictEqual(native(list), [], list);
+  }
+  for (const list of ["[...items]", "[header, ...items]", "Array.from({ length: count })", "Array.from({ length: 200 })", "Object.values(byId)", "Object.entries(byId)"]) {
+    assert.deepStrictEqual(native(list), [1], list);
+  }
+});
+
 test("unvirtualized-list catches eager Flutter slivers in CustomScrollView (issue #793)", () => {
   const lines = (src) => scanSource(src, "orders_page.dart").filter((f) => f.rule === "unvirtualized-list").map((f) => f.line);
   const scroll = (sliver) => `CustomScrollView(\n  slivers: [SliverAppBar(), ${sliver}],\n)\n`;
@@ -15275,7 +15318,7 @@ test("unvirtualized-list catches repeat() in a scrolling Column (issue #748)", (
   // repeat builds every row up front, like forEach
   assert.deepStrictEqual(lines(scrolling("    repeat(50) { index -> OrderRow(orders[index]) }\n")), [1]);
   assert.deepStrictEqual(lines(scrolling("    repeat(orders.size) { OrderRow(orders[it]) }\n")), [1]);
-  assert.deepStrictEqual(lines(scrolling("    Card { repeat (3) { PlaceholderRow() } }\n")), [1]);
+  assert.deepStrictEqual(lines(scrolling("    Card { repeat (30) { PlaceholderRow() } }\n")), [1]);
   // near misses: no verticalScroll, a Row, a LazyColumn, an argument list, or a name that only contains the word
   assert.deepStrictEqual(lines("Column(modifier = Modifier.padding(16.dp)) {\n    repeat(50) { OrderRow(orders[it]) }\n}\n"), []);
   assert.deepStrictEqual(lines("Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {\n    repeat(5) { Chip(it) }\n}\n"), []);

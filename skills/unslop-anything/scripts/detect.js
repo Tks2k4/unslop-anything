@@ -5264,7 +5264,7 @@ function mapsToList(text, regexes = false) {
   const call = /\.map\(/g;
   while (call.exec(text)) {
     // a capped map still holds the maps inside its callback
-    if(cappedBefore(text, call.lastIndex - 5)) {
+    if(isFixedList(chainBefore(text, call.lastIndex - 5))) {
       continue;
     }
 
@@ -5275,10 +5275,80 @@ function mapsToList(text, regexes = false) {
   return false;
 }
 
-function cappedBefore(text, dot) {
-  const cap = /\.(?:take\(\s*(\d+)\s*\)|slice\(\s*0\s*,\s*(\d+)\s*\))\s*$/.exec(text.slice(Math.max(0, dot - 60), dot));
+function isFixedList(source) {
+  const text = source.trim();
+  if (/\.(?:flatMap|expand|concat|followedBy)\b/.test(text)) return false;
+  if (/^(?:Array\(\s*)?(?:[\w.]*\.allCases\b|(?:\w+\.)*[A-Z]\w*\.(?:entries|values)\b(?!\s*\(\s*[^\s)]))/.test(text)) return true;
+  const range = /^\(?\s*(?:Array\(\s*)?(\d+)\s*(?:\.\.[.<]?|until\b)\s*(\d+)\b/.exec(text);
+  if (range) return range[2] - range[1] <= 20;
+  const count = /\.(?:(?:take|prefix)\(|slice\(\s*0\s*,)\s*(\d+)\s*\)$/.exec(text)
+    ?? /^(?:Array(?:\.from\(\s*\{\s*length\s*:|\()|\[\s*\.\.\.\s*(?:new\s+)?Array\()\s*(\d+)\s*[)}]/.exec(text);
+  if (count) return Number(count[1]) <= 20;
+  const literal = /^(?:\w*(?:[lL]ist|[sS]et|[aA]rray)Of\s*\(|\[)/.exec(text);
+  const end = literal ? closeIndex(text, literal[0].length - 1) : -1;
+  if (end === -1 || !/^\s*(?:\.|$)/.test(text.slice(end))) return false;
+  const items = [...expressionItems(text, literal[0].length, end - 1)];
+  return items.length > 0 && items.length <= 20 && !items.some((item) => /^\s*(?:\*|for\b)|\.\.\./.test(item));
+}
 
-  return cap !== null && Number(cap[1] ?? cap[2]) <= 20;
+function chainBefore(text, dot) {
+  const back = (i) => {
+    while (i > 0 && /\s/.test(text[i - 1])) i--;
+    return i;
+  };
+  let start = dot;
+  for (let links = 0; links < 16; links++) {
+    let i = back(start);
+    while (i > 0 && ")]}".includes(text[i - 1])) {
+      const close = text[i - 1];
+      const open = matchOpenBackward(text, i - 1, "([{"[")]}".indexOf(close)], close);
+      if (open === -1) return "";
+      start = open;
+      i = close === "}" ? back(open) : open;
+    }
+    const word = /[\w$]+$/.exec(text.slice(Math.max(0, i - 80), i));
+    if (word) start = i - word[0].length;
+    const before = back(start);
+    if (text[before - 1] !== "." || text[before - 2] === ".") break;
+    start = before - 1;
+    while (start > 0 && /[?!]/.test(text[start - 1])) start--;
+  }
+  return text.slice(start, dot);
+}
+
+function growingForEach(rows) {
+  for (const each of matches(/\bForEach\b`?\s*(\()?/, rows)) {
+    if (!each[1]) return true;
+    const open = each.index + each[0].length - 1;
+    const list = expressionItems(rows, open + 1, closeOf(rows, open) - 1).next().value;
+    if (!isFixedList(list ?? "")) return true;
+  }
+  return false;
+}
+
+// forEachIndexed and Compose's fastForEach/fastForEachIndexed are the same loop (issues #469, #1156), and repeat(n) { } builds n rows (issue #748);
+// the (n) is blanked in rows, so repeat reads as the name followed by its lambda.
+function growingKotlinLoop(body) {
+  const rows = topLevelOnly(body, "(");
+  for (const loop of matches(/\.(?:forEach|fastForEach)(?:Indexed)?\b|\bfor(?:\s|\()|(?<![.\w])repeat\s*\{/, rows)) {
+    let list = "";
+    if (loop[0][0] === ".") {
+      list = chainBefore(body, loop.index);
+    } else {
+      const open = body.indexOf("(", loop.index);
+      const args = body.slice(open + 1, closeOf(body, open) - 1);
+      list = loop[0][0] === "r" ? `0 until ${args}` : args.slice(args.search(/\bin\b/) + 2);
+    }
+    if (!isFixedList(list)) return true;
+  }
+  return false;
+}
+
+function growingDartLoop(text, open) {
+  const head = text.slice(open + 1, closeOf(text, open) - 1);
+  const list = /\bin\b/.exec(head);
+  const count = /<=?\s*(\d+)\s*;/.exec(head);
+  return list ? !isFixedList(head.slice(list.index + 2).replace(/^\s*const\b/, "")) : !count || Number(count[1]) > 20;
 }
 
 function ownScrollViewMaps(code, from, budget) {
@@ -5336,9 +5406,15 @@ function hasHorizontalArg(call) {
   return false;
 }
 
+const GROWING_GENERATE = /\bList\.generate\((?!\s*(?:1?\d|20)\s*,)/;
+
 // List.generate and collection-for eagerly build rows just like .map (issue #470).
 function eagerDartChildren(children) {
-  return mapsToList(children) || /\bList\.generate\(|(?:[\[,]|\belse)\s*for\s*\(/.test(children);
+  if (mapsToList(children) || GROWING_GENERATE.test(children)) return true;
+  for (const loop of matches(/(?:[\[,)]|\belse)\s*for\s*\(/, children)) {
+    if (growingDartLoop(children, loop.index + loop[0].length - 1)) return true;
+  }
+  return false;
 }
 
 // A shrinkWrap builder lays out every row at full height inside a vertical scroll view (issue #976).
@@ -5352,7 +5428,7 @@ function shrinkWrapDartBuilder(body) {
 }
 
 // Keep the expression's outer syntax while skipping the arguments of each call, except the
-// cap of a .take( or .slice( that mapsToList reads.
+// cap of a .take( or .slice( that mapsToList reads, and what a loop of a fixed length builds.
 function dartCollectionSyntax(text) {
   let outer = "";
   for (let i = 0; i < text.length; i++) {
@@ -5363,8 +5439,13 @@ function dartCollectionSyntax(text) {
     } else if ("([{".includes(text[i])) {
       const end = closeIndex(text, i);
       if (end === -1) return "";
-      const cap = text[i] === "(" && /\.(?:take|slice)\s*$/.test(outer) && /^\(\s*(?:0\s*,\s*)?\d+\s*\)$/.test(text.slice(i, end));
-      outer += cap ? text.slice(i, end) : text[i] + text[end - 1];
+      const args = text.slice(i, end);
+      const callee = outer.slice(-24);
+      const keep = (/\.(?:take|slice)\s*$/.test(callee) && /^\(\s*(?:0\s*,\s*)?\d+\s*\)$/.test(args))
+        || (/\bList\.generate\s*$/.test(callee) && /^\(\s*\d+\s*,/.test(args))
+        || (callee.endsWith(".map") && isFixedList(chainBefore(outer, outer.length - 4)));
+      if (keep) outer += args;
+      else outer += isFixedList(args) ? "[0]" : text[i] + text[end - 1];
       i = end - 1;
     } else {
       outer += text[i];
@@ -5376,7 +5457,11 @@ function dartCollectionSyntax(text) {
 function eagerDartSliverItem(item, depth) {
   if (depth > 16) return false;
   const child = item.trim();
-  if (/^for\s*\(/.test(child)) return true;
+  const loop = /^for\s*\(/.exec(child);
+  if (loop) {
+    const body = child.slice(closeOf(child, loop[0].length - 1));
+    return growingDartLoop(child, loop[0].length - 1) || eagerDartSliverItem(body, depth + 1) || eagerDartChildren(body);
+  }
   const spread = /^\.\.\.\??\s*/.exec(child);
   if (spread) return eagerDartSliverChildren(child.slice(spread[0].length), depth + 1);
 
@@ -5419,7 +5504,7 @@ function eagerDartSliverChildren(children, depth = 0) {
     }
   }
   const outer = dartCollectionSyntax(text);
-  return mapsToList(outer) || /\bList\.generate\(/.test(outer);
+  return eagerDartChildren(outer);
 }
 
 function eagerCustomScrollSliver(body) {
@@ -8042,7 +8127,7 @@ const rules = [
           const rows = withoutLazyBodies(swiftCode.slice(open, close), lazyBudget);
           spent += lazyBudget.spent;
           if (spent > SCAN_BUDGET) break;
-          if (/\bForEach\b/.test(rows)) hits.push(h.index);
+          if (growingForEach(rows)) hits.push(h.index);
         }
       }
       if (stack === "kotlin") {
@@ -8057,10 +8142,7 @@ const rules = [
           const bodyEnd = closeOf(code, bodyOpen);
           spent += bodyEnd - bodyOpen;
           // a loop in an argument list, like onClick = { ... }, draws no rows (issue #721)
-          const rows = topLevelOnly(blankEffectBlocks(blankLiterals(code.slice(bodyOpen, bodyEnd), stack)), "(");
-          // forEachIndexed and Compose's fastForEach/fastForEachIndexed are the same loop (issues #469, #1156), and repeat(n) { } builds n rows (issue #748);
-          // the (n) is blanked above, so repeat reads as the name followed by its lambda.
-          if (/\.(?:forEach|fastForEach)(?:Indexed)?\b|\bfor(?:\s|\()|(?<![.\w])repeat\s*\{/.test(rows)) hits.push(m.index);
+          if (growingKotlinLoop(blankEffectBlocks(blankLiterals(code.slice(bodyOpen, bodyEnd), stack)))) hits.push(m.index);
         }
       }
       if (stack === "dart") {
