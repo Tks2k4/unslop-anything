@@ -5875,7 +5875,7 @@ const REACT_BOXES = {
 const TEMPLATE_BOXES = {
   "Ant Design Vue": ["a-card", "a-alert", "a-list-item"],
   BootstrapVue: ["b-card", "b-list-group-item"],
-  "Element Plus": ["el-card", "el-row", "el-col", "el-alert", "el-menu-item"],
+  "Element Plus": ["el-card", "el-row", "el-col", "el-alert", "el-menu-item", "el-header"],
   FAST: ["fast-card"],
   Ionic: ["ion-card", "ion-item", "ion-row", "ion-col", "ion-label", "ion-note", "ion-text", "ion-thumbnail", "ion-toolbar"],
   "Naive UI": ["n-card", "n-alert", "n-list-item"],

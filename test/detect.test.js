@@ -6198,6 +6198,15 @@ test("clickable-div reads a clickable Vuetify banner", () => {
   assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
 });
 
+test("clickable-div reads a clickable Element Plus header", () => {
+  const rulesFor = (src, file = "home.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<el-header @click="go">Inbox</el-header>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<el-header>Inbox</el-header>\n"), []);
+  assert.deepStrictEqual(rulesFor('<el-header href="/inbox" @click="go">Inbox</el-header>\n'), []);
+  assert.deepStrictEqual(rulesFor("<ElHeader onClick={go}>Inbox</ElHeader>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+});
+
 test("clickable-div reads a clickable Surface", () => {
   const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<Surface onClick={go}>Inbox</Surface>\n"), ["clickable-div"]);
