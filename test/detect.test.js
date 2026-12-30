@@ -6099,6 +6099,15 @@ test("clickable-div reads a clickable AccordionDetails", () => {
   assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n"), ["clickable-div"]);
 });
 
+test("clickable-div reads a clickable TDesign alert", () => {
+  const rulesFor = (src, file = "home.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<t-alert @click="go">Inbox</t-alert>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<t-alert>Inbox</t-alert>\n"), []);
+  assert.deepStrictEqual(rulesFor('<t-alert href="/inbox" @click="go">Inbox</t-alert>\n'), []);
+  assert.deepStrictEqual(rulesFor("<TAlert onClick={go}>Inbox</TAlert>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+});
+
 test("clickable-div reads a clickable Surface", () => {
   const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<Surface onClick={go}>Inbox</Surface>\n"), ["clickable-div"]);

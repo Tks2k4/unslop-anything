@@ -5883,7 +5883,7 @@ const TEMPLATE_BOXES = {
   "Nuxt UI": ["u-card"],
   PrimeVue: ["p-card"],
   Quasar: ["q-card", "q-banner"],
-  TDesign: ["t-card", "t-list-item"],
+  TDesign: ["t-card", "t-list-item", "t-alert"],
   Vant: ["van-card", "van-cell"],
   Vuetify: ["v-card", "v-sheet", "v-row", "v-col", "v-alert"],
 };
