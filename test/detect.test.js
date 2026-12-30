@@ -6171,6 +6171,15 @@ test("clickable-div reads a clickable ImageListItem", () => {
   assert.deepStrictEqual(rulesFor("<TableCell onClick={go}>Inbox</TableCell>\n"), ["clickable-div"]);
 });
 
+test("clickable-div reads a clickable Nuxt UI alert", () => {
+  const rulesFor = (src, file = "home.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<u-alert @click="go">Inbox</u-alert>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<u-alert>Inbox</u-alert>\n"), []);
+  assert.deepStrictEqual(rulesFor('<u-alert href="/inbox" @click="go">Inbox</u-alert>\n'), []);
+  assert.deepStrictEqual(rulesFor("<UAlert onClick={go}>Inbox</UAlert>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+});
+
 test("clickable-div reads a clickable Surface", () => {
   const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<Surface onClick={go}>Inbox</Surface>\n"), ["clickable-div"]);

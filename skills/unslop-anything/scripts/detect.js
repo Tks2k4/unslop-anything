@@ -5880,7 +5880,7 @@ const TEMPLATE_BOXES = {
   Ionic: ["ion-card", "ion-item", "ion-row", "ion-col", "ion-label", "ion-note", "ion-text", "ion-thumbnail"],
   "Naive UI": ["n-card", "n-alert", "n-list-item"],
   "NG-ZORRO": ["nz-card", "nz-list-item", "nz-alert"],
-  "Nuxt UI": ["u-card"],
+  "Nuxt UI": ["u-card", "u-alert"],
   PrimeVue: ["p-card"],
   Quasar: ["q-card", "q-banner"],
   TDesign: ["t-card", "t-list-item", "t-alert"],
