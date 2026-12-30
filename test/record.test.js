@@ -1979,6 +1979,15 @@ test("record reads AuthSession.openAuthSessionAsync as a link", () => {
   assert.deepStrictEqual(links('AuthSession.openAuthSessionAsync("https://a.com/" + id);\n', "auth.ts"), []);
 });
 
+test("record reads pjax.load as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('pjax.load("/about");\n', "nav.js"), ["/about"]);
+  assert.deepStrictEqual(links('pjax.load("/login");\n', "nav.js"), ["/login"]);
+  assert.deepStrictEqual(links('other.load("/x");\n', "nav.js"), []);
+  assert.deepStrictEqual(links('vm.pjax.load("/x");\n', "nav.js"), []);
+  assert.deepStrictEqual(links('pjax.load("/users/" + id);\n', "nav.js"), []);
+});
+
 test("record reads useHistory().push as a link", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('useHistory().push("/about");\n', "nav.js"), ["/about"]);
