@@ -5895,7 +5895,7 @@ const ELEMENT_BOXES = {
   Kendo: ["kendo-card"],
   Lightning: ["lightning-card"],
   Polymer: ["paper-card"],
-  Shoelace: ["sl-card"],
+  Shoelace: ["sl-card", "sl-alert"],
   Spectrum: ["sp-card"],
   "Material Web": ["md-elevated-card", "md-filled-card", "md-outlined-card"],
   UI5: ["ui5-card"],

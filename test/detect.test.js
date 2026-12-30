@@ -6126,6 +6126,15 @@ test("clickable-div reads a clickable CardBody", () => {
   assert.deepStrictEqual(rulesFor("<Card.Body onClick={go}>Inbox</Card.Body>\n"), ["clickable-div"]);
 });
 
+test("clickable-div reads a clickable Shoelace alert", () => {
+  const rulesFor = (src, file = "home.html") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<sl-alert onclick="go()">Inbox</sl-alert>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<sl-alert>Inbox</sl-alert>\n"), []);
+  assert.deepStrictEqual(rulesFor('<sl-alert href="/inbox" onclick="go()">Inbox</sl-alert>\n'), []);
+  assert.deepStrictEqual(rulesFor('<sl-alert-title onclick="go()">Inbox</sl-alert-title>\n'), []);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+});
+
 test("clickable-div reads a clickable Surface", () => {
   const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<Surface onClick={go}>Inbox</Surface>\n"), ["clickable-div"]);
