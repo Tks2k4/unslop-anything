@@ -1988,6 +1988,16 @@ test("record reads chrome.windows.update as a link", () => {
   assert.deepStrictEqual(links('chrome.windows.update({ focused: true });\n', "bg.js"), []);
 });
 
+test("record reads Inertia.put as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('Inertia.put("/about");\n', "nav.js"), ["/about"]);
+  assert.deepStrictEqual(links('Inertia.patch("/login");\n', "nav.js"), ["/login"]);
+  assert.deepStrictEqual(links('this.$inertia.delete("/help");\n', "nav.js"), ["/help"]);
+  assert.deepStrictEqual(links('router.put("/about");\n', "nav.js"), []);
+  assert.deepStrictEqual(links('other.put("/x");\n', "nav.js"), []);
+  assert.deepStrictEqual(links('Inertia.put("/users/" + id);\n', "nav.js"), []);
+});
+
 test("record reads useHistory().push as a link", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('useHistory().push("/about");\n', "nav.js"), ["/about"]);
