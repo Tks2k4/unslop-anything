@@ -8,3 +8,5 @@
 
 # Installer snapshots recorded by rust-anything app record (rust/PORTING.md).
 /rust/app-cases/*.out/**/unslop-anything/scripts/*.js linguist-generated=true
+
+src/**/*.ts linguist-language=TypeScript linguist-detectable=true
