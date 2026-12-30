@@ -1952,6 +1952,15 @@ test("record reads createMemoryHistory().push as a link", () => {
   assert.deepStrictEqual(links('createMemoryHistory().push("/users/" + id);\n', "nav.js"), []);
 });
 
+test("record reads browser.windows.update as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('browser.windows.update({ url: "https://a.com/docs" });\n', "bg.js"), ["https://a.com/docs"]);
+  assert.deepStrictEqual(links('browser.windows.update(1, { url: "https://a.com/help" });\n', "bg.js"), ["https://a.com/help"]);
+  assert.deepStrictEqual(links('other.windows.update({ url: "https://a.com/x" });\n', "bg.js"), []);
+  assert.deepStrictEqual(links('browser.windows.update({ url: "https://a.com/" + id });\n', "bg.js"), []);
+  assert.deepStrictEqual(links('browser.windows.update({ focused: true });\n', "bg.js"), []);
+});
+
 test("record reads useHistory().push as a link", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('useHistory().push("/about");\n', "nav.js"), ["/about"]);
