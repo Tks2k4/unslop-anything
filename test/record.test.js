@@ -1998,6 +1998,15 @@ test("record reads Inertia.put as a link", () => {
   assert.deepStrictEqual(links('Inertia.put("/users/" + id);\n', "nav.js"), []);
 });
 
+test("record reads swup.load as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('swup.load("/about");\n', "nav.js"), ["/about"]);
+  assert.deepStrictEqual(links('swup.load("/login");\n', "nav.js"), ["/login"]);
+  assert.deepStrictEqual(links('other.load("/x");\n', "nav.js"), []);
+  assert.deepStrictEqual(links('vm.swup.load("/x");\n', "nav.js"), []);
+  assert.deepStrictEqual(links('swup.load("/users/" + id);\n', "nav.js"), []);
+});
+
 test("record reads useHistory().push as a link", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('useHistory().push("/about");\n', "nav.js"), ["/about"]);
