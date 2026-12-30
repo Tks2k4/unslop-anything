@@ -1033,7 +1033,7 @@ const SWIFT_PARAMS = /^\s*(?:(?:@[A-Z]\w*|\[[^\]]*\])\s*)*(?:\([^()]*\)|[A-Za-z_
 const callsTo = (names) => names.map((name) => name.replace(/\$/g, "\\$&").replace(/\(\)/g, "\\s*\\(\\s*\\)").split(".").join("\\s*\\.\\s*")).join("|");
 const OPENS_PATH = new RegExp(
   `(?<![\\w$.]|\\.\\s+)(?:window\\s*\\.\\s*)?(?:${callsTo([
-    ...["Response.redirect", "FlowRouter.go", "highway.redirect", "smoothState.load", "pjax.loadUrl", "$.mobile.changePage", "up.visit", "swup.load"],
+    ...["Response.redirect", "FlowRouter.go", "highway.redirect", "smoothState.load", "pjax.loadUrl", "pjax.load", "$.mobile.changePage", "up.visit", "swup.load"],
     ...["InAppBrowser.open", "cordova.InAppBrowser.open", "nw.Shell.openExternal", "nw.Window.open", "webview.loadURL"],
     ...["browserHistory", "hashHistory", "memoryHistory", "createBrowserHistory()", "createHashHistory()", "createMemoryHistory()", "useHistory()", "useRouter()"].flatMap((name) => [`${name}.push`, `${name}.replace`]),
     "useNavigate()",
