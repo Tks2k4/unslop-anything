@@ -1179,6 +1179,7 @@ function extract(text, file) {
   // The string must be the whole URL, so "/users/" + id records nothing, and
   // another object's visit (supervisor.visit) is not Inertia's.
   each(/(?<![\w$.]|\.\s+)(?:router|Inertia|(?:this\s*\.\s*)?\$inertia)\s*\.\s*visit\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
+  each(/(?<![\w$.]|\.\s+)(?:Inertia|(?:this\s*\.\s*)?\$inertia)\s*\.\s*(?:get|post)\s*\(\s*["'`]([^"'`\s]+)["'`](?=\s*[,)])/, (m) => add("link", m[1], m.index));
   // Hotwire visits a page with Turbo.visit and window.Turbo.visit.
   // The string must be the whole URL, so "/users/" + id records nothing, and
   // another object's visit is not Turbo's.

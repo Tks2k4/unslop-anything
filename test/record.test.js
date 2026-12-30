@@ -1944,6 +1944,16 @@ test("record reads createHashHistory().push as a link", () => {
   assert.deepStrictEqual(links('createHashHistory().push("/users/" + id);\n', "nav.js"), []);
 });
 
+test("record reads Inertia.get as a link", () => {
+  const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
+  assert.deepStrictEqual(links('Inertia.get("/about");\n', "nav.js"), ["/about"]);
+  assert.deepStrictEqual(links('Inertia.post("/login");\n', "nav.js"), ["/login"]);
+  assert.deepStrictEqual(links('this.$inertia.get("/help");\n', "nav.js"), ["/help"]);
+  assert.deepStrictEqual(links('router.get("/about");\n', "nav.js"), []);
+  assert.deepStrictEqual(links('other.get("/x");\n', "nav.js"), []);
+  assert.deepStrictEqual(links('Inertia.get("/users/" + id);\n', "nav.js"), []);
+});
+
 test("record reads useHistory().push as a link", () => {
   const links = (src, file) => extract(src, file).filter((i) => i.kind === "link").map((i) => i.value);
   assert.deepStrictEqual(links('useHistory().push("/about");\n', "nav.js"), ["/about"]);
