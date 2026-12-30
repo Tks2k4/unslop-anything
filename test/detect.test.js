@@ -6153,6 +6153,15 @@ test("clickable-div reads a clickable Ionic thumbnail", () => {
   assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
 });
 
+test("clickable-div reads a clickable ImageListItem", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<ImageListItem onClick={go}>Inbox</ImageListItem>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<ImageListItem>Inbox</ImageListItem>\n"), []);
+  assert.deepStrictEqual(rulesFor('<ImageListItem component="button" onClick={go}>Inbox</ImageListItem>\n'), []);
+  assert.deepStrictEqual(rulesFor('<ImageListItem component="a" href="/inbox" onClick={go}>Inbox</ImageListItem>\n'), []);
+  assert.deepStrictEqual(rulesFor("<TableCell onClick={go}>Inbox</TableCell>\n"), ["clickable-div"]);
+});
+
 test("clickable-div reads a clickable Surface", () => {
   const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<Surface onClick={go}>Inbox</Surface>\n"), ["clickable-div"]);
