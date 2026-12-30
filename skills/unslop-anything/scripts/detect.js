@@ -5885,7 +5885,7 @@ const TEMPLATE_BOXES = {
   Quasar: ["q-card", "q-banner"],
   TDesign: ["t-card", "t-list-item", "t-alert"],
   Vant: ["van-card", "van-cell"],
-  Vuetify: ["v-card", "v-sheet", "v-row", "v-col", "v-alert"],
+  Vuetify: ["v-card", "v-sheet", "v-row", "v-col", "v-alert", "v-banner"],
 };
 const ELEMENT_BOXES = {
   "Angular Material": ["mat-card", "md-card"],
