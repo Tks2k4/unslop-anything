@@ -6144,6 +6144,15 @@ test("clickable-div reads a clickable TDesign alert", () => {
   assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
 });
 
+test("clickable-div reads a clickable Ionic thumbnail", () => {
+  const rulesFor = (src, file = "home.vue") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<ion-thumbnail @click="go">Inbox</ion-thumbnail>\n'), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<ion-thumbnail>Inbox</ion-thumbnail>\n"), []);
+  assert.deepStrictEqual(rulesFor('<ion-thumbnail href="/inbox" @click="go">Inbox</ion-thumbnail>\n'), []);
+  assert.deepStrictEqual(rulesFor("<IonThumbnail onClick={go}>Inbox</IonThumbnail>\n", "Home.tsx"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
+});
+
 test("clickable-div reads a clickable Surface", () => {
   const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<Surface onClick={go}>Inbox</Surface>\n"), ["clickable-div"]);
