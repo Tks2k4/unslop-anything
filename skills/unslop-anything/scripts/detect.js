@@ -5867,7 +5867,7 @@ const REACT_BOXES = {
     ...["Box", "Stack", "HStack", "VStack", "Wrap", "Center", "Text", "Group", "Flex", "Grid", "SimpleGrid", "Typography", "Heading", "Paper", "Surface"],
     ...["Avatar", "Chip", "Toolbar", "AppBar", "Alert", "Banner", "ListItem", "List.Item", "ListGroupItem", "ListGroup.Item"],
     ...["Card", "Card.Root", "Card.Header", "Card.Body", "CardBody", "CardHeader", "CardContent", "CardMedia", "CardActions", "CardFooter"],
-    ...["Accordion", "Accordion.Item", "AccordionDetails", "TabPanel", "TableContainer", "TableHead", "TableBody", "TableRow", "TableCell", "Container"],
+    ...["Accordion", "Accordion.Item", "AccordionDetails", "TabPanel", "TableContainer", "TableHead", "TableBody", "TableRow", "TableCell", "ImageListItem", "Container"],
   ],
   "Semantic UI": ["Menu.Item"],
   Tamagui: ["XStack", "YStack"],
