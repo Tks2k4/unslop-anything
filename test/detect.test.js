@@ -6153,6 +6153,15 @@ test("clickable-div reads a clickable Ionic thumbnail", () => {
   assert.deepStrictEqual(rulesFor("<div onClick={go}>Inbox</div>\n", "Home.tsx"), ["clickable-div"]);
 });
 
+test("clickable-div reads a clickable Accordion", () => {
+  const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor("<Accordion onClick={go}>Inbox</Accordion>\n"), ["clickable-div"]);
+  assert.deepStrictEqual(rulesFor("<Accordion>Inbox</Accordion>\n"), []);
+  assert.deepStrictEqual(rulesFor('<Accordion component="button" onClick={go}>Inbox</Accordion>\n'), []);
+  assert.deepStrictEqual(rulesFor('<Accordion component="a" href="/inbox" onClick={go}>Inbox</Accordion>\n'), []);
+  assert.deepStrictEqual(rulesFor("<AccordionDetails onClick={go}>Inbox</AccordionDetails>\n"), ["clickable-div"]);
+});
+
 test("clickable-div reads a clickable Surface", () => {
   const rulesFor = (src, file = "Home.tsx") => scanSource(src, file, { kind: "web" }).map((f) => f.rule);
   assert.deepStrictEqual(rulesFor("<Surface onClick={go}>Inbox</Surface>\n"), ["clickable-div"]);
