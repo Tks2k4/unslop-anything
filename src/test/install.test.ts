@@ -1,11 +1,11 @@
 "use strict";
 
-const test = require("node:test");
-const assert = require("node:assert");
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-const { spawnSync } = require("child_process");
+import test = require("node:test");
+import assert = require("node:assert");
+import fs = require("fs");
+import os = require("os");
+import path = require("path");
+import { spawnSync } from "child_process";
 
 const root = path.join(__dirname, "..");
 
@@ -24,7 +24,7 @@ function packageCopy() {
   return pkg;
 }
 
-function install(args, { home, cwd, pkg, env: extra, nodeArgs = [] } = {}) {
+function install(args: readonly string[], { home, cwd, pkg, env: extra, nodeArgs = [] }: {home?: string; cwd?: string; pkg?: string; env?: NodeJS.ProcessEnv; nodeArgs?: string[]} = {}) {
   const env = { ...process.env, HOME: home, USERPROFILE: home, ...extra };
   return spawnSync(process.execPath, [...nodeArgs, path.join(pkg || root, "cli", "install.js"), ...args], { env, cwd, encoding: "utf8" });
 }
@@ -193,7 +193,7 @@ test("--agent followed by another flag prints usage, not Unknown command", () =>
     for (const [args, pattern] of [
       [["--agent", "--dir", "x"], /^Missing value for --agent\. Choose from /],
       [["--dir", "--project"], /^Missing value for --dir\. Pass the skills folder to install into\./],
-    ]) {
+    ] as const) {
       const run = install(args, { home });
       assert.strictEqual(run.status, 1);
       assert.match(run.stderr, pattern);

@@ -1,9 +1,9 @@
 "use strict";
 
-const test = require("node:test");
-const assert = require("node:assert");
-const fs = require("fs");
-const path = require("path");
+import test = require("node:test");
+import assert = require("node:assert");
+import fs = require("fs");
+import path = require("path");
 
 const root = path.join(__dirname, "..");
 const skill = path.join(root, "skills", "unslop-anything");

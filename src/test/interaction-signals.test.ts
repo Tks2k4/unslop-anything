@@ -1,8 +1,9 @@
 "use strict";
+import detectAPI = require("../skills/unslop-anything/scripts/detect.js");
 
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const { scanSource } = require("../skills/unslop-anything/scripts/detect.js");
+import test = require("node:test");
+import assert = require("node:assert/strict");
+const { scanSource } = detectAPI;
 
 const lines = (rule, code, file = "view.tsx") =>
   scanSource(code, file, { kind: "web" }).filter((hit) => hit.rule === rule).map((hit) => hit.line);

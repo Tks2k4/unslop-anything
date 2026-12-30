@@ -1,14 +1,15 @@
 "use strict";
+import detectAPI = require("../skills/unslop-anything/scripts/detect.js");
 
-const test = require("node:test");
-const assert = require("node:assert");
-const { scanSource, rules } = require("../skills/unslop-anything/scripts/detect.js");
+import test = require("node:test");
+import assert = require("node:assert");
+const { scanSource, rules } = detectAPI;
 
 const bare =
   'import { TextInput, View } from "react-native";\n\nexport default function Login() {\n  return (\n    <View>\n      <TextInput placeholder="Email" />\n    </View>\n  );\n}\n';
 
 test("keyboard-cover stays quiet on web projects (issue #361)", () => {
-  const rulesFor = (kind) =>
+  const rulesFor = (kind?: string) =>
     scanSource(bare, "app/login.tsx", kind ? { kind } : undefined)
       .filter((f) => f.rule === "keyboard-cover")
       .map((f) => f.rule);

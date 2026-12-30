@@ -18,7 +18,10 @@ jobs:
         with:
           node-version: 26
 
+      - run: npm ci
       - run: npm test
+      - name: Check that the standalone scripts match their TypeScript sources
+        run: git diff --exit-code -- cli skills/unslop-anything/scripts
 
       - name: Research pipeline tests
         working-directory: research

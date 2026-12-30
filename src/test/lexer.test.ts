@@ -1,12 +1,13 @@
 "use strict";
+import detectAPI = require("../skills/unslop-anything/scripts/detect.js");
 
-const test = require("node:test");
-const assert = require("node:assert");
-const path = require("path");
-const fs = require("fs");
-const os = require("os");
-const { spawnSync } = require("child_process");
-const { scanSource, blankComments } = require("../skills/unslop-anything/scripts/detect.js");
+import test = require("node:test");
+import assert = require("node:assert");
+import path = require("path");
+import fs = require("fs");
+import os = require("os");
+import { spawnSync } from "child_process";
+const { scanSource, blankComments } = detectAPI;
 
 const detectPath = path.join(__dirname, "..", "skills", "unslop-anything", "scripts", "detect.js");
 const EXPORT_HELPERS =

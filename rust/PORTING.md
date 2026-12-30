@@ -4,6 +4,12 @@ The Rust port is a line-by-line translation of the JavaScript at the commit name
 It keeps the original's functions, names (in snake_case), order, branches and local variables, so a
 diff of `detect.js` upstream maps to one place in Rust. It is not a rewrite.
 
+Current TypeScript sources live in `src/skills/unslop-anything/scripts/`
+and `src/cli/` at the repository root. The line numbers below refer to
+the original JavaScript revision. Run `npm ci` and `npm run build` from
+the repository root before the compatibility checks to emit the current
+scripts and tests.
+
 ## Layout
 
 | JavaScript | Rust |

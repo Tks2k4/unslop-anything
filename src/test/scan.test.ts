@@ -1,17 +1,18 @@
 "use strict";
+import detectAPI = require("../skills/unslop-anything/scripts/detect.js");
 
-const test = require("node:test");
-const assert = require("node:assert");
-const path = require("path");
-const fs = require("fs");
-const os = require("os");
-const { spawnSync } = require("child_process");
-const { scan, scanSource, main, TEST_FILE } = require("../skills/unslop-anything/scripts/detect.js");
+import test = require("node:test");
+import assert = require("node:assert");
+import path = require("path");
+import fs = require("fs");
+import os = require("os");
+import { spawnSync } from "child_process";
+const { scan, scanSource, main, TEST_FILE } = detectAPI;
 
 const cli = path.join(__dirname, "..", "cli", "install.js");
 const DIV = '<div onclick="go()">x</div>';
 
-function withTree(files, fn) {
+function withTree(files: Record<string, string>, fn) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "unslop-"));
   try {
     for (const [name, content] of Object.entries(files)) {
@@ -25,7 +26,7 @@ function withTree(files, fn) {
   }
 }
 
-function detect(args, cwd, env) {
+function detect(args: string[], cwd: string, env?: NodeJS.ProcessEnv) {
   const run = spawnSync(process.execPath, [cli, "detect", ...args], { cwd, encoding: "utf8", env: { ...process.env, ...env } });
   assert.ifError(run.error);
   return run;
@@ -34,7 +35,7 @@ function detect(args, cwd, env) {
 function capture(fn) {
   const log = console.log;
   const error = console.error;
-  const out = { stdout: "", stderr: "" };
+  const out: {stdout: string; stderr: string; code?: number} = { stdout: "", stderr: "" };
   console.log = (s) => (out.stdout += s + "\n");
   console.error = (s) => (out.stderr += s + "\n");
   try {
@@ -236,7 +237,7 @@ test("an unreadable directory is reported and the scan goes on", () => {
     const real = fs.readdirSync;
     fs.readdirSync = function (p, ...rest) {
       if (String(p).endsWith(path.join("tree", "a"))) {
-        const err = new Error(`EACCES: permission denied, scandir '${p}'`);
+        const err: NodeJS.ErrnoException = new Error(`EACCES: permission denied, scandir '${p}'`);
         err.code = "EACCES";
         throw err;
       }

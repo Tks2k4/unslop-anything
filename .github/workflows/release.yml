@@ -33,7 +33,10 @@ jobs:
       - name: Check the release notes exist
         run: test -f "docs/releases/$GITHUB_REF_NAME.md"
 
+      - run: npm ci
       - run: npm test
+      - name: Check that the standalone scripts match their TypeScript sources
+        run: git diff --exit-code -- cli skills/unslop-anything/scripts
 
       # Trusted publishing: npm trusts this workflow through OpenID Connect, so
       # no token is stored anywhere. It needs npm 11.5.1 or newer.

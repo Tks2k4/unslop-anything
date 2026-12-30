@@ -1,0 +1,10 @@
+# npm run build emits these standalone entry points from src/.
+/cli/install.js linguist-generated=true
+/cli/hook.js linguist-generated=true
+/skills/unslop-anything/scripts/detect.js linguist-generated=true
+/skills/unslop-anything/scripts/record.js linguist-generated=true
+/skills/unslop-anything/scripts/dom-probe.js linguist-generated=true
+/skills/unslop-anything/scripts/hook.js linguist-generated=true
+
+# Installer snapshots recorded by rust-anything app record (rust/PORTING.md).
+/rust/app-cases/*.out/**/unslop-anything/scripts/*.js linguist-generated=true

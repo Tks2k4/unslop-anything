@@ -1,8 +1,9 @@
 "use strict";
+import detectAPI = require("../skills/unslop-anything/scripts/detect.js");
 
-const test = require("node:test");
-const assert = require("node:assert");
-const { scanSource } = require("../skills/unslop-anything/scripts/detect.js");
+import test = require("node:test");
+import assert = require("node:assert");
+const { scanSource } = detectAPI;
 
 const linesFor = (rule, src, file) => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === rule).map((f) => f.line);
 
@@ -130,7 +131,7 @@ test("hover-no-focus counts a focus style from a mixin, @apply, a utility class 
     [".btn:hover { background: #222; }\n.btn.focus-group { gap: 4px; }\n", "a.css", 1],
     [".btn:hover { background: #222; }\n.btn:not(.focus-visible) { outline: none; }\n", "a.css", 1],
     ['<script setup>\nconst opts = { focus: true };\n</script>\n<style scoped>\n.btn:hover { background: #222; }\n</style>\n', "a.vue", 5],
-  ]) {
+  ] as const) {
     assert.deepStrictEqual(linesFor("hover-no-focus", src, file), [line], src);
   }
 });
@@ -155,7 +156,7 @@ test("hover-no-focus leaves a hover that looks like the control at rest alone", 
     [".nav a { color: #111; }\n.menu a:hover { color: #111; }\n", "a.css", 2],
     ["a { color: #111; }\na:hover { color: #111; }\n.btn:hover { background: #222; }\n", "a.css", 3],
     [".nav-link {\n  color: #111;\n  span { color: #222; }\n  &:hover { color: #222; }\n}\n", "a.scss", 4],
-  ]) {
+  ] as const) {
     assert.deepStrictEqual(linesFor("hover-no-focus", src, file), [line], src);
   }
 });
@@ -491,7 +492,7 @@ test("template-punctuation reads meta pieces written as expressions (issue #1101
     ["<p>{post.date} • {post.readTime} min read • {post.author}</p>\n", "PostCard.tsx", 1],
     ["<template>\n  <p>{{ post.date }} · {{ post.readTime }} · {{ post.author }}</p>\n</template>\n", "PostCard.vue", 2],
     ["<p>{date} &middot; {readTime} &middot; {author}</p>\n", "PostCard.svelte", 1],
-  ]) {
+  ] as const) {
     assert.deepStrictEqual(linesFor("template-punctuation", src, file), [line], src);
   }
   for (const [src, file] of [
@@ -632,7 +633,7 @@ test("template-punctuation reads an arrow glued with &nbsp;, &#160; or &#xa0; (i
 });
 
 test("template-punctuation reads -&gt;, ›, &rsaquo; and ➜ at the end of a link label (issue #1324)", () => {
-  const lines = (src) => linesFor("template-punctuation", src, "Blog.tsx", { kind: "web" });
+  const lines = (src) => linesFor("template-punctuation", src, "Blog.tsx");
   assert.deepStrictEqual(lines('<a href="/blog">Read more -&gt;</a>\n'), [1]);
   assert.deepStrictEqual(lines('<a href="/blog">Read more &rsaquo;</a>\n'), [1]);
   assert.deepStrictEqual(lines('<a href="/blog">Read more ›</a>\n'), [1]);
@@ -718,7 +719,7 @@ test("template-punctuation reads an arrow in its own span at the end of a label 
     ["const ids: Array<string> = [];\nconst f = <T,>(x: T) => x;\nexport const C = () => <Link href=\"/x\">See pricing <span aria-hidden=\"true\">→</span></Link>;\n", "Hero.tsx", 3],
     ['<script>if (a<b && c>d) go();</script>\n<a href="/docs">Read docs <span aria-hidden="true">→</span></a>\n', "a.html", 2],
     ['<template>\n  <a href="/docs">{{ label }} docs <span aria-hidden="true">→</span></a>\n</template>\n<script setup>\nconst ok = n<max;\n</script>\n', "Hero.vue", 2],
-  ];
+  ] as const;
   for (const [src, file, line] of flagged) {
     assert.deepStrictEqual(linesFor("template-punctuation", src, file), [line], src);
   }
@@ -790,7 +791,7 @@ test("template-punctuation reads an arrow in its own span at the end of a label 
     [`{true && <a href="/docs">Docs ${S}</a>}\n`, "Hero.astro", [1]],
     [`export default <a href="/docs">Docs ${S}</a>;\n`, "Hero.tsx", [1]],
     [`const C = () => <a href="/docs">Docs <Wrapper content={<a href="/other">Other</a>} />${S}</a>;\n`, "Hero.tsx", [1]],
-  ]) {
+  ] as const) {
     assert.deepStrictEqual(linesFor("template-punctuation", src, file), lines, src);
   }
 });
@@ -1043,7 +1044,7 @@ test("placeholder-content leaves a translated, conditional or stored input hint 
     ['"name.placeholder" = "Name";\n"owner" = "John Doe";\n', "Main.strings", [2]],
     ['{\n  "placeholderText": "Lorem ipsum dolor sit amet"\n}\n', "app_en.arb", [2]],
     ['<resources>\n  <string name="hint_name">Name</string>\n  <string name="owner">John Doe</string>\n</resources>\n', "strings.xml", [3]],
-  ]) {
+  ] as const) {
     assert.deepStrictEqual(linesFor(rule, src, file), want, src);
   }
 });
@@ -1398,7 +1399,7 @@ test("animate-layout reads a Motion prop given as a condition, a constant or bou
 });
 
 test("animate-layout lets a 0fr to 1fr grid accordion through, as its fix suggests (issue #1098)", () => {
-  const { rules } = require("../skills/unslop-anything/scripts/detect.js");
+  const { rules } = detectAPI;
   assert.match(rules.find((r) => r.id === "animate-layout").fix, /grid-template-rows from 0fr to 1fr for an accordion/);
   const css = ".accordion { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s ease; }\n.accordion.open { grid-template-rows: 1fr; }\n";
   assert.deepStrictEqual(linesFor("animate-layout", css, "a.css"), []);

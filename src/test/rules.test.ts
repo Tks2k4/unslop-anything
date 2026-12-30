@@ -1,12 +1,13 @@
 "use strict";
+import detectAPI = require("../skills/unslop-anything/scripts/detect.js");
 
-const test = require("node:test");
-const assert = require("node:assert");
-const path = require("path");
-const fs = require("fs");
-const os = require("os");
-const { spawnSync } = require("child_process");
-const { scanSource } = require("../skills/unslop-anything/scripts/detect.js");
+import test = require("node:test");
+import assert = require("node:assert");
+import path = require("path");
+import fs = require("fs");
+import os = require("os");
+import { spawnSync } from "child_process";
+const { scanSource } = detectAPI;
 
 const detectPath = path.join(__dirname, "..", "skills", "unslop-anything", "scripts", "detect.js");
 const linesFor = (rule, src, file) => scanSource(src, file).filter((f) => f.rule === rule).map((f) => f.line);
@@ -1388,7 +1389,7 @@ test("static-badge leaves a badge alone that an if, a switch case or a <Show> tu
     ["function Orders({ order }) {\n  if (!order) {\n    return null;\n  }\n\n  return (\n    <div>\n      <h3>Orders</h3>\n      <Badge>New</Badge>\n    </div>\n  );\n}\n", 9],
     ["function Nav() {\n  const open = () => {\n    if (ready) show();\n  };\n\n  return <Badge onHover={open}>New</Badge>;\n}\n", 6],
     ["<Show when={ready()}>\n  <p>Ready</p>\n</Show>\n<Badge>New</Badge>\n", 4],
-  ]) assert.deepStrictEqual(linesFor("static-badge", src, "Nav.tsx"), [line], src);
+  ] as const) assert.deepStrictEqual(linesFor("static-badge", src, "Nav.tsx"), [line], src);
 });
 
 test("decorative-numbering flags 01 and 02 labels on feature cards, not real steps", () => {
@@ -2187,7 +2188,7 @@ test("default-accent flags Tailwind's indigo or violet as the accent, once per f
     ["const GlobalStyle = createGlobalStyle`:root { --brand: #8b5cf6; }`;\n", "GlobalStyle.ts"],
     ['export const buttonVariants = cva("inline-flex", {\n  variants: {\n    variant: {\n      default: "bg-indigo-600 text-white",\n    },\n  },\n});\n', "button.tsx", 4],
     ['const btn = tv({ base: "bg-violet-600 text-white" });\n', "button.ts"],
-  ];
+  ] as const;
   for (const [src, file, line = 1] of yes) assert.deepStrictEqual(linesFor("default-accent", src, file), [line], src);
   const page = '<meta name="theme-color" content="#4b3ff0">\n<style>\n:root { --primary: #4b3ff0; }\n.btn { background: var(--primary); }\n</style>\n<button class="btn bg-indigo-600">Go</button>\n';
   assert.deepStrictEqual(linesFor("default-accent", page, "index.html"), [1]);

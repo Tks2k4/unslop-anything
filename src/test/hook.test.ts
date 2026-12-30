@@ -1,11 +1,11 @@
 "use strict";
 
-const test = require("node:test");
-const assert = require("node:assert");
-const path = require("path");
-const fs = require("fs");
-const os = require("os");
-const { spawnSync } = require("child_process");
+import test = require("node:test");
+import assert = require("node:assert");
+import path = require("path");
+import fs = require("fs");
+import os = require("os");
+import { spawnSync } from "child_process";
 
 const hookPath = path.join(__dirname, "..", "skills", "unslop-anything", "scripts", "hook.js");
 const cliPath = path.join(__dirname, "..", "cli", "install.js");
@@ -292,7 +292,7 @@ test("hook refuses without the installed skill, with unreadable settings, and wi
       ['{ "hooks": null }', /hooks in .*settings\.json is not an object/],
       ['{ "hooks": { "PostToolUse": { "matcher": "Write" } } }', /hooks\.PostToolUse in .*settings\.json is not a list, so the file was left alone\.\n$/],
       ['{ "hooks": { "PostToolUse": null } }', /hooks\.PostToolUse in .*settings\.json is not a list/],
-    ];
+    ] as const;
     for (const [text, message] of wrongShapes) {
       fs.writeFileSync(settingsPath, text);
       const wrong = cli(["hook"], { cwd: home, home });

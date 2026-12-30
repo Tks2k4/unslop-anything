@@ -1,10 +1,11 @@
 "use strict";
+import detectAPI = require("../skills/unslop-anything/scripts/detect.js");
 
-const test = require("node:test");
-const assert = require("node:assert");
-const fs = require("fs");
-const path = require("path");
-const { rules } = require("../skills/unslop-anything/scripts/detect.js");
+import test = require("node:test");
+import assert = require("node:assert");
+import fs = require("fs");
+import path = require("path");
+const { rules } = detectAPI;
 
 const root = path.join(__dirname, "..");
 const skill = path.join(root, "skills", "unslop-anything");
@@ -172,7 +173,7 @@ test("the detector docs name every record option and what --json prints (issue #
 });
 
 test("the JSX suppression form is documented and works", () => {
-  const { scanSource } = require("../skills/unslop-anything/scripts/detect.js");
+  const { scanSource } = detectAPI;
   assert.ok(read(path.join(reference, "tells.md")).includes("{/* unslop-anything-ignore <rule-id> */}"));
   assert.ok(detectorMd.includes("{/* unslop-anything-ignore <rule-id> */}"));
   const dot = '<span className="w-2 h-2 rounded-full bg-green-500" />';
@@ -183,7 +184,7 @@ test("the JSX suppression form is documented and works", () => {
 });
 
 test("the skipped folders named in the docs are skipped by the detector", () => {
-  const { scan } = require("../skills/unslop-anything/scripts/detect.js");
+  const { scan } = detectAPI;
   const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "unslop-"));
   try {
     const dot = 'export const A = () => <span className="w-2 h-2 rounded-full bg-green-500" />;\n';
@@ -208,7 +209,7 @@ test("the skipped folders named in the docs are skipped by the detector", () => 
 });
 
 test("the default-lucide examples in tells.md are icons the rule counts (issue #556)", () => {
-  const { scanSource } = require("../skills/unslop-anything/scripts/detect.js");
+  const { scanSource } = detectAPI;
   const line = read(path.join(reference, "tells.md"))
     .split("\n")
     .find((l) => l.includes("[`default-lucide`]"));

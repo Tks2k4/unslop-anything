@@ -1,17 +1,18 @@
 "use strict";
+import detectAPI = require("../skills/unslop-anything/scripts/detect.js");
 
-const test = require("node:test");
-const assert = require("node:assert");
-const path = require("path");
-const fs = require("fs");
-const os = require("os");
-const { spawnSync } = require("child_process");
-const { scan, scanSource, rules, main, blankComments, STACK_BY_EXT } = require("../skills/unslop-anything/scripts/detect.js");
+import test = require("node:test");
+import assert = require("node:assert");
+import path = require("path");
+import fs = require("fs");
+import os = require("os");
+import { spawnSync } from "child_process";
+const { scan, scanSource, rules, main, blankComments, STACK_BY_EXT } = detectAPI;
 
 const detectPath = path.join(__dirname, "..", "skills", "unslop-anything", "scripts", "detect.js");
 const OOPS = 'const a = "Oops";\n';
 
-function withTree(files, fn, { config = true } = {}) {
+function withTree(files: Record<string, string>, fn, { config = true } = {}) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "unslop-")));
   try {
     const all = config && !(".unslop-anything/config.json" in files) ? { ".unslop-anything/config.json": "{}", ...files } : files;
@@ -27,10 +28,10 @@ function withTree(files, fn, { config = true } = {}) {
 }
 
 const relTo = (root, f) => path.relative(root, path.resolve(f.file)).split(path.sep).join("/");
-const scanned = (root, opts = { platform: "universal" }, targets = [root]) =>
+const scanned = (root, opts: Parameters<typeof scan>[1] = { platform: "universal" }, targets = [root]) =>
   scan(targets, opts).findings.map((f) => relTo(root, f)).sort();
 
-function run(args, { cwd } = {}) {
+function run(args: string[], { cwd }: {cwd?: string} = {}) {
   const before = process.cwd();
   const log = console.log;
   const err = console.error;
@@ -337,7 +338,7 @@ test("--sarif carries the snippet in the region and lists unreadable files as no
     const read = fs.readFileSync;
     fs.readFileSync = (f, ...rest) => {
       if (f === bad) throw Object.assign(new Error("EACCES"), { code: "EACCES" });
-      return read(f, ...rest);
+      return read.call(fs, f, ...rest);
     };
     let outcome;
     try {

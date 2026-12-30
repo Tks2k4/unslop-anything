@@ -1,10 +1,11 @@
 "use strict";
+import detectAPI = require("../skills/unslop-anything/scripts/detect.js");
 
-const test = require("node:test");
-const assert = require("node:assert");
-const path = require("path");
-const fs = require("fs");
-const { scan, scanSource, rules, isSlopHue, main, blankComments } = require("../skills/unslop-anything/scripts/detect.js");
+import test = require("node:test");
+import assert = require("node:assert");
+import path = require("path");
+import fs = require("fs");
+const { scan, scanSource, rules, isSlopHue, main, blankComments } = detectAPI;
 
 const fixtures = path.join(__dirname, "fixtures");
 
@@ -664,7 +665,7 @@ test("oops-error and buzzword-copy leave a component, a variable or an attribute
     ["Text(\"Oops\")\nText(\"Seamless sync\")\n", "Page.swift", ["oops-error:1", "buzzword-copy:2"]],
     [".empty::after { content: \"Oops\"; }\n", "page.css", ["oops-error:1"]],
     ["<resources>\n  <string name=\"oops\">Oops</string>\n</resources>\n", "strings.xml", ["oops-error:2"]],
-  ]) {
+  ] as const) {
     assert.deepStrictEqual(found(src, file).sort(), [...want].sort(), src);
   }
 });
@@ -1769,7 +1770,7 @@ test("emoji-icon and template-punctuation leave the text of a command line progr
     [`import { bold } from "./chalk";\n${steps}`, "src/steps.ts", ["emoji-icon", "template-punctuation"]],
     ['import chalk from "chalk";\n\nexport default () => <a href="/docs">Open the docs →</a>;\n', "app/page.tsx", ["template-punctuation"]],
     ['import { Text } from "react-native";\n\nexport const Done = () => <Text>✅ Saved</Text>;\n', "src/Done.tsx", ["emoji-icon"]],
-  ]) {
+  ] as const) {
     assert.deepStrictEqual(rules(src, file), expected, src);
   }
 });
@@ -2118,7 +2119,7 @@ test("--list-rules shows stacks and platforms, and --json includes them", () => 
     assert.strictEqual(main(["--list-rules", "--json"]), 0);
     const listed = JSON.parse(out);
     assert.strictEqual(listed.length, rules.length);
-    const byId = new Map(listed.map((r) => [r.id, r]));
+    const byId = new Map<string, {stacks: string[] | "all"; platforms: string[] | "all"}>(listed.map((r) => [r.id, r]));
     for (const r of listed) {
       assert.ok(r.id && r.severity && r.family && r.message && r.fix);
       assert.ok("stacks" in r && "platforms" in r);
@@ -3777,7 +3778,7 @@ test("slop-gradient reads only the gradient's own colors (issue #67)", () => {
     // A "$" identifier, and a member of another object that shares the name.
     ['const $g = ctx.createLinearGradient(0, 0, 1, 0);\n$g.addColorStop(0, "#7c3aed");\n', "a.js", [1]],
     ['const g = ctx.createLinearGradient(0, 0, 1, 0);\ng.addColorStop(0, "#ffffff");\nother.g.addColorStop(0, "#7c3aed");\n', "a.js", []],
-  ];
+  ] as const;
   for (const [src, file, lines] of spread) assert.deepStrictEqual(gradientLines(src, file), lines, src);
 });
 
@@ -4640,7 +4641,7 @@ test("an unreadable file makes the scan fail, not pass", () => {
   const read = fs.readFileSync;
   fs.readFileSync = (f, ...rest) => {
     if (f === file) throw Object.assign(new Error("EACCES"), { code: "EACCES" });
-    return read(f, ...rest);
+    return read.call(fs, f, ...rest);
   };
   const err = console.error;
   const log = console.log;
@@ -5191,7 +5192,7 @@ test("img-no-alt reads the avatar and card images of UI libraries", () => {
     ['import { CardImg } from "reactstrap";\nexport const Item = () => <CardImg top src={photo} />;\n', 2],
     ['<script>\n  import { Img } from "flowbite-svelte";\n</script>\n<Img src={logo} />\n', 4, "Logo.svelte"],
     ['import { Img } from "jsx-email";\nexport const Mail = () => <Img src={logo} width="80" />;\n', 2],
-  ]) {
+  ] as const) {
     assert.deepStrictEqual(lines(src, file), [line], src);
   }
 
@@ -5216,7 +5217,7 @@ test("img-no-alt reads a component made with styled.img in the same file", () =>
     ["const Photo = tw.img`rounded-full`;\nexport const Card = () => <Photo src={src} />;\n", 2],
     ["const Cover = styled('img')({ width: '100%' });\nexport const Card = () => <><img src={src} alt=\"\" /><Cover src={src} /></>;\n", 2],
     ["export const Card = () => <Photo src={src} />;\nconst Photo = styled(motion.img)`border-radius: 50%;`;\n", 1],
-  ]) {
+  ] as const) {
     assert.deepStrictEqual(lines(src), [line], src);
   }
 
@@ -5508,7 +5509,7 @@ test("img-no-alt decodes markup before reading Vue and Angular ARIA bindings (is
   for (const [file, binding] of [
     ["a.vue", (attr) => ":" + attr],
     ["a.component.html", (attr) => `[attr.${attr}]`],
-  ]) {
+  ] as const) {
     for (const [attr, value, expected] of [
       ["aria-label", "'&#32;'", ["img-no-alt"]],
       ["aria-label", "&apos;&nbsp;&apos;", ["img-no-alt"]],
@@ -5520,7 +5521,7 @@ test("img-no-alt decodes markup before reading Vue and Angular ARIA bindings (is
       ["aria-hidden", "&quot;tr&#117;e&quot;", []],
       ["aria-hidden", "&#102;alse", ["img-no-alt"]],
       ["aria-hidden", "&quot;&amp;#116;rue&quot;", ["img-no-alt"]],
-    ]) {
+    ] as const) {
       const attributes = `${binding(attr)}="${value}"`;
       assert.deepStrictEqual(rulesFor(attributes, file), expected, `${file}: ${attributes}`);
     }
@@ -7106,7 +7107,7 @@ test("focus-removed accepts the ring that a field's wrapper draws", () => {
     [".search:focus-within { z-index: 1; }\n.search input { outline: none; }\n", "search.css", 2],
     [".search:focus-within { border-color: #2563eb; }\n.login input { outline: none; }\n", "search.css", 2],
     [".menu-box:focus-within { border-color: #2563eb; }\n.menu-item { outline: none; }\n", "menu.css", 2],
-  ]) {
+  ] as const) {
     assert.deepStrictEqual(lines(src, file), [line], src);
   }
 });
@@ -7189,7 +7190,7 @@ test("focus-removed reads the focus styles of styled-components and Emotion temp
     ["const Input = styled.input`\n  outline: none;\n  &:focus { box-shadow: none; }\n`;\n", 2],
     ["const Card = styled.div`\n  button { outline: none; }\n  a:focus { border-color: blue; }\n`;\n", 2],
     ["// don't\nconst Button = styled.button`\n  outline: none;\n  transition: ${transition};\n`;\n", 3],
-  ]) {
+  ] as const) {
     assert.deepStrictEqual(lines(src), [line], src);
   }
 });
@@ -7223,7 +7224,7 @@ test("focus-removed reads the focus styles of style objects and style props", ()
     ["const card = {\n  outline: 'none',\n  '& a:focus': { borderColor: 'blue' },\n};\n", 2],
     ["const input = {\n  outline: 'none',\n  '&:-webkit-autofill:focus': { boxShadow: '0 0 0 100px white inset' },\n};\n", 2],
     ['<input autoFocus style={{ outline: "none" }} onFocus={() => track("focus")} />\n'],
-  ]) {
+  ] as const) {
     assert.deepStrictEqual(lines(src), [line], src);
   }
 });
@@ -7568,7 +7569,7 @@ test("nested-cards knows the card tags of CoreUI, MDB, Nebular, Ignite UI, Vuest
     ["calcite-card", "page.html", ["calcite-chip", "calcite-list"]], ["ix-card", "page.html", ["ix-card-content", "ix-card-title"]],
     ["IxCard", "Page.tsx", ["IxCardContent", "IxCardTitle"]], ["md-elevated-card", "page.html", ["md-divider", "md-list"]],
     ["md-filled-card", "page.html", ["md-divider", "md-list"]], ["md-outlined-card", "page.html", ["md-divider", "md-list"]],
-  ]) {
+  ] as const) {
     const [body, head] = parts;
     assert.deepStrictEqual(lines(`<${name}>\n  <${body}>\n    <${name}>x</${name}>\n  </${body}>\n</${name}>\n`, file), [1], name);
     assert.deepStrictEqual(lines(`<${name}>\n  <${head}>x</${head}>\n  <${body}>x</${body}>\n</${name}>\n<${name}>x</${name}>\n`, file), [], name);
@@ -13878,7 +13879,7 @@ test("focus-removed accepts a background or an underline that comes with the foc
     [".item:focus { @apply outline-none bg-transparent; }\n"],
     [".field { background: #fff; }\n.field:focus { outline: none; background: #FFF; }\n", 2],
     [".item { outline: none; }\n.item:hover { background: #eff6ff; }\n"],
-  ]) {
+  ] as const) {
     assert.deepStrictEqual(lines(src), [line], src);
   }
 });
@@ -17698,7 +17699,7 @@ test("fixed-text-size reads Kotlin fontScale = 1f, .dp.toSp() and setTextSize in
     ["label.setTextSize(COMPLEX_UNIT_PT, 9f)\n", 1],
     ["label.setTextSize(COMPLEX_UNIT_MM, 3f)\n", 1],
     ["label.setTextSize(COMPLEX_UNIT_IN, 0.12f)\n", 1],
-  ]) assert.deepStrictEqual(lines(src), [line], src);
+  ] as const) assert.deepStrictEqual(lines(src), [line], src);
   // Near misses: sp follows the user's text size setting, and a Density with
   // no fontScale pins nothing.
   for (const src of [
@@ -17729,7 +17730,7 @@ test("fixed-text-size reads Compose's non-scaled sp, a size divided by fontScale
     ["val size = 14f / density.fontScale\n", 1],
     ["val size = 14f/fontScale\n", 1],
     ["val size = 14f / (context.resources.configuration.fontScale)\n", 1],
-  ]) assert.deepStrictEqual(lines(src), [line], src);
+  ] as const) assert.deepStrictEqual(lines(src), [line], src);
   // Reading the scale, a division by something else, and text that is not code stay quiet.
   for (const src of [
     "val large = LocalDensity.current.fontScale > 1.3f\n",
@@ -17762,7 +17763,7 @@ test("fixed-text-size reads a positional Density(..., 1f) fontScale (issue #750)
     // The first argument runs to its own closing parenthesis.
     ["val d = Density(context.resources.displayMetrics.density, 1f)\n", 1],
     ["val d = Density(scale(context, 2f), 1.0f)\n", 1],
-  ]) assert.deepStrictEqual(lines(src), [line], src);
+  ] as const) assert.deepStrictEqual(lines(src), [line], src);
   // Near misses: a fixed value other than 1, no font scale at all, a bare
   // variable, a string literal, and a @Preview annotation stay quiet.
   for (const src of [
@@ -17935,7 +17936,7 @@ test("zoom-disabled reads page-level touch-action without pinch zoom (issue #119
     ["<style>\nbody { touch-action: pan-x pan-y; }\n</style>", "index.html", 2],
     ["<style>* { touch-action: pan-y; }</style>", "index.html", 1],
     ['<meta name="viewport" content="width=device-width, user-scalable=no">', "index.html", 1],
-  ]) {
+  ] as const) {
     assert.deepStrictEqual(hits(source, file).map((f) => f.line), [line], source);
   }
   for (const source of [

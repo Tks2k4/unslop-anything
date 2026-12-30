@@ -1,13 +1,14 @@
 "use strict";
+import detectAPI = require("../skills/unslop-anything/scripts/detect.js");
 
-const test = require("node:test");
-const assert = require("node:assert");
-const path = require("path");
-const fs = require("fs");
-const os = require("os");
-const { scan, main } = require("../skills/unslop-anything/scripts/detect.js");
+import test = require("node:test");
+import assert = require("node:assert");
+import path = require("path");
+import fs = require("fs");
+import os = require("os");
+const { scan, main } = detectAPI;
 
-function withTree(files, fn) {
+function withTree(files: Record<string, string>, fn) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "unslop-int-"));
   try {
     for (const [name, content] of Object.entries(files)) {
@@ -46,7 +47,7 @@ test("a scoped web framework other than Remix is still not mistaken for web", ()
 test("a scan target that does not exist is named in the error", () => {
   withTree({}, (root) => {
     const missing = path.join(root, "nope");
-    assert.throws(() => scan([missing]), (error) => error.message === `Cannot read ${missing}`);
+    assert.throws(() => scan([missing]), (error) => error instanceof Error && error.message === `Cannot read ${missing}`);
   });
 });
 

@@ -1,9 +1,27 @@
 "use strict";
 
-const test = require("node:test");
-const assert = require("node:assert");
-const path = require("path");
+import test = require("node:test");
+import assert = require("node:assert");
+import path = require("path");
 
+// These tests provide only the DOM methods consumed by the browser probe.
+interface MockNode {
+  style?: Record<string, string>;
+  visibility?: string;
+  pseudo?: Record<string, object>;
+  querySelectorAll?: (selector: string) => object[];
+  getAttribute?: (key: string) => string | null;
+  [key: string]: unknown;
+}
+const browser = globalThis as unknown as {
+  innerWidth?: number; innerHeight?: number;
+  document?: {
+    body?: object; documentElement?: {clientWidth?: number; scrollWidth?: number};
+    elementFromPoint?: (x: number, y: number) => object;
+    [key: string]: unknown;
+  };
+  getComputedStyle?: (node: MockNode, side?: string) => object;
+};
 const probePath = path.join(__dirname, "..", "skills", "unslop-anything", "scripts", "dom-probe.js");
 
 test("the DOM probe leaves a link inside a sentence out of small targets (issue #1284)", (t) => {
@@ -16,7 +34,7 @@ test("the DOM probe leaves a link inside a sentence out of small targets (issue 
     textContent,
     outerHTML: "<" + tagName.toLowerCase() + ">",
   });
-  const body = { tagName: "BODY", childNodes: [] };
+  const body: MockNode = { tagName: "BODY", childNodes: [] };
   const sentence = { tagName: "P", childNodes: [] };
   const terms = control("A", "terms", 36, sentence);
   const privacy = control("A", "privacy policy", 91, sentence);
@@ -25,8 +43,8 @@ test("the DOM probe leaves a link inside a sentence out of small targets (issue 
   body.childNodes = [text("\n  "), sentence, text("\n  "), help, text("\n  ")];
   let controls = [terms, privacy, help];
   body.querySelectorAll = (selector) => selector.startsWith("button,") ? controls : [];
-  globalThis.getComputedStyle = () => ({});
-  globalThis.document = {
+  browser.getComputedStyle = () => ({});
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -34,8 +52,8 @@ test("the DOM probe leaves a link inside a sentence out of small targets (issue 
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   assert.deepStrictEqual(require(probePath)().small, ["Help 31x19"]);
@@ -48,7 +66,7 @@ test("the DOM probe leaves a link inside a sentence out of small targets (issue 
 });
 
 test("the DOM probe knows the default name of a submit or reset input", (t) => {
-  const control = (tagName, attrs, props) => ({
+  const control = (tagName, attrs, props?: object) => ({
     tagName,
     getAttribute: (key) => attrs[key] ?? null,
     getBoundingClientRect: () => ({ width: 90, height: 40, right: 90 }),
@@ -64,8 +82,8 @@ test("the DOM probe knows the default name of a submit or reset input", (t) => {
     control("INPUT", { id: "empty", type: "submit", value: "" }),
     control("INPUT", { id: "button", type: "button" }),
   ];
-  globalThis.getComputedStyle = () => ({});
-  globalThis.document = {
+  browser.getComputedStyle = () => ({});
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -73,8 +91,8 @@ test("the DOM probe knows the default name of a submit or reset input", (t) => {
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   assert.deepStrictEqual(require(probePath)().noName, ["<input id=empty>", "<input id=button>"]);
@@ -93,8 +111,8 @@ test("the DOM probe measures an open aria-modal dialog instead of the page behin
     })) : []),
   });
   let modals = [];
-  globalThis.getComputedStyle = (e) => ({ ...e.style });
-  globalThis.document = {
+  browser.getComputedStyle = (e) => ({ ...e.style });
+  browser.document = {
     querySelector: () => null,
     querySelectorAll: (selector) => (selector === "[aria-modal=true]" ? modals : []),
     getElementById: () => null,
@@ -103,8 +121,8 @@ test("the DOM probe measures an open aria-modal dialog instead of the page behin
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
   const probe = require(probePath);
 
@@ -116,9 +134,9 @@ test("the DOM probe measures an open aria-modal dialog instead of the page behin
 
   const drawer = { ...area(1), contains: (e) => e === drawer };
   modals = [drawer];
-  globalThis.document.elementFromPoint = () => drawer;
+  browser.document.elementFromPoint = () => drawer;
   assert.strictEqual(probe().controls, 1, "open");
-  globalThis.document.elementFromPoint = () => globalThis.document.body;
+  browser.document.elementFromPoint = () => browser.document.body;
   assert.strictEqual(probe().controls, 5, "off the screen or behind the page");
 });
 
@@ -142,14 +160,14 @@ test("the DOM probe leaves the content of a closed details out", (t) => {
     { nodeValue: "Closed answer", parentElement: el("P", false) },
     { nodeValue: "Open answer", parentElement: el("P", true) },
   ];
-  globalThis.getComputedStyle = (e) => ({
+  browser.getComputedStyle = (e) => ({
     fontSize: "16px",
     fontWeight: "400",
     color: "rgb(0, 0, 0)",
     backgroundColor: "rgba(0, 0, 0, 0)",
     ...e.style,
   });
-  globalThis.document = {
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -157,8 +175,8 @@ test("the DOM probe leaves the content of a closed details out", (t) => {
     createTreeWalker: () => ({ nextNode: () => texts.shift() }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)();
@@ -201,7 +219,7 @@ test("DOM probe measures contrast for oklch() text and background colors (issue 
     return el;
   };
 
-  const body = makeEl("body", { backgroundColor: "rgb(255, 255, 255)" });
+  const body: MockNode = makeEl("body", { backgroundColor: "rgb(255, 255, 255)" });
   body.querySelectorAll = () => [];
 
   const lightOnWhite = makeEl("p", { backgroundColor: "rgb(255, 255, 255)", color: "oklch(0.85 0 0)" }, body);
@@ -222,13 +240,13 @@ test("DOM probe measures contrast for oklch() text and background colors (issue 
     { nodeValue: "Hue in deg.", parentElement: degHue }
   ];
 
-  const prevDoc = globalThis.document;
-  const prevGcs = globalThis.getComputedStyle;
-  const prevW = globalThis.innerWidth;
-  const prevH = globalThis.innerHeight;
-  globalThis.innerWidth = 1280;
-  globalThis.innerHeight = 800;
-  globalThis.document = {
+  const prevDoc = browser.document;
+  const prevGcs = browser.getComputedStyle;
+  const prevW = browser.innerWidth;
+  const prevH = browser.innerHeight;
+  browser.innerWidth = 1280;
+  browser.innerHeight = 800;
+  browser.document = {
     body,
     documentElement: { scrollWidth: 1280 },
     querySelector() { return null; },
@@ -238,7 +256,7 @@ test("DOM probe measures contrast for oklch() text and background colors (issue 
       return { nextNode() { return idx < textNodes.length ? textNodes[idx++] : null; } };
     }
   };
-  globalThis.getComputedStyle = (el) => styles.get(el);
+  browser.getComputedStyle = (el) => styles.get(el);
 
   try {
     const r = probe();
@@ -256,15 +274,15 @@ test("DOM probe measures contrast for oklch() text and background colors (issue 
     const degFail = r.contrastFails.find((f) => f.sample === "Hue in deg.");
     assert.strictEqual(gradFail.ratio, degFail.ratio);
   } finally {
-    globalThis.document = prevDoc;
-    globalThis.getComputedStyle = prevGcs;
-    globalThis.innerWidth = prevW;
-    globalThis.innerHeight = prevH;
+    browser.document = prevDoc;
+    browser.getComputedStyle = prevGcs;
+    browser.innerWidth = prevW;
+    browser.innerHeight = prevH;
   }
 });
 
 test("the DOM probe leaves cards inside a scroller out of the overflow offenders", (t) => {
-  const el = (className, right, style, parentElement) => ({
+  const el = (className, right, style, parentElement?: object) => ({
     tagName: "DIV",
     className,
     children: [],
@@ -275,17 +293,17 @@ test("the DOM probe leaves cards inside a scroller out of the overflow offenders
     getAttribute: () => null,
     getBoundingClientRect: () => ({ width: 200, height: 20, right }),
   });
-  const body = el("body", 1000, { overflowX: "hidden" });
+  const body: MockNode = el("body", 1000, { overflowX: "hidden" });
   const row = el("row", 300, { overflowX: "auto" }, body);
   const cards = Array.from({ length: 9 }, () => el("card", 1400, {}, row));
   const buy = el("buy", 1100, {}, el("banner", 1000, { overflowX: "hidden" }, body));
   const wide = el("wide", 1200, {}, body);
   const menu = el("menu", 1300, { position: "absolute" }, row);
   body.querySelectorAll = (selector) => (selector === "*" ? [row, ...cards, buy, wide, menu] : []);
-  const prevW = globalThis.innerWidth;
-  globalThis.innerWidth = 1000;
-  globalThis.getComputedStyle = (e) => e.style;
-  globalThis.document = {
+  const prevW = browser.innerWidth;
+  browser.innerWidth = 1000;
+  browser.getComputedStyle = (e) => e.style;
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 1300 },
@@ -293,9 +311,9 @@ test("the DOM probe leaves cards inside a scroller out of the overflow offenders
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    globalThis.innerWidth = prevW;
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    browser.innerWidth = prevW;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   // the menu is absolute and the row does not position it, so the row does not cut it
@@ -316,8 +334,8 @@ test("the DOM probe reads each aria-labelledby reference in order (issue #1282)"
     control({ "aria-labelledby": "verb object", "aria-label": "Keep override" }),
   ];
   const labels = new Map([["empty", " "], ["verb", " Save "], ["object", " draft "]]);
-  globalThis.getComputedStyle = () => ({});
-  globalThis.document = {
+  browser.getComputedStyle = () => ({});
+  browser.document = {
     querySelector: () => null,
     getElementById: (id) => labels.has(id) ? { textContent: labels.get(id) } : null,
     documentElement: { scrollWidth: 0 },
@@ -325,8 +343,8 @@ test("the DOM probe reads each aria-labelledby reference in order (issue #1282)"
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const { noName, small } = require(probePath)();
@@ -336,7 +354,7 @@ test("the DOM probe reads each aria-labelledby reference in order (issue #1282)"
 
 test("the DOM probe counts the area a pseudo-element adds to a small target", (t) => {
   const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
-  const row = {
+  const row: MockNode = {
     tagName: "LI",
     style: { position: "relative" },
     clientLeft: 0,
@@ -346,7 +364,7 @@ test("the DOM probe counts the area a pseudo-element adds to a small target", (t
     childNodes: [],
     getBoundingClientRect: () => rect(16, 100, 358, 60),
   };
-  const control = (textContent, box, position, pseudo) => ({
+  const control = (textContent, box, position, pseudo?: object) => ({
     tagName: "A",
     textContent,
     parentElement: row,
@@ -359,7 +377,7 @@ test("the DOM probe counts the area a pseudo-element adds to a small target", (t
     getAttribute: () => null,
     getBoundingClientRect: () => box,
   });
-  const inset = (value, extra) => ({ "::after": { content: '""', position: "absolute", top: value, right: value, bottom: value, left: value, ...extra } });
+  const inset = (value, extra?: object) => ({ "::after": { content: '""', position: "absolute", top: value, right: value, bottom: value, left: value, ...extra } });
   const name = rect(28, 110, 93, 23);
   const icon = rect(28, 110, 24, 24);
   const controls = [
@@ -373,8 +391,8 @@ test("the DOM probe counts the area a pseudo-element adds to a small target", (t
     control("Tooltip", icon, "relative", inset("-40px", { bottom: "30px", opacity: "0" })),
   ];
   const body = { tagName: "BODY", childNodes: [], querySelectorAll: (selector) => (selector.startsWith("button,") ? controls : []) };
-  globalThis.getComputedStyle = (e, side) => (side ? { content: "none", ...e.pseudo?.[side] } : { ...e.style });
-  globalThis.document = {
+  browser.getComputedStyle = (e, side) => (side ? { content: "none", ...e.pseudo?.[side] } : { ...e.style });
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -382,15 +400,15 @@ test("the DOM probe counts the area a pseudo-element adds to a small target", (t
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   assert.deepStrictEqual(require(probePath)({ minTarget: 44 }).small, ["Alone 93x23", "Own box 93x23", "Not drawn 93x23", "Not hit 93x23", "Hidden 93x23", "Tooltip 24x24"]);
 });
 
 test("the DOM probe leaves a visually hidden input out of small targets", (t) => {
-  const input = (width, height, label, drawn) => ({
+  const input = (width, height, label, drawn?: object) => ({
     tagName: "INPUT",
     labels: [{ textContent: label, ...(drawn && { getBoundingClientRect: () => drawn }) }],
     getAttribute: () => null,
@@ -398,8 +416,8 @@ test("the DOM probe leaves a visually hidden input out of small targets", (t) =>
     outerHTML: "<input>",
   });
   const controls = [input(1, 1, "Wifi"), input(13, 13, "Terms"), input(200, 1, "Volume"), input(1, 1, "Drawn", { width: 16, height: 16 }), input(1, 1, "Row", { width: 200, height: 40 })];
-  globalThis.getComputedStyle = () => ({});
-  globalThis.document = {
+  browser.getComputedStyle = () => ({});
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -407,8 +425,8 @@ test("the DOM probe leaves a visually hidden input out of small targets", (t) =>
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)();
@@ -527,20 +545,20 @@ test("a link that holds only an image with alt text is not listed as having no n
     }
   };
 
-  const prevDoc = globalThis.document;
-  const prevGcs = globalThis.getComputedStyle;
-  const prevW = globalThis.innerWidth;
-  const prevH = globalThis.innerHeight;
-  globalThis.innerWidth = 1280;
-  globalThis.innerHeight = 800;
-  globalThis.document = {
+  const prevDoc = browser.document;
+  const prevGcs = browser.getComputedStyle;
+  const prevW = browser.innerWidth;
+  const prevH = browser.innerHeight;
+  browser.innerWidth = 1280;
+  browser.innerHeight = 800;
+  browser.document = {
     body,
     documentElement: { scrollWidth: 1280 },
     querySelector() { return null; },
     getElementById() { return null; },
     createTreeWalker() { return { nextNode() { return null; } }; }
   };
-  globalThis.getComputedStyle = (el) => styles.get(el) || {
+  browser.getComputedStyle = (el) => styles.get(el) || {
     visibility: "visible",
     display: "inline",
     cursor: "auto",
@@ -565,10 +583,10 @@ test("a link that holds only an image with alt text is not listed as having no n
     ]);
     assert.deepStrictEqual(r.small, ["Acme home 32x19", "Save 20x20", "Help 31x19"]);
   } finally {
-    globalThis.document = prevDoc;
-    globalThis.getComputedStyle = prevGcs;
-    globalThis.innerWidth = prevW;
-    globalThis.innerHeight = prevH;
+    browser.document = prevDoc;
+    browser.getComputedStyle = prevGcs;
+    browser.innerWidth = prevW;
+    browser.innerHeight = prevH;
   }
 });
 
@@ -579,14 +597,14 @@ test("the DOM probe reads TODO as a note and todo as a word", (t) => {
     getBoundingClientRect: () => ({ width: 80, height: 20, right: 80 }),
   };
   const texts = ["My todo list", "Add Todo", "TODO: real copy", "tbd"].map((nodeValue) => ({ nodeValue, parentElement }));
-  globalThis.getComputedStyle = (e) => ({
+  browser.getComputedStyle = (e) => ({
     fontSize: "16px",
     fontWeight: "400",
     color: "rgb(0, 0, 0)",
     backgroundColor: "rgba(0, 0, 0, 0)",
     ...e.style,
   });
-  globalThis.document = {
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -594,8 +612,8 @@ test("the DOM probe reads TODO as a note and todo as a word", (t) => {
     createTreeWalker: () => ({ nextNode: () => texts.shift() }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   assert.deepStrictEqual(require(probePath)().copy, ["TODO: real copy", "tbd"]);
@@ -616,9 +634,9 @@ test("DOM probe flags mockup and mock-up in product copy", (t) => {
   ];
   let idx = 0;
 
-  globalThis.innerWidth = 1280;
-  globalThis.innerHeight = 800;
-  globalThis.getComputedStyle = () => ({
+  browser.innerWidth = 1280;
+  browser.innerHeight = 800;
+  browser.getComputedStyle = () => ({
     visibility: "visible",
     display: "block",
     backgroundColor: "rgb(255, 255, 255)",
@@ -628,7 +646,7 @@ test("DOM probe flags mockup and mock-up in product copy", (t) => {
     fontWeight: "400",
     opacity: "1"
   });
-  globalThis.document = {
+  browser.document = {
     body,
     documentElement: { scrollWidth: 1280 },
     querySelector: () => null,
@@ -636,10 +654,10 @@ test("DOM probe flags mockup and mock-up in product copy", (t) => {
     createTreeWalker: () => ({ nextNode: () => nodes[idx++] || null })
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
-    delete globalThis.innerWidth;
-    delete globalThis.innerHeight;
+    delete browser.getComputedStyle;
+    delete browser.document;
+    delete browser.innerWidth;
+    delete browser.innerHeight;
   });
 
   assert.deepStrictEqual(probe().copy, [
@@ -650,7 +668,7 @@ test("DOM probe flags mockup and mock-up in product copy", (t) => {
 
 test("the DOM probe leaves hidden text out of a button's name", (t) => {
   const text = (nodeValue) => ({ nodeType: 3, nodeValue });
-  const el = (tagName, childNodes, attributes = {}, style = {}) => {
+  const el = (tagName, childNodes, attributes: Record<string, string> = {}, style = {}) => {
     const node = {
       nodeType: 1,
       tagName,
@@ -672,8 +690,8 @@ test("the DOM probe leaves hidden text out of a button's name", (t) => {
     el("BUTTON", [el("SPAN", [text("Loading")], {}, { display: "none" })], { id: "not displayed" }),
     el("BUTTON", [icon("add"), text(" New "), el("B", [text("note")])]),
   ];
-  globalThis.getComputedStyle = (e) => e.style;
-  globalThis.document = {
+  browser.getComputedStyle = (e) => e.style;
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -681,8 +699,8 @@ test("the DOM probe leaves hidden text out of a button's name", (t) => {
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)();
@@ -706,8 +724,8 @@ test("DOM probe names inputs from alt or button value, not typed value or option
     control("INPUT", { type: "submit" }, { value: "Go" }),
     control("INPUT", { type: "text", "aria-label": "Email" }, { value: "jane@x.com" }),
   ];
-  globalThis.getComputedStyle = () => ({});
-  globalThis.document = {
+  browser.getComputedStyle = () => ({});
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -715,8 +733,8 @@ test("DOM probe names inputs from alt or button value, not typed value or option
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   assert.deepStrictEqual(require(probePath)().noName, ["<input typed>", "<select>", "<textarea>"]);
@@ -724,7 +742,7 @@ test("DOM probe names inputs from alt or button value, not typed value or option
 
 test("the DOM probe leaves out controls that nobody can reach", (t) => {
   let holdsRoot = false;
-  const control = (id, tabindex, inside, pointerEvents) => ({
+  const control = (id, tabindex, inside?: string, pointerEvents?: string) => ({
     tagName: "INPUT",
     style: { pointerEvents },
     closest: (selector) => (selector === inside ? { contains: () => holdsRoot } : null),
@@ -739,8 +757,8 @@ test("the DOM probe leaves out controls that nobody can reach", (t) => {
     control("hidden but focusable", null, "[aria-hidden=true]"),
     control("only out of the tab order", "-1"),
   ];
-  globalThis.getComputedStyle = (e) => e.style;
-  globalThis.document = {
+  browser.getComputedStyle = (e) => e.style;
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -748,8 +766,8 @@ test("the DOM probe leaves out controls that nobody can reach", (t) => {
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)();
@@ -769,7 +787,7 @@ test("dom-probe ignores empty or whitespace-only vocab entries", (t) => {
     getBoundingClientRect: () => ({ width: 40, height: 20, right: 40 }),
   };
   let seen = 0;
-  globalThis.getComputedStyle = () => ({
+  browser.getComputedStyle = () => ({
     visibility: "visible",
     display: "block",
     fontSize: "16px",
@@ -777,7 +795,7 @@ test("dom-probe ignores empty or whitespace-only vocab entries", (t) => {
     backgroundColor: "rgb(255, 255, 255)",
     opacity: "1",
   });
-  globalThis.document = {
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -787,8 +805,8 @@ test("dom-probe ignores empty or whitespace-only vocab entries", (t) => {
     }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)({ vocab: ["", "   "] });
@@ -828,14 +846,14 @@ test("dom-probe counts text over an image as unchecked", (t) => {
     ["Below it", el(pale, page, [0, 320, 1000, 340])],
     ["Over a clear image", el(pale, section, [0, 420, 1000, 440])],
   ].map(([nodeValue, parentElement]) => ({ nodeValue, parentElement }));
-  globalThis.getComputedStyle = (e) => ({
+  browser.getComputedStyle = (e) => ({
     fontSize: "16px",
     fontWeight: "400",
     color: "rgb(0, 0, 0)",
     backgroundColor: "rgba(0, 0, 0, 0)",
     ...e.style,
   });
-  globalThis.document = {
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -843,8 +861,8 @@ test("dom-probe counts text over an image as unchecked", (t) => {
     createTreeWalker: () => ({ nextNode: () => texts.shift() }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)();
@@ -858,8 +876,8 @@ test("dom-probe handles null document.body and documentElement when root is give
   const root = {
     querySelectorAll: () => [],
   };
-  globalThis.getComputedStyle = () => ({});
-  globalThis.document = {
+  browser.getComputedStyle = () => ({});
+  browser.document = {
     querySelector: (sel) => (sel === "#panel" ? root : null),
     getElementById: () => null,
     documentElement: null,
@@ -867,8 +885,8 @@ test("dom-probe handles null document.body and documentElement when root is give
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)({ root: "#panel" });
@@ -877,21 +895,21 @@ test("dom-probe handles null document.body and documentElement when root is give
 });
 
 test("the DOM probe measures page overflow against the layout width, not innerWidth", (t) => {
-  const row = {
+  const row: MockNode = {
     tagName: "DIV",
     className: "row",
     closest: () => null,
     getBoundingClientRect: () => ({ width: 600, height: 20, right: 600 }),
   };
   const run = (innerWidth, clientWidth, scrollWidth) => {
-    globalThis.innerWidth = innerWidth;
-    globalThis.document.documentElement = { clientWidth, scrollWidth };
+    browser.innerWidth = innerWidth;
+    browser.document.documentElement = { clientWidth, scrollWidth };
 
     return require(probePath)();
   };
-  const prevW = globalThis.innerWidth;
-  globalThis.getComputedStyle = () => ({ position: "static" });
-  globalThis.document = {
+  const prevW = browser.innerWidth;
+  browser.getComputedStyle = () => ({ position: "static" });
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     body: { querySelectorAll: (selector) => (selector === "*" ? [row] : []) },
@@ -901,9 +919,9 @@ test("the DOM probe measures page overflow against the layout width, not innerWi
   row.textContent = "";
   row.getAttribute = () => null;
   t.after(() => {
-    globalThis.innerWidth = prevW;
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    browser.innerWidth = prevW;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   // a 390px phone whose browser zoomed out to show the 600px row
@@ -928,9 +946,9 @@ test("dom-probe omits trailing dot in label when className is whitespace-only", 
     closest: () => null,
     parentElement: null,
   };
-  globalThis.innerWidth = 400;
-  globalThis.getComputedStyle = () => ({ visibility: "visible", display: "block", position: "static" });
-  globalThis.document = {
+  browser.innerWidth = 400;
+  browser.getComputedStyle = () => ({ visibility: "visible", display: "block", position: "static" });
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 500 },
@@ -938,9 +956,9 @@ test("dom-probe omits trailing dot in label when className is whitespace-only", 
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.innerWidth;
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.innerWidth;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)();
@@ -955,7 +973,7 @@ test("dom-probe treats missing or non-numeric opacity as 1 in contrast checks", 
     getBoundingClientRect: () => ({ width: 80, height: 20, right: 80 }),
   };
   let seen = 0;
-  globalThis.getComputedStyle = () => ({
+  browser.getComputedStyle = () => ({
     visibility: "visible",
     display: "block",
     fontSize: "14px",
@@ -963,7 +981,7 @@ test("dom-probe treats missing or non-numeric opacity as 1 in contrast checks", 
     color: "rgb(200, 200, 200)",
     backgroundColor: "rgb(255, 255, 255)",
   });
-  globalThis.document = {
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -973,8 +991,8 @@ test("dom-probe treats missing or non-numeric opacity as 1 in contrast checks", 
     }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)();
@@ -997,14 +1015,14 @@ test("dom-probe reads oklab() text and background colors", (t) => {
     ["Pale", el({ color: "oklab(0 0 0 / 0.3)" }, page)],
     ["Red", el({ color: "oklab(0.627955 0.224863 0.125846)" }, page)],
   ].map(([nodeValue, parentElement]) => ({ nodeValue, parentElement }));
-  globalThis.getComputedStyle = (e) => ({
+  browser.getComputedStyle = (e) => ({
     fontSize: "16px",
     fontWeight: "400",
     color: "rgb(0, 0, 0)",
     backgroundColor: "rgba(0, 0, 0, 0)",
     ...e.style,
   });
-  globalThis.document = {
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -1012,8 +1030,8 @@ test("dom-probe reads oklab() text and background colors", (t) => {
     createTreeWalker: () => ({ nextNode: () => texts.shift() }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)();
@@ -1028,7 +1046,7 @@ test("dom-probe treats keyword bold fontWeight as large text for contrast", (t) 
     getBoundingClientRect: () => ({ width: 80, height: 24, right: 80 }),
   };
   let seen = 0;
-  globalThis.getComputedStyle = () => ({
+  browser.getComputedStyle = () => ({
     visibility: "visible",
     display: "block",
     fontSize: "19px",
@@ -1037,7 +1055,7 @@ test("dom-probe treats keyword bold fontWeight as large text for contrast", (t) 
     backgroundColor: "rgb(255, 255, 255)",
     opacity: "1",
   });
-  globalThis.document = {
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -1047,8 +1065,8 @@ test("dom-probe treats keyword bold fontWeight as large text for contrast", (t) 
     }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)();
@@ -1069,7 +1087,7 @@ test("dom-probe leaves fully transparent text out of the contrast fails", (t) =>
     ["Clear color", el({ color: "rgba(0, 0, 0, 0)" })],
     ["Faded", el({ opacity: "0.3" })],
   ].map(([nodeValue, parentElement]) => ({ nodeValue, parentElement }));
-  globalThis.getComputedStyle = (e) => ({
+  browser.getComputedStyle = (e) => ({
     fontSize: "16px",
     fontWeight: "400",
     color: "rgb(0, 0, 0)",
@@ -1077,7 +1095,7 @@ test("dom-probe leaves fully transparent text out of the contrast fails", (t) =>
     opacity: "1",
     ...e.style,
   });
-  globalThis.document = {
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -1085,8 +1103,8 @@ test("dom-probe leaves fully transparent text out of the contrast fails", (t) =>
     createTreeWalker: () => ({ nextNode: () => texts.shift() }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)();
@@ -1102,7 +1120,7 @@ test("dom-probe parses percentage channels and alpha in rgb() and color(srgb ...
     getBoundingClientRect: () => ({ width: 80, height: 20, right: 80 }),
   };
   let seen = 0;
-  globalThis.getComputedStyle = () => ({
+  browser.getComputedStyle = () => ({
     visibility: "visible",
     display: "block",
     fontSize: "16px",
@@ -1111,7 +1129,7 @@ test("dom-probe parses percentage channels and alpha in rgb() and color(srgb ...
     backgroundColor: "color(srgb 100% 100% 100% / 100%)",
     opacity: "1",
   });
-  globalThis.document = {
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -1121,8 +1139,8 @@ test("dom-probe parses percentage channels and alpha in rgb() and color(srgb ...
     }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)();
@@ -1132,7 +1150,7 @@ test("dom-probe parses percentage channels and alpha in rgb() and color(srgb ...
 });
 
 test("dom-probe counts SVG text as unchecked instead of measuring its CSS color", (t) => {
-  const el = (tagName, more) => ({
+  const el = (tagName, more?: object) => ({
     tagName,
     closest: () => null,
     getBoundingClientRect: () => ({ width: 80, height: 20, right: 80 }),
@@ -1143,14 +1161,14 @@ test("dom-probe counts SVG text as unchecked instead of measuring its CSS color"
     { nodeValue: "Jan", parentElement: el("text", { ownerSVGElement: {} }) },
     { nodeValue: "Sales", parentElement: el("P") },
   ];
-  globalThis.getComputedStyle = () => ({
+  browser.getComputedStyle = () => ({
     fontSize: "14px",
     fontWeight: "400",
     color: "rgb(17, 17, 17)",
     fill: "rgb(255, 255, 255)",
     backgroundColor: "rgb(17, 17, 17)",
   });
-  globalThis.document = {
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -1158,8 +1176,8 @@ test("dom-probe counts SVG text as unchecked instead of measuring its CSS color"
     createTreeWalker: () => ({ nextNode: () => texts.shift() }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)();
@@ -1178,14 +1196,14 @@ test("dom-probe does not report unnamed buttons or links in dupNames", (t) => {
     matches: () => false,
   });
   const btns = [mkBtn(""), mkBtn(""), mkBtn("Save"), mkBtn("Save")];
-  globalThis.getComputedStyle = () => ({
+  browser.getComputedStyle = () => ({
     visibility: "visible",
     display: "inline-block",
     cursor: "default",
     textOverflow: "clip",
     opacity: "1",
   });
-  globalThis.document = {
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -1195,8 +1213,8 @@ test("dom-probe does not report unnamed buttons or links in dupNames", (t) => {
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)();
@@ -1219,14 +1237,14 @@ test("dom-probe counts text on a background it cannot read as unchecked", (t) =>
     ["In front of lab", el("rgb(255, 255, 255)", el("lab(10 0 0)", page))],
     ["On a clear color", el("lab(10 0 0 / 0)", page)],
   ].map(([nodeValue, parentElement]) => ({ nodeValue, parentElement }));
-  globalThis.getComputedStyle = (e) => ({
+  browser.getComputedStyle = (e) => ({
     fontSize: "16px",
     fontWeight: "400",
     color: "rgb(0, 0, 0)",
     backgroundColor: "rgba(0, 0, 0, 0)",
     ...e.style,
   });
-  globalThis.document = {
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -1234,8 +1252,8 @@ test("dom-probe counts text on a background it cannot read as unchecked", (t) =>
     createTreeWalker: () => ({ nextNode: () => texts.shift() }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)();
@@ -1267,14 +1285,14 @@ test("dom-probe falls back to title or label when aria-label or textContent is w
       matches: () => false,
     },
   ];
-  globalThis.getComputedStyle = () => ({
+  browser.getComputedStyle = () => ({
     visibility: "visible",
     display: "inline-block",
     cursor: "default",
     textOverflow: "clip",
     opacity: "1",
   });
-  globalThis.document = {
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -1284,8 +1302,8 @@ test("dom-probe falls back to title or label when aria-label or textContent is w
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)();
@@ -1314,8 +1332,8 @@ test("the DOM probe names a button from the aria-label of the icon inside it", (
     button("<button>blank</button>", icon({ "aria-label": " " })),
     { ...button("<select></select>", icon({ "aria-label": "United States" })), tagName: "SELECT" },
   ];
-  globalThis.getComputedStyle = () => ({});
-  globalThis.document = {
+  browser.getComputedStyle = () => ({});
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -1323,8 +1341,8 @@ test("the DOM probe names a button from the aria-label of the icon inside it", (
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   const out = require(probePath)();
@@ -1333,7 +1351,7 @@ test("the DOM probe names a button from the aria-label of the icon inside it", (
 });
 
 test("the DOM probe reads every label of a control", (t) => {
-  const control = (tagName, attrs, props) => ({
+  const control = (tagName, attrs, props?: object) => ({
     tagName,
     getAttribute: (key) => attrs[key] ?? null,
     getBoundingClientRect: () => ({ width: 90, height: 40, right: 90 }),
@@ -1360,8 +1378,8 @@ test("the DOM probe reads every label of a control", (t) => {
     ] }),
     control("INPUT", { id: "bare", type: "checkbox" }, { labels: [{ textContent: "" }, { textContent: " " }] }),
   ];
-  globalThis.getComputedStyle = (node) => ({ visibility: node.visibility });
-  globalThis.document = {
+  browser.getComputedStyle = (node) => ({ visibility: node.visibility });
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -1369,8 +1387,8 @@ test("the DOM probe reads every label of a control", (t) => {
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   assert.deepStrictEqual(require(probePath)().noName, ["<input id=hidden-child>", "<input id=invalid>", "<input id=icon>", "<input id=bare>"]);
@@ -1397,8 +1415,8 @@ test("the DOM probe leaves decorative or otherwise named images out of imgNoAlt"
     img({ "aria-hidden": "false" }),
   ];
   const body = { tagName: "BODY", childNodes: [], querySelectorAll: (s) => (s === "img" ? imgs : []) };
-  globalThis.getComputedStyle = () => ({});
-  globalThis.document = {
+  browser.getComputedStyle = () => ({});
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -1406,8 +1424,8 @@ test("the DOM probe leaves decorative or otherwise named images out of imgNoAlt"
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
   // only the bare img, the blank aria-label and aria-hidden="false" are real leads
   assert.strictEqual(require(probePath)().imgNoAlt, 3);
@@ -1420,7 +1438,7 @@ test("dom-probe keeps running on a color with missing channels", (t) => {
     getBoundingClientRect: () => ({ width: 80, height: 20, right: 80 }),
   };
   let seen = 0;
-  globalThis.getComputedStyle = () => ({
+  browser.getComputedStyle = () => ({
     visibility: "visible",
     display: "block",
     fontSize: "16px",
@@ -1429,7 +1447,7 @@ test("dom-probe keeps running on a color with missing channels", (t) => {
     backgroundColor: "color(srgb 1 1)",
     opacity: "1",
   });
-  globalThis.document = {
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -1439,8 +1457,8 @@ test("dom-probe keeps running on a color with missing channels", (t) => {
     }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   assert.doesNotThrow(() => require(probePath)());
@@ -1456,8 +1474,8 @@ test("the DOM probe leaves images inside an aria-hidden parent out of imgNoAlt",
   const hidden = node({ "aria-hidden": "true" });
   const shown = node({ "aria-hidden": "false" });
   const images = [node({}, hidden), node({}, node({}, hidden)), node({}, shown)];
-  globalThis.getComputedStyle = n => ({ visibility: n === shown ? "hidden" : "visible" });
-  globalThis.document = {
+  browser.getComputedStyle = n => ({ visibility: n === shown ? "hidden" : "visible" });
+  browser.document = {
     querySelector: () => null,
     getElementById: () => null,
     documentElement: { scrollWidth: 0 },
@@ -1465,8 +1483,8 @@ test("the DOM probe leaves images inside an aria-hidden parent out of imgNoAlt",
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   t.after(() => {
-    delete globalThis.getComputedStyle;
-    delete globalThis.document;
+    delete browser.getComputedStyle;
+    delete browser.document;
   });
 
   assert.strictEqual(require(probePath)().imgNoAlt, 1);

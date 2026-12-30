@@ -1,18 +1,19 @@
 "use strict";
+import recordAPI = require("../skills/unslop-anything/scripts/record.js");
 
-const test = require("node:test");
-const assert = require("node:assert");
-const path = require("path");
-const fs = require("fs");
-const os = require("os");
-const { spawnSync } = require("child_process");
-const { extract } = require("../skills/unslop-anything/scripts/record.js");
+import test = require("node:test");
+import assert = require("node:assert");
+import path = require("path");
+import fs = require("fs");
+import os = require("os");
+import { spawnSync } from "child_process";
+const { extract } = recordAPI;
 
 const recordPath = path.join(__dirname, "..", "skills", "unslop-anything", "scripts", "record.js");
 const cliPath = path.join(__dirname, "..", "cli", "install.js");
 const values = (src, file) => extract(src, file).map((i) => `${i.kind} ${i.value}`).sort();
 
-function withProject(files, fn) {
+function withProject(files: Record<string, string>, fn) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "unslop-record-")));
   try {
     for (const [rel, text] of Object.entries(files)) {
@@ -2671,7 +2672,7 @@ Row(title: "Help", action: openHelp)`, "Menu.swift"), ["handler action openHelp"
 });
 
 test("record does not rescan unclosed SwiftUI Button actions (issue #1560)", () => {
-  for (const [prefix, count] of [["Button {", 100000], ['Button("a") { ', 50000]]) {
+  for (const [prefix, count] of [["Button {", 100000], ['Button("a") { ', 50000]] as const) {
     const src = prefix.repeat(count) + "\nButton { viewModel.save { done() } }";
     const started = process.cpuUsage();
     assert.deepStrictEqual(values(src, "a.swift"), ["handler action viewModel.save"]);

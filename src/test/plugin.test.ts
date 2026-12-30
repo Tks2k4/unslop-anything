@@ -1,11 +1,11 @@
 "use strict";
 
-const test = require("node:test");
-const assert = require("node:assert");
-const { spawnSync } = require("child_process");
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
+import test = require("node:test");
+import assert = require("node:assert");
+import { spawnSync } from "child_process";
+import fs = require("fs");
+import os = require("os");
+import path = require("path");
 
 const root = path.join(__dirname, "..");
 
